@@ -1,0 +1,231 @@
+"""Append-only ledger. The first sealed print of a key wins."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+from dataclasses import asdict, fields
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from bubble.types import (
+    Revision,
+    SealedBar,
+    SealedComponent,
+    SealedFear,
+    SealedYield,
+)
+
+BAR_FIELDS = ["symbol", "session", "open", "high", "low", "close", "adj_close", "volume"]
+YIELD_FIELDS = ["series", "session", "value"]
+FEAR_FIELDS = ["session", "score", "rating"]
+COMPONENT_FIELDS = ["component", "session", "value", "rating"]
+
+
+def same_value(left: Any, right: Any) -> bool:
+    if isinstance(left, float) or isinstance(right, float):
+        return round(float(left), 6) == round(float(right), 6)
+    return left == right
+
+
+def _format(value: Any) -> str:
+    if isinstance(value, float):
+        return f"{value:.6f}"
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)
+
+
+def seal_rows(
+    existing: list[Any],
+    incoming: list[Any],
+    *,
+    key_fields: list[str],
+    compare_fields: list[str],
+    stamp,
+    kind: str,
+    key_name: str,
+    snapshot_id: str,
+    sealed_at: str,
+    key_text: str | None = None,
+) -> tuple[list[Any], list[Revision]]:
+    """Keep `existing`. Append unknown keys. Differences become revisions."""
+    by_key = {tuple(getattr(row, name) for name in key_fields): row for row in existing}
+    revisions: list[Revision] = []
+    for row in incoming:
+        key = tuple(getattr(row, name) for name in key_fields)
+        old = by_key.get(key)
+        if old is None:
+            by_key[key] = stamp(row, snapshot_id, sealed_at)
+            continue
+        for field in compare_fields:
+            old_value = getattr(old, field)
+            new_value = getattr(row, field)
+            if same_value(old_value, new_value):
+                continue
+            revisions.append(
+                Revision(
+                    kind=kind,
+                    key=key_text if key_text is not None else str(getattr(row, key_name)),
+                    session=row.session,
+                    field=field,
+                    sealed_value=_format(old_value),
+                    vendor_value=_format(new_value),
+                    snapshot_id=snapshot_id,
+                    observed_at=sealed_at,
+                )
+            )
+    ordered = [by_key[key] for key in sorted(by_key)]
+    return ordered, revisions
+
+
+def _stamp_bar(row, snapshot_id: str, sealed_at: str) -> SealedBar:
+    return SealedBar(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def _stamp_yield(row, snapshot_id: str, sealed_at: str) -> SealedYield:
+    return SealedYield(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def _stamp_fear(row, snapshot_id: str, sealed_at: str) -> SealedFear:
+    return SealedFear(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def _stamp_component(row, snapshot_id: str, sealed_at: str) -> SealedComponent:
+    return SealedComponent(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def seal_bars(existing, incoming, snapshot_id: str, sealed_at: str):
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["symbol", "session"],
+        compare_fields=["open", "high", "low", "close", "adj_close", "volume"],
+        stamp=_stamp_bar,
+        kind="bar",
+        key_name="symbol",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+    )
+
+
+def seal_yields(existing, incoming, snapshot_id: str, sealed_at: str):
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["series", "session"],
+        compare_fields=["value"],
+        stamp=_stamp_yield,
+        kind="yield",
+        key_name="series",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+    )
+
+
+def seal_fear(existing, incoming, snapshot_id: str, sealed_at: str):
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["session"],
+        compare_fields=["score", "rating"],
+        stamp=_stamp_fear,
+        kind="fear",
+        key_name="rating",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+        key_text="CNN_FG",
+    )
+
+
+def seal_components(existing, incoming, snapshot_id: str, sealed_at: str):
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["component", "session"],
+        compare_fields=["value", "rating"],
+        stamp=_stamp_component,
+        kind="component",
+        key_name="component",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+    )
+
+
+def sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def write_table(path: Path, rows: list[Any], cls) -> str:
+    """Write a stable CSV. Returns the sha256 of the bytes on disk."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    names = [field.name for field in fields(cls)]
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=names, lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({name: _format(getattr(row, name)) for name in names})
+    payload = buffer.getvalue().encode()
+    path.write_bytes(payload)
+    return sha256_bytes(payload)
+
+
+def read_table(path: Path, cls) -> list[Any]:
+    if not path.exists() or path.stat().st_size == 0:
+        return []
+    names = [field.name for field in fields(cls)]
+    resolved = {field.name: field.type for field in fields(cls)}
+    out = []
+    with path.open(newline="") as handle:
+        for raw in csv.DictReader(handle):
+            values = {}
+            for name in names:
+                values[name] = _parse_cell(raw[name], resolved[name], name)
+            out.append(cls(**values))
+    return out
+
+
+_FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score"}
+
+
+def _parse_cell(text: str, annotation, name: str):
+    del annotation
+    if name == "session":
+        return date.fromisoformat(text)
+    if name == "volume":
+        return int(text)
+    if name in _FLOATS:
+        return float(text)
+    return text
+
+
+def write_revisions(path: Path, rows: list[Revision]) -> str:
+    return write_table(path, rows, Revision)
+
+
+def read_revisions(path: Path) -> list[Revision]:
+    return read_table(path, Revision)
+
+
+def write_manifest(path: Path, hashes: dict[str, str], *, snapshot_id: str, sealed_at: str) -> None:
+    body = {
+        "snapshot_id": snapshot_id,
+        "sealed_at": sealed_at,
+        "files": hashes,
+    }
+    path.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n")
+
+
+def verify_ledger(directory: Path) -> None:
+    """Raise if a ledger file's bytes no longer match the manifest."""
+    manifest = json.loads((directory / "manifest.json").read_text())
+    mismatches = []
+    for name, expected in manifest["files"].items():
+        digest = sha256_bytes((directory / name).read_bytes())
+        if digest != expected:
+            mismatches.append(name)
+    if mismatches:
+        raise ValueError("ledger hash mismatch: " + ", ".join(mismatches))
