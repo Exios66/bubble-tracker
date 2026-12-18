@@ -32,8 +32,10 @@ first time a pull contains it.
 
 A daily bar is sealed only after 16:00 America/New_York on that session. Yahoo's daily
 timestamp is the session open. A pull made while the cash session is open still
-contains today's bar; that bar is parsed and then dropped. The same rule is applied to
-CNN when the timestamp is an instant rather than a date stamp.
+contains today's bar; that bar is parsed and then dropped. The clock used for that
+check is the snapshot's `pulled_at`, so sealing the same snapshot again after the
+close does not admit the bar that was still open when it was pulled. The same rule is
+applied to CNN when the timestamp is an instant rather than a date stamp.
 
 CNN's completed days are stamped at 00:00:00 UTC. That instant is the UTC date, not the
 previous evening in New York. Any other CNN timestamp uses the New York date and the
@@ -125,9 +127,34 @@ here. The first sealed print is a close.
   description of the sealed sample.
 - It does not publish a cap-weighted history.
 
-## 7. Tests
+## 7. SQL
+
+`make sql` loads the sealed CSVs into `data/ledger/bubble.duckdb` and writes
+[`results/sql.md`](../results/sql.md) from the queries in `sql/examples/`. The
+database is rebuilt from the CSVs every time. It is not a second receipt, and it
+is not committed. The primary key of each table is the seal key, so a duplicate
+`(ticker, session)` or `(series, session)` is rejected instead of stored twice.
+
+The views in `sql/views.sql` are the ones a query is expected to use:
+
+| View | What it holds |
+|---|---|
+| `daily_return` | Adjusted-close return of one ticker, from `lag` over its own sessions. |
+| `name_return` | First print, last print, and the total adjusted return of each name. |
+| `curve` | 3-month, 2-year, 10-year, and 30-year par yields on one row per session. |
+| `index_vs_market` | Index level and return, SPY, QQQ, the fear score, and the change in the 10-year yield. |
+| `fear_forward` | The index return over the five sessions after a sealed fear rating. |
+
+`index_daily` and `index_weight` are filled by the same equal-weight function the
+report uses, so a SQL total matches the report. The weight rule is not
+reimplemented in SQL.
+
+Open the database with `duckdb data/ledger/bubble.duckdb` after `make sql`.
+
+## 8. Tests
 
 `make check` runs ruff and the tests. The tests use synthetic payloads. They check the
 open-session drop, the CNN midnight date, the first-print rule, the hash check, the
-month-end entry rule, adjusted-close returns, and the Treasury blank cell. `make all`
-is the only target that uses the network.
+month-end entry rule, adjusted-close returns, the Treasury blank cell, and that a SQL
+query of the database matches those returns. A duplicate seal key is rejected by the
+table. `make all` is the only target that uses the network.

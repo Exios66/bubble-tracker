@@ -1,0 +1,272 @@
+"""DuckDB database built from the sealed CSVs.
+
+The CSV ledger stays the receipt. The database is the surface for SQL: typed
+tables, primary keys on the seal, and views for returns, the curve, and the
+fear-and-greed window. `make sql` rebuilds it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import duckdb
+
+from bubble.config import Name, load_study, load_universe
+from bubble.index import equal_weight_index
+from bubble.types import Bar
+
+
+def sql_dir() -> Path:
+    """The sql/ directory at the repository root, whether or not the package is installed editable."""
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / "sql" / "schema.sql"
+        if candidate.exists():
+            return candidate.parent
+    raise FileNotFoundError("sql/schema.sql not found from the package location")
+
+
+def database_path(root: Path) -> Path:
+    return root / "data" / "ledger" / "bubble.duckdb"
+
+
+def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDBPyConnection:
+    """Rebuild the database from the ledger and the universe file. Replaces any file at the path."""
+    path = database or database_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    wal = path.with_suffix(path.suffix + ".wal")
+    wal.unlink(missing_ok=True)
+    connection = duckdb.connect(str(path))
+    try:
+        _execute_script(connection, (sql_dir() / "schema.sql").read_text())
+        _load_names(connection, root)
+        _load_csv(connection, "bars", root / "data" / "ledger" / "bars.csv", _BARS, _BAR_COLUMNS)
+        _load_csv(connection, "yields", root / "data" / "ledger" / "yields.csv", _YIELDS, _YIELD_COLUMNS)
+        _load_csv(connection, "fear", root / "data" / "ledger" / "fear.csv", _FEAR, _FEAR_COLUMNS)
+        _load_csv(
+            connection,
+            "fear_components",
+            root / "data" / "ledger" / "fear_components.csv",
+            _COMPONENTS,
+            _COMPONENT_COLUMNS,
+        )
+        _load_csv(
+            connection,
+            "revisions",
+            root / "data" / "ledger" / "revisions.csv",
+            _REVISIONS,
+            _REVISION_COLUMNS,
+        )
+        _load_index(connection, root)
+        _execute_script(connection, (sql_dir() / "views.sql").read_text())
+    except Exception:
+        connection.close()
+        path.unlink(missing_ok=True)
+        raise
+    return connection
+
+
+def publish(root: Path) -> Path:
+    """Rebuild the database and write results/sql.md from sql/examples."""
+    connection = build_database(root)
+    try:
+        text = render_examples(connection, sql_dir() / "examples")
+    finally:
+        connection.close()
+    destination = root / "results" / "sql.md"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(text)
+    print(f"wrote {database_path(root)}")
+    print(f"wrote {destination}")
+    return destination
+
+
+def render_examples(connection: duckdb.DuckDBPyConnection, directory: Path) -> str:
+    lines = [
+        "# Queries on the sealed ledger",
+        "",
+        "The database is `data/ledger/bubble.duckdb`, rebuilt from the CSV ledger by `make sql`.",
+        "The CSVs remain the receipt. These queries are the files in `sql/examples/`.",
+        "",
+    ]
+    for path in sorted(directory.glob("*.sql")):
+        sql = path.read_text().strip()
+        lines.extend([f"## {_title(sql, path.stem)}", "", "```sql", sql, "```", ""])
+        cursor = connection.execute(sql)
+        columns = [item[0] for item in cursor.description]
+        rows = cursor.fetchall()
+        lines.extend([_markdown(columns, rows), ""])
+    return "\n".join(lines)
+
+
+def _title(sql: str, stem: str) -> str:
+    lines: list[str] = []
+    for line in sql.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("--"):
+            lines.append(stripped[2:].strip())
+            continue
+        if lines:
+            break
+    return " ".join(lines) if lines else stem
+
+
+def _markdown(columns: list[str], rows: list[tuple]) -> str:
+    header = "| " + " | ".join(columns) + " |"
+    rule = "|" + "|".join("---" for _ in columns) + "|"
+    body = ["| " + " | ".join(_cell(value) for value in row) + " |" for row in rows]
+    if not body:
+        body = ["| " + " | ".join("" for _ in columns) + " |"]
+    return "\n".join([header, rule, *body])
+
+
+def _cell(value: object) -> str:
+    if value is None:
+        return ""
+    return str(value)
+
+
+def _execute_script(connection: duckdb.DuckDBPyConnection, script: str) -> None:
+    for statement in _statements(script):
+        connection.execute(statement)
+
+
+def _statements(script: str) -> list[str]:
+    kept: list[str] = []
+    for chunk in script.split(";"):
+        lines = [line for line in chunk.splitlines() if not line.strip().startswith("--")]
+        text = "\n".join(lines).strip()
+        if text:
+            kept.append(text)
+    return kept
+
+
+def _load_names(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
+    constituents, benchmarks = load_universe(root / "configs" / "universe.toml")
+    rows = [_name_row(row, "constituent") for row in constituents]
+    rows.extend(_name_row(row, "benchmark") for row in benchmarks)
+    connection.executemany("INSERT INTO names VALUES (?, ?, ?, ?, ?)", rows)
+
+
+def _name_row(row: Name, role: str) -> tuple[str, str, str, str, str]:
+    return (row.ticker, row.name, role, row.group, row.reason)
+
+
+def _load_csv(
+    connection: duckdb.DuckDBPyConnection,
+    table: str,
+    path: Path,
+    select: str,
+    columns: dict[str, str],
+) -> None:
+    if not path.exists():
+        raise FileNotFoundError(path)
+    literal = "'" + path.as_posix().replace("'", "''") + "'"
+    declared = ", ".join(f"'{name}': '{kind}'" for name, kind in columns.items())
+    connection.execute(
+        f"INSERT INTO {table} {select} "
+        f"FROM read_csv({literal}, header = true, columns = {{{declared}}})"
+    )
+
+
+def _load_index(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
+    study = load_study(root / "configs" / "study.toml")
+    constituents, _benchmarks = load_universe(root / "configs" / "universe.toml")
+    prices = connection.execute(
+        """
+        SELECT b.ticker, b.session, b.adj_close
+        FROM bars AS b
+        INNER JOIN names AS n USING (ticker)
+        WHERE n.role = 'constituent'
+        """
+    ).fetchall()
+    bars = [
+        Bar(ticker, session, price, price, price, price, price, 0)
+        for ticker, session, price in prices
+    ]
+    points = equal_weight_index(
+        bars,
+        [row.ticker for row in constituents],
+        start=study.index_start,
+        base_level=study.base_level,
+    )
+    connection.executemany(
+        "INSERT INTO index_daily VALUES (?, ?, ?, ?, ?)",
+        [(point.session, point.level, point.ret, point.n_names, point.hhi) for point in points],
+    )
+    connection.executemany(
+        "INSERT INTO index_weight VALUES (?, ?, ?)",
+        [
+            (point.session, ticker, weight)
+            for point in points
+            for ticker, weight in point.weights
+        ],
+    )
+
+
+_BARS = """
+SELECT
+    symbol, session, open, high, low, close, adj_close, volume::BIGINT,
+    snapshot_id, sealed_at
+"""
+
+_YIELDS = """
+SELECT series, session, value, snapshot_id, sealed_at
+"""
+
+_FEAR = """
+SELECT session, score, rating, snapshot_id, sealed_at
+"""
+
+_COMPONENTS = """
+SELECT component, session, value, rating, snapshot_id, sealed_at
+"""
+
+_REVISIONS = """
+SELECT kind, key, session, field, sealed_value, vendor_value, snapshot_id, observed_at
+"""
+
+_BAR_COLUMNS = {
+    "symbol": "VARCHAR",
+    "session": "DATE",
+    "open": "DOUBLE",
+    "high": "DOUBLE",
+    "low": "DOUBLE",
+    "close": "DOUBLE",
+    "adj_close": "DOUBLE",
+    "volume": "BIGINT",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_YIELD_COLUMNS = {
+    "series": "VARCHAR",
+    "session": "DATE",
+    "value": "DOUBLE",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_FEAR_COLUMNS = {
+    "session": "DATE",
+    "score": "DOUBLE",
+    "rating": "VARCHAR",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_COMPONENT_COLUMNS = {
+    "component": "VARCHAR",
+    "session": "DATE",
+    "value": "DOUBLE",
+    "rating": "VARCHAR",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_REVISION_COLUMNS = {
+    "kind": "VARCHAR",
+    "key": "VARCHAR",
+    "session": "DATE",
+    "field": "VARCHAR",
+    "sealed_value": "VARCHAR",
+    "vendor_value": "VARCHAR",
+    "snapshot_id": "VARCHAR",
+    "observed_at": "VARCHAR",
+}

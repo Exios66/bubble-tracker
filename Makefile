@@ -4,7 +4,7 @@
 PY := uv run python -m bubble.pipeline
 export MPLBACKEND := Agg
 
-.PHONY: all check test lint snapshot seal analyze verify
+.PHONY: all check test lint snapshot seal analyze verify sql
 
 all: ## pull, seal, analyze, verify
 	$(PY) all
@@ -20,6 +20,9 @@ analyze: ## write results/ from the ledger
 
 verify: ## check ledger file hashes
 	$(PY) verify
+
+sql: ## rebuild the DuckDB database and results/sql.md from the ledger
+	$(PY) sql
 
 check: lint test ## ruff and the test suite
 

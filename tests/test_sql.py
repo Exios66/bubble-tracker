@@ -1,0 +1,145 @@
+from pathlib import Path
+
+import duckdb
+import pytest
+
+from bubble.sql import build_database, render_examples
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _ledger(root: Path) -> None:
+    configs = root / "configs"
+    configs.mkdir()
+    (configs / "universe.toml").write_text(
+        """
+[[constituent]]
+ticker = "AAA"
+name = "Aaa"
+sleeve = "circle"
+reason = "A test name."
+
+[[constituent]]
+ticker = "SPCX"
+name = "SpaceX"
+sleeve = "named"
+reason = "Included by brief."
+
+[[benchmark]]
+ticker = "SPY"
+name = "SPDR S&P 500"
+group = "us_equity"
+reason = "The usual US large-cap benchmark."
+""".strip()
+        + "\n"
+    )
+    (configs / "study.toml").write_text(
+        """
+[window]
+history_start = "2026-01-01"
+index_start = "2026-01-29"
+
+[index]
+name = "AI Circle Index"
+weighting = "equal"
+rebalance = "month_end"
+base_level = 100.0
+
+[session]
+timezone = "America/New_York"
+close = "16:00"
+
+[vendors]
+yahoo = "https://example.test/{symbol}"
+treasury = "https://example.test/{year}"
+fear_greed = "https://example.test/{start}"
+
+[report]
+highlight_yields = ["DGS10"]
+equity_benchmarks = ["SPY"]
+sector_benchmarks = []
+bond_etfs = []
+trailing_sessions = [1]
+fear_forward_sessions = 5
+""".strip()
+        + "\n"
+    )
+    ledger = root / "data" / "ledger"
+    ledger.mkdir(parents=True)
+    (ledger / "bars.csv").write_text(
+        "symbol,session,open,high,low,close,adj_close,volume,snapshot_id,sealed_at\n"
+        "AAA,2026-01-29,100,100,100,100,100,1,s,t\n"
+        "AAA,2026-01-30,110,110,110,110,110,1,s,t\n"
+        "SPY,2026-01-29,100,100,100,100,100,1,s,t\n"
+        "SPY,2026-01-30,101,101,101,101,101,1,s,t\n"
+    )
+    (ledger / "yields.csv").write_text(
+        "series,session,value,snapshot_id,sealed_at\n"
+        "DGS10,2026-01-29,4.0,s,t\n"
+        "DGS10,2026-01-30,4.1,s,t\n"
+    )
+    (ledger / "fear.csv").write_text(
+        "session,score,rating,snapshot_id,sealed_at\n"
+        "2026-01-29,40,fear,s,t\n"
+    )
+    (ledger / "fear_components.csv").write_text(
+        "component,session,value,rating,snapshot_id,sealed_at\n"
+        "market_volatility_vix,2026-01-29,20,fear,s,t\n"
+    )
+    (ledger / "revisions.csv").write_text(
+        "kind,key,session,field,sealed_value,vendor_value,snapshot_id,observed_at\n"
+    )
+
+
+def test_sql_recovers_the_return_the_sleeve_and_the_yield(tmp_path: Path):
+    _ledger(tmp_path)
+    connection = build_database(tmp_path)
+    sleeve = connection.execute("SELECT group_name FROM names WHERE ticker = 'SPCX'").fetchone()
+    assert sleeve == ("named",)
+    total = connection.execute(
+        "SELECT total_return FROM name_return WHERE ticker = 'AAA'"
+    ).fetchone()[0]
+    assert float(total) == pytest.approx(0.10)
+    index_return = connection.execute(
+        """
+        SELECT max(level) FILTER (WHERE session = DATE '2026-01-30')
+             / max(level) FILTER (WHERE session = DATE '2026-01-29') - 1
+        FROM index_daily
+        """
+    ).fetchone()[0]
+    assert float(index_return) == pytest.approx(0.10)
+    day = connection.execute(
+        """
+        SELECT ret FROM daily_return
+        WHERE ticker = 'AAA' AND session = DATE '2026-01-30'
+        """
+    ).fetchone()[0]
+    assert float(day) == pytest.approx(0.10)
+    change = connection.execute(
+        """
+        SELECT arg_max(value, session) - arg_min(value, session)
+        FROM yields WHERE series = 'DGS10'
+        """
+    ).fetchone()[0]
+    assert float(change) == pytest.approx(0.10)
+    connection.close()
+
+
+def test_a_duplicate_seal_key_is_rejected(tmp_path: Path):
+    _ledger(tmp_path)
+    bars = tmp_path / "data" / "ledger" / "bars.csv"
+    bars.write_text(
+        bars.read_text() + "AAA,2026-01-30,999,999,999,999,999,1,s2,t2\n"
+    )
+    with pytest.raises(duckdb.ConstraintException):
+        build_database(tmp_path)
+
+
+def test_examples_render_the_fixture(tmp_path: Path):
+    _ledger(tmp_path)
+    connection = build_database(tmp_path)
+    text = render_examples(connection, ROOT / "sql" / "examples")
+    connection.close()
+    assert "SpaceX" in text
+    assert "AAA" in text
+    assert "```sql" in text

@@ -37,6 +37,7 @@ from bubble.snapshot import (
     snapshot_id,
     write_snapshot,
 )
+from bubble.sql import publish
 from bubble.types import SealedBar, SealedComponent, SealedFear, SealedYield
 
 
@@ -53,6 +54,8 @@ def main(argv: list[str] | None = None) -> None:
     elif command == "verify":
         verify_ledger(root / "data" / "ledger")
         print("ledger hashes match")
+    elif command == "sql":
+        publish(root)
     elif command == "all":
         directory = pull_snapshot(root)
         seal_snapshot(directory, root / "data" / "ledger")
@@ -129,7 +132,8 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     manifest = json.loads((snapshot_dir / "manifest.json").read_text())
     sid = manifest["snapshot_id"]
     sealed_at = manifest["pulled_at"]
-    moment = as_of or datetime.now(UTC)
+    # The open-session drop is judged at the pull, not at a later reseal.
+    moment = as_of or _pulled_at(sealed_at)
     bars_in = []
     yields_in = []
     fear_in = []
@@ -240,6 +244,14 @@ def analyze(root: Path) -> None:
     )
     (results / "summary.md").write_text(text)
     print(f"wrote {results / 'summary.md'}")
+    publish(root)
+
+
+def _pulled_at(value: str) -> datetime:
+    moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        raise ValueError("pulled_at must include a timezone")
+    return moment
 
 
 def _epoch(day: date) -> int:

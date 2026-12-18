@@ -55,3 +55,4 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
     assert "SPCX" in text
     assert "SpaceX" in text
     assert "10.0%" in text
+    assert "5 later index sessions" in text

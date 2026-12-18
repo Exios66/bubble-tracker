@@ -83,7 +83,7 @@ def render_summary(
             "It describes the sealed history. It is not a trading rule."
         ),
         "",
-        _fear_table(measurement),
+        _fear_table(measurement, fear_horizon),
         "",
         "## What is sealed",
         "",
@@ -214,9 +214,9 @@ def _corr_sentence(measurement: Measurement) -> str:
     )
 
 
-def _fear_table(measurement: Measurement) -> str:
+def _fear_table(measurement: Measurement, fear_horizon: int) -> str:
     if not measurement.fear_buckets:
-        return "No fear-and-greed rating had five later index sessions."
+        return f"No fear-and-greed rating had {fear_horizon} later index sessions."
     lines = ["| Rating | Sessions | Mean forward return |", "|---|---:|---:|"]
     for row in measurement.fear_buckets:
         lines.append(

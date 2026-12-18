@@ -7,7 +7,7 @@ license = { text = "MIT" }
 authors = [{ name = "Jack J Burleson" }]
 requires-python = ">=3.12"
 keywords = ["equities", "index", "ai", "market data"]
-dependencies = ["matplotlib>=3.9"]
+dependencies = ["duckdb>=1.1", "matplotlib>=3.9"]
 
 [dependency-groups]
 dev = ["pytest>=8.3", "ruff>=0.7"]

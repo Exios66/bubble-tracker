@@ -40,6 +40,24 @@ being treated as a chip or model company.
 Full tables, the other charts, and the constituent path for every name:
 [`results/summary.md`](results/summary.md).
 
+## SQL
+
+The CSVs stay the receipt. `make sql` loads them into a DuckDB database at
+`data/ledger/bubble.duckdb`, with a primary key on each seal, and runs the queries
+in `sql/examples/`. The same figures come back from SQL. The index is +755.1%, SPY
+is +85.8%, and the correlation with the daily change in the 10-year yield is 0.03
+over 1,001 sessions.
+
+SpaceX and Anthropic, from `sql/examples/06_listings.sql`:
+
+| ticker | name | first close | in the index from | return |
+|---|---|---|---|---|
+| ANT | Anthropic | 2026-11-19 | 2026-12-01 | +41.5% |
+| SPCX | SpaceX | 2026-06-12 | 2026-07-01 | −5.3% |
+
+The queries and their full results are in [`results/sql.md`](results/sql.md).
+After `make sql`, `duckdb data/ledger/bubble.duckdb` opens the database.
+
 ## How a print is kept
 
 | Risk | Guard |
@@ -63,7 +81,8 @@ Requires [uv](https://docs.astral.sh/uv/).
 uv sync --locked
 make check          # ruff and the tests; no network
 make verify         # sha256 of the sealed ledger
-make analyze        # rewrite results/ from the ledger
+make sql            # rebuild the DuckDB database and results/sql.md
+make analyze        # rewrite results/ from the ledger, including the database
 ```
 
 `make all` pulls a new snapshot and seals it. It adds sessions that are not yet sealed.
@@ -77,8 +96,9 @@ configs/study.toml      window, index rules, vendor URLs, horizons
 docs/methodology.md     the measurement rules, at the level needed to audit a number
 data/snapshots/         raw vendor payloads and their sha256
 data/ledger/            sealed bars, yields, fear-and-greed, revisions, manifest
-results/                summary.md, CSV tables, figures/
-src/bubble/             parse, seal, index, report
+sql/                    DuckDB schema, views, and the example queries
+results/                summary.md, sql.md, CSV tables, figures/
+src/bubble/             parse, seal, index, SQL load, report
 tests/                  synthetic payloads only
 ```
 
