@@ -28,6 +28,7 @@ def write_figures(measurement: Measurement, directory: Path) -> list[Path]:
         _drawdown(measurement, directory / "drawdown.png"),
         _sleeves(measurement, directory / "sleeves.png"),
         _constituents(measurement, directory / "constituent_returns.png"),
+        _calendar_years(measurement, directory / "calendar_years.png"),
     ]
     return paths
 
@@ -170,6 +171,52 @@ def _sleeves(measurement: Measurement, path: Path) -> Path:
     ax.legend(frameon=False)
     ax.axhline(100, color="#bbbbbb", linewidth=0.8)
     return _save(fig, path)
+
+
+def _calendar_years(measurement: Measurement, path: Path) -> Path:
+    """Calendar-year returns. The first year starts on the index base, not on 1 January."""
+    series = {
+        "AI Circle Index": [(point.session, point.level) for point in measurement.headline],
+        "SPY": measurement.benchmark_levels.get("SPY") or [],
+        "SMH": measurement.benchmark_levels.get("SMH") or [],
+    }
+    years = sorted({session.year for session, _level in series["AI Circle Index"]})
+    fig, ax = plt.subplots(figsize=(10, 5))
+    width = 0.25
+    colors = {"AI Circle Index": "#111111", "SPY": "#4c78a8", "SMH": "#f58518"}
+    offsets = {"AI Circle Index": -width, "SPY": 0.0, "SMH": width}
+    for label, points in series.items():
+        returns = _year_returns(points)
+        ax.bar(
+            [years.index(year) + offsets[label] for year in years if year in returns],
+            [returns[year] for year in years if year in returns],
+            width=width,
+            color=colors[label],
+            label=label,
+        )
+    ax.axhline(0, color="#333333", linewidth=0.8)
+    ax.set_xticks(range(len(years)), [str(year) for year in years])
+    ax.set_ylabel("Return")
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    start = measurement.anchor.isoformat()
+    ax.set_title(f"Calendar-year returns. {start} starts the first year, not 1 January")
+    ax.legend(frameon=False)
+    return _save(fig, path)
+
+
+def _year_returns(points: list[tuple]) -> dict[int, float]:
+    if not points:
+        return {}
+    ends: dict[int, float] = {}
+    for session, level in points:
+        ends[session.year] = level
+    first_year = points[0][0].year
+    out = {first_year: ends[first_year] / points[0][1] - 1.0}
+    for year in sorted(ends):
+        if year == first_year or year - 1 not in ends or ends[year - 1] <= 0:
+            continue
+        out[year] = ends[year] / ends[year - 1] - 1.0
+    return out
 
 
 def _constituents(measurement: Measurement, path: Path) -> Path:

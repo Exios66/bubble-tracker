@@ -27,6 +27,7 @@ still open, so the ledger stops at the 17 Dec close.
 | Fear & Greed, last sealed day | **37.4, fear**, on 17 Dec 2026 |
 | SpaceX (`SPCX`) | First close 12 Jun 2026. In the index from 1 Jul 2026. **−5.3%** from that first close to 17 Dec |
 | Anthropic (`ANT`) | First close 19 Nov 2026. In the index from 1 Dec 2026. **+41.5%** from that first close to 17 Dec |
+| Peak | Level 1,242.8 on 2 Jun 2026. On 17 Dec 2026 the index was **31.2%** below that peak |
 
 ![AI Circle Index against SPY, QQQ, and IWM](results/figures/index_vs_market.png)
 
@@ -38,7 +39,10 @@ sleeve returned +401%. SpaceX is its own sleeve so that one listing is visible w
 being treated as a chip or model company.
 
 Full tables, the other charts, and the constituent path for every name:
-[`results/summary.md`](results/summary.md).
+[`results/summary.md`](results/summary.md). The year-by-year path, the June 2026 peak,
+and the correlation with SPY and SMH are in [`results/exploration.md`](results/exploration.md).
+
+![Calendar-year returns of the AI Circle Index, SPY, and SMH](results/figures/calendar_years.png)
 
 ## SQL
 
@@ -97,7 +101,7 @@ docs/methodology.md     the measurement rules, at the level needed to audit a nu
 data/snapshots/         raw vendor payloads and their sha256
 data/ledger/            sealed bars, yields, fear-and-greed, revisions, manifest
 sql/                    DuckDB schema, views, and the example queries
-results/                summary.md, sql.md, CSV tables, figures/
+results/                summary.md, exploration.md, sql.md, CSV tables, figures/
 src/bubble/             parse, seal, index, SQL load, report
 tests/                  synthetic payloads only
 ```

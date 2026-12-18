@@ -21,7 +21,7 @@ analyze: ## write results/ from the ledger
 verify: ## check ledger file hashes
 	$(PY) verify
 
-sql: ## rebuild the DuckDB database and results/sql.md from the ledger
+sql: ## rebuild the DuckDB database, results/sql.md, and results/exploration.md
 	$(PY) sql
 
 check: lint test ## ruff and the test suite

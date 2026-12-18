@@ -76,3 +76,14 @@ CREATE TABLE index_weight (
     weight DOUBLE NOT NULL,
     PRIMARY KEY (session, ticker)
 );
+
+-- Sleeve levels use the same equal-weight function as the index.
+-- A sleeve with no sealed bar is absent.
+CREATE TABLE sleeve_daily (
+    sleeve VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    level DOUBLE NOT NULL,
+    ret DOUBLE,
+    n_names INTEGER NOT NULL,
+    PRIMARY KEY (sleeve, session)
+);

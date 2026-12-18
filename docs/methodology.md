@@ -145,13 +145,34 @@ The views in `sql/views.sql` are the ones a query is expected to use:
 | `index_vs_market` | Index level and return, SPY, QQQ, the fear score, and the change in the 10-year yield. |
 | `fear_forward` | The index return over the five sessions after a sealed fear rating. |
 
-`index_daily` and `index_weight` are filled by the same equal-weight function the
-report uses, so a SQL total matches the report. The weight rule is not
+`index_daily`, `index_weight`, and `sleeve_daily` are filled by the same equal-weight
+function the report uses, so a SQL total matches the report. The weight rule is not
 reimplemented in SQL.
 
 Open the database with `duckdb data/ledger/bubble.duckdb` after `make sql`.
 
-## 8. Tests
+## 8. The exploratory cuts
+
+[`results/exploration.md`](../results/exploration.md) is written from the same database.
+The queries are `sql/examples/08` through `sql/examples/14`.
+
+A calendar year runs from the previous year's last index session to this year's last
+index session. The first year starts on the index base, so 2022 is 30 Nov through the
+last session of December. A sleeve that starts later is measured from its own first
+level in that first year.
+
+The peak is the highest sealed index level. The drawdown on a session is that level
+divided by the highest level on or before it, minus one. The last-session figure is
+the last level divided by the peak level, minus one.
+
+The five-month share is the sum of the five largest monthly log returns, divided by
+the sum of every monthly log return. Correlation uses the daily index return and the
+benchmark's own daily adjusted-close return, on sessions where both exist. The rolling
+window is 63 of those paired sessions.
+
+These cuts describe the sealed sample. They do not test a forecast.
+
+## 9. Tests
 
 `make check` runs ruff and the tests. The tests use synthetic payloads. They check the
 open-session drop, the CNN midnight date, the first-print rule, the hash check, the

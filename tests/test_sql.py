@@ -143,3 +143,15 @@ def test_examples_render_the_fixture(tmp_path: Path):
     assert "SpaceX" in text
     assert "AAA" in text
     assert "```sql" in text
+
+
+def test_exploration_reads_the_fixture_year(tmp_path: Path):
+    from bubble.explore import render_exploration
+
+    _ledger(tmp_path)
+    connection = build_database(tmp_path)
+    text = render_exploration(connection)
+    connection.close()
+    assert "2026" in text
+    assert "+10.0%" in text
+    assert "Peak and drawdown" in text

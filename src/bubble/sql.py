@@ -12,6 +12,7 @@ from pathlib import Path
 import duckdb
 
 from bubble.config import Name, load_study, load_universe
+from bubble.explore import render_exploration
 from bubble.index import equal_weight_index
 from bubble.types import Bar
 
@@ -71,13 +72,17 @@ def publish(root: Path) -> Path:
     connection = build_database(root)
     try:
         text = render_examples(connection, sql_dir() / "examples")
+        exploration = render_exploration(connection)
     finally:
         connection.close()
     destination = root / "results" / "sql.md"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(text)
+    report = root / "results" / "exploration.md"
+    report.write_text(exploration)
     print(f"wrote {database_path(root)}")
     print(f"wrote {destination}")
+    print(f"wrote {report}")
     return destination
 
 
@@ -202,6 +207,17 @@ def _load_index(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
             for ticker, weight in point.weights
         ],
     )
+    sleeves = []
+    for sleeve in dict.fromkeys(row.group for row in constituents):
+        tickers = [row.ticker for row in constituents if row.group == sleeve]
+        sleeves.extend(
+            (sleeve, point.session, point.level, point.ret, point.n_names)
+            for point in equal_weight_index(
+                bars, tickers, start=study.index_start, base_level=study.base_level
+            )
+        )
+    if sleeves:
+        connection.executemany("INSERT INTO sleeve_daily VALUES (?, ?, ?, ?, ?)", sleeves)
 
 
 _BARS = """
