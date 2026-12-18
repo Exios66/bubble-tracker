@@ -1,0 +1,11 @@
+{
+  "files": {
+    "bars.csv": "e287110400fab8c1e276e62ad13a89da4c00155a0d931b98f83f245145951de3",
+    "fear.csv": "b9840010107e46d8e2aeb6b4143584a0fbbdb9f220aa172eb9a44ab8fcb2d17a",
+    "fear_components.csv": "e1c129f76a7b6c063533556c0d0d1aa90ad77aa0722b97280d1b7e2a1a627ef3",
+    "revisions.csv": "49962cfed3229802cbe2a4020e32d637377590b36e2d4ab11e17babe0867f749",
+    "yields.csv": "c60f1ed20b1c0364c1254c77913d9e8e73807f0ede36cf728b45bad4d3504413"
+  },
+  "sealed_at": "2026-12-18T15:15:15Z",
+  "snapshot_id": "20261218T151515Z"
+}

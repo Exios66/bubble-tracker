@@ -1,0 +1,193 @@
+"""Charts for the sealed record. One question per figure."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+from bubble.measure import Measurement
+from bubble.stats import drawdown_series
+
+SLEEVE_COLOR = {
+    "circle": "#1f4e79",
+    "capacity": "#0f6e56",
+    "fabrication": "#a15c07",
+    "named": "#6d28d9",
+}
+
+
+def write_figures(measurement: Measurement, directory: Path) -> list[Path]:
+    directory.mkdir(parents=True, exist_ok=True)
+    paths = [
+        _index_vs_market(measurement, directory / "index_vs_market.png"),
+        _index_vs_bonds(measurement, directory / "index_vs_bonds.png"),
+        _drawdown(measurement, directory / "drawdown.png"),
+        _sleeves(measurement, directory / "sleeves.png"),
+        _constituents(measurement, directory / "constituent_returns.png"),
+    ]
+    return paths
+
+
+def _dates_levels(points):
+    return [point.session for point in points], [point.level for point in points]
+
+
+def _save(fig, path: Path) -> Path:
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
+def _index_vs_market(measurement: Measurement, path: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    sessions, levels = _dates_levels(measurement.headline)
+    ax.plot(sessions, levels, color="#111111", linewidth=1.8, label="AI Circle Index")
+    colors = {"SPY": "#4c78a8", "QQQ": "#f58518", "IWM": "#54a24b"}
+    for symbol, color in colors.items():
+        series = measurement.benchmark_levels.get(symbol) or []
+        if not series:
+            continue
+        ax.plot(
+            [session for session, _ in series],
+            [level for _, level in series],
+            color=color,
+            linewidth=1.2,
+            label=symbol,
+        )
+    ax.set_title("AI Circle Index against SPY, QQQ, and IWM, rebased to 100")
+    ax.set_ylabel("Level")
+    ax.legend(frameon=False)
+    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    return _save(fig, path)
+
+
+def _index_vs_bonds(measurement: Measurement, path: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    sessions, levels = _dates_levels(measurement.headline)
+    ax.plot(sessions, levels, color="#111111", linewidth=1.6, label="AI Circle Index")
+    for symbol, color in (("AGG", "#4c78a8"), ("TLT", "#e45756")):
+        series = measurement.benchmark_levels.get(symbol) or []
+        if series:
+            ax.plot(
+                [session for session, _ in series],
+                [level for _, level in series],
+                color=color,
+                linewidth=1.2,
+                label=symbol,
+            )
+    ax.set_title("AI Circle Index against the aggregate bond ETF and long Treasuries")
+    ax.set_ylabel("Level, rebased to 100")
+    ax.legend(frameon=False)
+    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    return _save(fig, path)
+
+
+def write_yield_figure(measurement: Measurement, yields: list[tuple], path: Path) -> Path:
+    """10-year yield over the index window. `yields` is (session, percent)."""
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    window = [
+        (session, value)
+        for session, value in yields
+        if measurement.anchor <= session <= measurement.last_session
+    ]
+    if window:
+        ax.plot(
+            [session for session, _ in window],
+            [value for _, value in window],
+            color="#4c78a8",
+            linewidth=1.3,
+        )
+    ax.set_title("10-year Treasury par yield, percent")
+    ax.set_ylabel("Percent")
+    return _save(fig, path)
+
+
+def write_fear_figure(measurement: Measurement, fear: list[tuple], path: Path) -> Path:
+    """`fear` is (session, score)."""
+    fig, ax = plt.subplots(figsize=(10, 5))
+    sessions, levels = _dates_levels(measurement.headline)
+    ax.plot(sessions, levels, color="#111111", linewidth=1.4, label="AI Circle Index")
+    ax.set_ylabel("Index level")
+    twin = ax.twinx()
+    window = [
+        (session, score)
+        for session, score in fear
+        if measurement.anchor <= session <= measurement.last_session
+    ]
+    if window:
+        twin.plot(
+            [session for session, _ in window],
+            [score for _, score in window],
+            color="#e45756",
+            linewidth=1.0,
+            alpha=0.85,
+            label="Fear & Greed",
+        )
+    twin.set_ylabel("Fear & Greed score")
+    twin.set_ylim(0, 100)
+    ax.set_title("AI Circle Index and the CNN Fear & Greed score")
+    handles, labels = ax.get_legend_handles_labels()
+    handles2, labels2 = twin.get_legend_handles_labels()
+    ax.legend(handles + handles2, labels + labels2, frameon=False, loc="upper left")
+    return _save(fig, path)
+
+
+def _drawdown(measurement: Measurement, path: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    series = drawdown_series([(point.session, point.level) for point in measurement.headline])
+    ax.fill_between(
+        [session for session, _ in series],
+        [value for _, value in series],
+        0,
+        color="#1f4e79",
+        alpha=0.35,
+    )
+    ax.set_title("Drawdown of the AI Circle Index from its running peak")
+    ax.set_ylabel("Drawdown")
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    return _save(fig, path)
+
+
+def _sleeves(measurement: Measurement, path: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    for sleeve, points in measurement.sleeves.items():
+        if len(points) < 2:
+            continue
+        ax.plot(
+            [point.session for point in points],
+            [point.level for point in points],
+            color=SLEEVE_COLOR.get(sleeve, "#333333"),
+            linewidth=1.4,
+            label=sleeve,
+        )
+    ax.set_title("Equal-weight sleeves, each rebased to 100")
+    ax.set_ylabel("Level")
+    ax.legend(frameon=False)
+    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    return _save(fig, path)
+
+
+def _constituents(measurement: Measurement, path: Path) -> Path:
+    rows = [
+        row
+        for row in measurement.constituents
+        if row["return_since_anchor"] is not None
+    ]
+    rows.sort(key=lambda row: row["return_since_anchor"])
+    fig, ax = plt.subplots(figsize=(10, 7))
+    if rows:
+        ax.barh(
+            [row["symbol"] for row in rows],
+            [row["return_since_anchor"] for row in rows],
+            color=[SLEEVE_COLOR.get(row["sleeve"], "#333333") for row in rows],
+        )
+    ax.axvline(0, color="#333333", linewidth=0.8)
+    ax.set_title("Adjusted-close return from each name's first print on or after the index anchor")
+    ax.set_xlabel("Return")
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    return _save(fig, path)

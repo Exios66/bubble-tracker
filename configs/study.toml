@@ -1,0 +1,30 @@
+[window]
+# Vendor history is requested from this date so the first kept session has a prior close.
+history_start = "2022-11-01"
+# Base 100 on the first sealed session on or after this date. 30 Nov 2022 is the
+# public release of ChatGPT, the start of the window this ledger is about.
+index_start = "2022-11-30"
+
+[index]
+name = "AI Circle Index"
+weighting = "equal"
+rebalance = "month_end"
+base_level = 100.0
+
+[session]
+timezone = "America/New_York"
+# A daily bar is sealed only once this clock time on that session has passed.
+close = "16:00"
+
+[vendors]
+yahoo = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1={period1}&period2={period2}&interval=1d&events=div%2Csplits&includeAdjustedClose=true"
+treasury = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv"
+fear_greed = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata/{start}"
+
+[report]
+highlight_yields = ["DGS3MO", "DGS2", "DGS10", "DGS30"]
+equity_benchmarks = ["SPY", "QQQ", "IWM", "DIA", "VTI"]
+sector_benchmarks = ["XLK", "SMH"]
+bond_etfs = ["AGG", "TLT", "IEF", "SHY", "LQD", "HYG"]
+trailing_sessions = [1, 5, 21, 63, 252]
+fear_forward_sessions = 5

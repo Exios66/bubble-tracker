@@ -1,1 +1,91 @@
 # bubble-tracker
+
+**From the close on 30 Nov 2022 through the close on 17 Dec 2026, what did a hand-picked
+list of public companies in the AI financing circle return, and how did that path compare
+with the US stock market, Treasury yields, and the CNN Fear & Greed index?**
+
+An equal-weight index of 20 names, including SpaceX (`SPCX`) and Anthropic (`ANT`).
+Each completed session is sealed the first time this ledger sees it. A later pull that
+disagrees is recorded as a revision and does not replace the sealed print. One command
+rebuilds the tables and charts from that ledger.
+
+The snapshot was taken at 9:15 AM CT on Friday, 18 Dec 2026, while the cash session was
+still open, so the ledger stops at the 17 Dec close.
+
+## Findings
+
+| | Sealed result |
+|---|---|
+| **AI Circle Index** | **+755.1%** (level 855.1, from 100 on 30 Nov 2022) |
+| S&P 500 (`SPY`) | +85.8% |
+| Nasdaq-100 (`QQQ`) | +132.9% |
+| Semiconductors (`SMH`) | +321.6% |
+| US aggregate bonds (`AGG`) | +13.3% |
+| Long Treasuries (`TLT`) | −7.5% |
+| Drawdown, volatility, beta to SPY | −41.0% from the running peak; 41.3% annualized; slope 2.03 |
+| 10-year par yield | 3.68% to 4.99% (**+131 bp**). Correlation with the daily index return: **0.03** (1,001 sessions) |
+| Fear & Greed, last sealed day | **37.4, fear**, on 17 Dec 2026 |
+| SpaceX (`SPCX`) | First close 12 Jun 2026. In the index from 1 Jul 2026. **−5.3%** from that first close to 17 Dec |
+| Anthropic (`ANT`) | First close 19 Nov 2026. In the index from 1 Dec 2026. **+41.5%** from that first close to 17 Dec |
+
+![AI Circle Index against SPY, QQQ, and IWM](results/figures/index_vs_market.png)
+
+The index gives every name one seat, rebalanced at the last session of each month.
+That is a choice, not a market-cap portfolio: the vendor chart does not include a
+point-in-time share count, and this ledger does not paint a later share count backward.
+The capacity sleeve (servers, power, cooling, neoclouds) returned +1,818%. The circle
+sleeve returned +401%. SpaceX is its own sleeve so that one listing is visible without
+being treated as a chip or model company.
+
+Full tables, the other charts, and the constituent path for every name:
+[`results/summary.md`](results/summary.md).
+
+## How a print is kept
+
+| Risk | Guard |
+|---|---|
+| A vendor rewrites an old close | The first sealed print wins. A different later value is appended to `data/ledger/revisions.csv` and does not change the row. |
+| An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the download and was dropped. |
+| A new listing taking over the index | Equal weight. `SPCX` and `ANT` join on the session after the first month-end they have a close. |
+| A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes. |
+| The basket being mistaken for the market | `SPY`, `QQQ`, `IWM`, `DIA`, `VTI`, `XLK`, `SMH`, and the bond ETFs are sealed beside the index and are not members of it. |
+| A yield quoted in tenths | Yields are the Treasury par curve, in percent. 4.99 is 4.99%, not a CBOE index. |
+
+The rows dated before this snapshot are the vendor's history as published at 9:15 AM CT
+on 18 Dec 2026. They were not observed by this ledger on those earlier days. They will
+not be replaced if the vendor changes them later.
+
+## Reproduce
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync --locked
+make check          # ruff and the tests; no network
+make verify         # sha256 of the sealed ledger
+make analyze        # rewrite results/ from the ledger
+```
+
+`make all` pulls a new snapshot and seals it. It adds sessions that are not yet sealed.
+It does not rewrite a session that is already there.
+
+## Repository layout
+
+```
+configs/universe.toml   the 20 names, why each is in, and the benchmark ETFs
+configs/study.toml      window, index rules, vendor URLs, horizons
+docs/methodology.md     the measurement rules, at the level needed to audit a number
+data/snapshots/         raw vendor payloads and their sha256
+data/ledger/            sealed bars, yields, fear-and-greed, revisions, manifest
+results/                summary.md, CSV tables, figures/
+src/bubble/             parse, seal, index, report
+tests/                  synthetic payloads only
+```
+
+## Data and licence
+
+Code: MIT ([`LICENSE`](LICENSE)). Price history is Yahoo chart data as sealed in this
+snapshot. Yields are the US Treasury daily par yield curve. The Fear & Greed series is
+CNN's public graph. Those series belong to their publishers. This repository stores a
+sealed copy so the measurement can be rerun without asking the vendor again. It is a
+research record, not a recommendation to buy or sell any name.
