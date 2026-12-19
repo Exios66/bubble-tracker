@@ -1,6 +1,6 @@
 # bubble-tracker
 
-**From the close on 30 Nov 2022 through the close on 17 Dec 2026, what did a hand-picked
+**From the close on 30 Nov 2022 through the close on 18 Dec 2026, what did a hand-picked
 list of public companies in the AI financing circle return, and how did that path compare
 with the US stock market, Treasury yields, and the CNN Fear & Greed index?**
 
@@ -9,33 +9,35 @@ Each completed session is sealed the first time this ledger sees it. A later pul
 disagrees is recorded as a revision and does not replace the sealed print. One command
 rebuilds the tables and charts from that ledger.
 
-The snapshot was taken at 9:15 AM CT on Friday, 18 Dec 2026, while the cash session was
-still open, so the ledger stops at the 17 Dec close.
+The first snapshot was taken at 9:15 AM CT on Friday, 18 Dec 2026, while the cash session
+was still open, so it sealed history through the 17 Dec close. The second was taken at
+2:48 PM CT on Saturday, 19 Dec 2026, and sealed the 18 Dec close: the first session this
+ledger observed as a completed print rather than as backfill.
 
 ## Findings
 
 | | Sealed result |
 |---|---|
-| **AI Circle Index** | **+755.1%** (level 855.1, from 100 on 30 Nov 2022) |
-| S&P 500 (`SPY`) | +85.8% |
-| Nasdaq-100 (`QQQ`) | +132.9% |
-| Semiconductors (`SMH`) | +321.6% |
-| US aggregate bonds (`AGG`) | +13.3% |
-| Long Treasuries (`TLT`) | −7.5% |
+| **AI Circle Index** | **+780.9%** (level 880.9, from 100 on 30 Nov 2022) |
+| S&P 500 (`SPY`) | +88.5% |
+| Nasdaq-100 (`QQQ`) | +136.6% |
+| Semiconductors (`SMH`) | +323.7% |
+| US aggregate bonds (`AGG`) | +13.4% |
+| Long Treasuries (`TLT`) | −7.4% |
 | Drawdown, volatility, beta to SPY | −41.0% from the running peak; 41.3% annualized; slope 2.03 |
-| 10-year par yield | 3.68% to 4.99% (**+131 bp**). Correlation with the daily index return: **0.03** (1,001 sessions) |
-| Fear & Greed, last sealed day | **37.4, fear**, on 17 Dec 2026 |
-| SpaceX (`SPCX`) | First close 12 Jun 2026. In the index from 1 Jul 2026. **−5.3%** from that first close to 17 Dec |
-| Anthropic (`ANT`) | First close 19 Nov 2026. In the index from 1 Dec 2026. **+41.5%** from that first close to 17 Dec |
-| Peak | Level 1,242.8 on 2 Jun 2026. On 17 Dec 2026 the index was **31.2%** below that peak |
+| 10-year par yield | 3.68% to 4.98% (**+130 bp**). Correlation with the daily index return: **0.03** (1,002 sessions) |
+| Fear & Greed, last sealed day | **40.4, fear**, on 18 Dec 2026 |
+| SpaceX (`SPCX`) | First close 12 Jun 2026. In the index from 1 Jul 2026. **−4.3%** from that first close to 18 Dec |
+| Anthropic (`ANT`) | First close 19 Nov 2026. In the index from 1 Dec 2026. **+59.6%** from that first close to 18 Dec |
+| Peak | Level 1,242.8 on 2 Jun 2026. On 18 Dec 2026 the index was **29.1%** below that peak |
 
 ![AI Circle Index against SPY, QQQ, and IWM](results/figures/index_vs_market.png)
 
 The index gives every name one seat, rebalanced at the last session of each month.
 That is a choice, not a market-cap portfolio: the vendor chart does not include a
 point-in-time share count, and this ledger does not paint a later share count backward.
-The capacity sleeve (servers, power, cooling, neoclouds) returned +1,818%. The circle
-sleeve returned +401%. SpaceX is its own sleeve so that one listing is visible without
+The capacity sleeve (servers, power, cooling, neoclouds) returned +1,890%. The circle
+sleeve returned +418%. SpaceX is its own sleeve so that one listing is visible without
 being treated as a chip or model company.
 
 Full tables, the other charts, and the constituent path for every name:
@@ -48,16 +50,16 @@ and the correlation with SPY and SMH are in [`results/exploration.md`](results/e
 
 The CSVs stay the receipt. `make sql` loads them into a DuckDB database at
 `data/ledger/bubble.duckdb`, with a primary key on each seal, and runs the queries
-in `sql/examples/`. The same figures come back from SQL. The index is +755.1%, SPY
-is +85.8%, and the correlation with the daily change in the 10-year yield is 0.03
-over 1,001 sessions.
+in `sql/examples/`. The same figures come back from SQL. The index is +780.9%, SPY
+is +88.5%, and the correlation with the daily change in the 10-year yield is 0.03
+over 1,002 sessions.
 
 SpaceX and Anthropic, from `sql/examples/06_listings.sql`:
 
 | ticker | name | first close | in the index from | return |
 |---|---|---|---|---|
-| ANT | Anthropic | 2026-11-19 | 2026-12-01 | +41.5% |
-| SPCX | SpaceX | 2026-06-12 | 2026-07-01 | −5.3% |
+| ANT | Anthropic | 2026-11-19 | 2026-12-01 | +59.6% |
+| SPCX | SpaceX | 2026-06-12 | 2026-07-01 | −4.3% |
 
 The queries and their full results are in [`results/sql.md`](results/sql.md).
 After `make sql`, `duckdb data/ledger/bubble.duckdb` opens the database.
@@ -68,13 +70,13 @@ After `make sql`, `duckdb data/ledger/bubble.duckdb` opens the database.
 |---|---|
 | A vendor rewrites an old close | The first sealed print wins. A different later value is appended to `data/ledger/revisions.csv` and does not change the row. |
 | A dividend or split rescales adjusted history | The return of each session is sealed from two adjusted closes in the same pull, in `data/ledger/returns.csv`, and the index chains those returns. A close from one pull is never divided by a close from another. |
-| An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the download and was dropped. |
+| An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the first download and was dropped. It was sealed from the 19 Dec pull. |
 | A new listing taking over the index | Equal weight. `SPCX` and `ANT` join on the session after the first month-end they have a close. |
 | A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes. |
 | The basket being mistaken for the market | `SPY`, `QQQ`, `IWM`, `DIA`, `VTI`, `XLK`, `SMH`, and the bond ETFs are sealed beside the index and are not members of it. |
-| A yield quoted in tenths | Yields are the Treasury par curve, in percent. 4.99 is 4.99%, not a CBOE index. |
+| A yield quoted in tenths | Yields are the Treasury par curve, in percent. 4.98 is 4.98%, not a CBOE index. |
 
-The rows dated before this snapshot are the vendor's history as published at 9:15 AM CT
+The rows dated before the first snapshot are the vendor's history as published at 9:15 AM CT
 on 18 Dec 2026. They were not observed by this ledger on those earlier days. They will
 not be replaced if the vendor changes them later.
 
