@@ -24,6 +24,29 @@ CREATE TABLE bars (
     PRIMARY KEY (ticker, session)
 );
 
+-- The return of a session, from two adjusted closes in the one payload that
+-- first held that session. This is what the index chains. The vendor rescales
+-- adjusted history at each dividend or split, so bars.adj_close from two pulls
+-- can sit on different bases. A return from one pull cannot.
+CREATE TABLE returns (
+    ticker VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    prev_session DATE NOT NULL,
+    ret DOUBLE NOT NULL,
+    snapshot_id VARCHAR NOT NULL,
+    sealed_at VARCHAR NOT NULL,
+    PRIMARY KEY (ticker, session)
+);
+
+-- Level chained from the sealed returns, anchored at each ticker's first
+-- sealed adjusted close. Filled by the same function the report uses.
+CREATE TABLE tr_level (
+    ticker VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    level DOUBLE NOT NULL,
+    PRIMARY KEY (ticker, session)
+);
+
 CREATE TABLE yields (
     series VARCHAR NOT NULL,
     session DATE NOT NULL,

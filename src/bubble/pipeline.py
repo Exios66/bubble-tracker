@@ -19,6 +19,7 @@ from bubble.ledger import (
     seal_bars,
     seal_components,
     seal_fear,
+    seal_returns,
     seal_yields,
     sha256_bytes,
     verify_ledger,
@@ -29,6 +30,7 @@ from bubble.ledger import (
 from bubble.measure import measure
 from bubble.parse import parse_fear_greed, parse_treasury_csv, parse_yahoo_chart
 from bubble.report import render_summary
+from bubble.returns import chain_levels, payload_returns
 from bubble.snapshot import (
     CNN_HEADERS,
     TREASURY_HEADERS,
@@ -38,7 +40,7 @@ from bubble.snapshot import (
     write_snapshot,
 )
 from bubble.sql import publish
-from bubble.types import SealedBar, SealedComponent, SealedFear, SealedYield
+from bubble.types import SealedBar, SealedComponent, SealedFear, SealedReturn, SealedYield
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -48,7 +50,10 @@ def main(argv: list[str] | None = None) -> None:
     if command == "snapshot":
         pull_snapshot(root)
     elif command == "seal":
-        seal_latest(root)
+        if "--all" in args[1:]:
+            seal_all(root)
+        else:
+            seal_latest(root)
     elif command == "analyze":
         analyze(root)
     elif command == "verify":
@@ -128,6 +133,19 @@ def seal_latest(root: Path) -> None:
     seal_snapshot(snapshots[-1].parent, root / "data" / "ledger")
 
 
+def seal_all(root: Path) -> None:
+    """Fold every snapshot into the ledger, oldest first.
+
+    The first print of each key is the one from the oldest snapshot that holds it,
+    the same as sealing each snapshot when it was pulled. Sealing again is a no-op.
+    """
+    snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
+    if not snapshots:
+        raise FileNotFoundError("no snapshot to seal")
+    for manifest in snapshots:
+        seal_snapshot(manifest.parent, root / "data" / "ledger")
+
+
 def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | None = None) -> None:
     manifest = json.loads((snapshot_dir / "manifest.json").read_text())
     sid = manifest["snapshot_id"]
@@ -135,6 +153,7 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     # The open-session drop is judged at the pull, not at a later reseal.
     moment = as_of or _pulled_at(sealed_at)
     bars_in = []
+    returns_in = []
     yields_in = []
     fear_in = []
     components_in = []
@@ -150,6 +169,8 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
             if not rows:
                 raise ValueError(f"no completed bars in {path}")
             bars_in.extend(rows)
+            # Both adjusted closes of a return come from this one payload.
+            returns_in.extend(payload_returns(rows))
         elif path.startswith("raw/treasury/"):
             points, skipped = parse_treasury_csv(payload)
             if not points:
@@ -168,6 +189,9 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
 
     ledger_dir.mkdir(parents=True, exist_ok=True)
     bars, bar_revs = seal_bars(read_table(ledger_dir / "bars.csv", SealedBar), bars_in, sid, sealed_at)
+    rets, ret_revs = seal_returns(
+        read_table(ledger_dir / "returns.csv", SealedReturn), returns_in, sid, sealed_at
+    )
     yld, yld_revs = seal_yields(
         read_table(ledger_dir / "yields.csv", SealedYield), yields_in, sid, sealed_at
     )
@@ -181,9 +205,10 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
         sealed_at,
     )
     revisions = read_revisions(ledger_dir / "revisions.csv")
-    revisions.extend(bar_revs + yld_revs + fear_revs + component_revs)
+    revisions.extend(bar_revs + ret_revs + yld_revs + fear_revs + component_revs)
     hashes = {
         "bars.csv": write_table(ledger_dir / "bars.csv", bars, SealedBar),
+        "returns.csv": write_table(ledger_dir / "returns.csv", rets, SealedReturn),
         "yields.csv": write_table(ledger_dir / "yields.csv", yld, SealedYield),
         "fear.csv": write_table(ledger_dir / "fear.csv", fear_rows, SealedFear),
         "fear_components.csv": write_table(
@@ -193,8 +218,8 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     }
     write_manifest(ledger_dir / "manifest.json", hashes, snapshot_id=sid, sealed_at=sealed_at)
     print(
-        f"sealed {len(bars)} bars, {len(yld)} yields, {len(fear_rows)} fear days, "
-        f"{len(revisions)} revisions"
+        f"sealed {sid}: {len(bars)} bars, {len(rets)} returns, {len(yld)} yields, "
+        f"{len(fear_rows)} fear days, {len(revisions)} revisions"
     )
 
 
@@ -203,7 +228,10 @@ def analyze(root: Path) -> None:
     constituents, benchmarks = load_universe(root / "configs" / "universe.toml")
     ledger = root / "data" / "ledger"
     verify_ledger(ledger)
-    bars = read_table(ledger / "bars.csv", SealedBar)
+    sealed_bars = read_table(ledger / "bars.csv", SealedBar)
+    # Measurement reads the level chained from sealed returns, not the raw
+    # adjusted-close prints, which may sit on different adjustment bases.
+    bars = chain_levels(sealed_bars, read_table(ledger / "returns.csv", SealedReturn))
     yields = read_table(ledger / "yields.csv", SealedYield)
     fear = read_table(ledger / "fear.csv", SealedFear)
     revisions = read_revisions(ledger / "revisions.csv")

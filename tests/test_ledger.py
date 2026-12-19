@@ -28,8 +28,10 @@ def test_first_print_wins_and_a_later_vendor_value_is_a_revision():
     again, revisions = seal_bars(sealed, [_bar(11.0)], "snap-2", "t2")
     assert again[0].close == 10.0
     assert again[0].snapshot_id == "snap-1"
-    assert len(revisions) == 5  # open, high, low, close, adj_close
-    assert {row.field for row in revisions} >= {"close", "adj_close"}
+    # The adjusted close is not compared: the vendor rescales it at every
+    # dividend. The sealed return carries that check (tests/test_returns.py).
+    assert len(revisions) == 4  # open, high, low, close
+    assert {row.field for row in revisions} == {"open", "high", "low", "close"}
     assert revisions[0].sealed_value == "10.000000"
     assert revisions[0].vendor_value == "11.000000"
     assert revisions[0].snapshot_id == "snap-2"
@@ -38,6 +40,14 @@ def test_first_print_wins_and_a_later_vendor_value_is_a_revision():
 def test_resealing_the_same_print_changes_nothing():
     sealed, _ = seal_bars([], [_bar(10.0)], "snap-1", "t1")
     again, revisions = seal_bars(sealed, [_bar(10.0)], "snap-2", "t2")
+    assert again == sealed
+    assert revisions == []
+
+
+def test_a_rescaled_adjusted_close_alone_is_not_a_revision():
+    sealed, _ = seal_bars([], [_bar(10.0)], "snap-1", "t1")
+    rescaled = Bar("AAA", date(2026, 12, 17), 10.0, 10.0, 10.0, 10.0, 9.8, 100)
+    again, revisions = seal_bars(sealed, [rescaled], "snap-2", "t2")
     assert again == sealed
     assert revisions == []
 

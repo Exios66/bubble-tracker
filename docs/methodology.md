@@ -13,12 +13,16 @@ The settings live in [`configs/study.toml`](../configs/study.toml). The names li
 A snapshot is one pull: the raw vendor bytes, the URL, and a sha256 of each file, under
 `data/snapshots/<id>/`. The ledger in `data/ledger/` is built only from snapshots.
 
-The seal rule is first print wins. The key for a bar is `(symbol, session)`. The key
-for a yield is `(series, session)`. The key for the fear score is the session. The key
+The seal rule is first print wins. The key for a bar is `(symbol, session)`, and so
+is the key for a session return (section 3). The key for a yield is `(series, session)`. The key for the fear score is the session. The key
 for a fear component is `(component, session)`. If the key is already sealed, the row
 is left as it was. If the new payload differs, the difference is appended to
 `revisions.csv` and the sealed value is not changed. Sealing the same bytes again
 appends nothing.
+
+`bubble seal --all` folds every snapshot into the ledger, oldest first. The first print
+of each key is then the one from the oldest snapshot that holds it, which is what
+sealing each snapshot as it was pulled would have kept. Running it again appends nothing.
 
 `bubble verify` recomputes the sha256 of each ledger file and compares it with
 `manifest.json`.
@@ -51,6 +55,31 @@ Equity and ETF prices come from Yahoo's chart endpoint, including the adjusted c
 Index returns use the adjusted close. The unadjusted open, high, low, close, and volume
 are sealed beside it so a split is visible.
 
+Yahoo's adjusted close is a level on the basis of the day it was pulled. At every
+dividend or split the vendor rescales every earlier adjusted close. On 18 Dec 2026,
+for example, SPY and the bond ETFs went ex-dividend, and a pull on 19 Dec scaled all
+of their earlier adjusted closes by 0.994 to 0.997. A ledger that keeps the first
+print of each level would then divide a new-basis close by an old-basis close. That
+drops the dividend (SPY's 18 Dec return would read 33 bp low, and AGG and TLT would
+show losses on a day they rose), and a split would read as a crash.
+
+So the return is sealed, not only the level. For each bar after the first in a
+payload, the ledger seals `(symbol, session, prev_session, ret)` in `returns.csv`,
+where `ret` is the ratio of the two adjusted closes in that same payload, minus one.
+Both closes share one adjustment basis. The first print of a return wins, like a bar.
+
+Measurement uses a level chained from the sealed returns: a ticker's first sealed
+adjusted close, then each later level is the level on `prev_session` times one plus
+the return. On a ledger sealed from one snapshot this is the vendor's adjusted close,
+to about 1e-8. The raw `adj_close` print stays in `bars.csv` as the receipt.
+
+The adjusted close is not compared for revisions, because a different level is
+expected after every dividend. The sealed return is compared instead. Two pulls of
+the same session return differ by about 1e-6 (the vendor recomputes its adjusted
+closes to a few significant digits), so a return revision is logged when the
+difference is more than 1e-5, a tenth of a basis point. The raw open, high, low,
+close, and volume are compared as before.
+
 A null open, high, low, close, or adjusted close drops that bar. The pull fails if a
 requested symbol comes back with no completed bar, so a bad ticker is not skipped.
 
@@ -79,8 +108,8 @@ Rules, in order:
   on which at least one constituent has an adjusted close. The level is 100. There
   is no return that day.
 - A session's return uses the weights from the previous close. The return of a name
-  is its adjusted close divided by its adjusted close on the previous index session,
-  minus one.
+  is its chained level (section 3) divided by its chained level on the previous index
+  session, minus one. Across one session that is the sealed return.
 - A name with no price on one of those two sessions is left out of that session, and
   the remaining weights are scaled to sum to 1. It is not given a zero return.
 - Between month ends, weights drift with performance.
@@ -93,7 +122,7 @@ Rules, in order:
 
 Sleeves (circle, capacity, fabrication, named) are the same rule on their own names.
 Benchmarks are not in any sleeve. A benchmark level is 100 times its adjusted close
-divided by its adjusted close on its first sealed session on or after the index base.
+divided by its chained level on its first sealed session on or after the index base.
 
 ## 5. The measurements
 
@@ -139,14 +168,15 @@ The views in `sql/views.sql` are the ones a query is expected to use:
 
 | View | What it holds |
 |---|---|
-| `daily_return` | Adjusted-close return of one ticker, from `lag` over its own sessions. |
-| `name_return` | First print, last print, and the total adjusted return of each name. |
+| `daily_return` | The sealed return of one ticker on one session, with its chained level. |
+| `name_return` | First and last chained level, and the total return of each name. |
 | `curve` | 3-month, 2-year, 10-year, and 30-year par yields on one row per session. |
 | `index_vs_market` | Index level and return, SPY, QQQ, the fear score, and the change in the 10-year yield. |
 | `fear_forward` | The index return over the five sessions after a sealed fear rating. |
 
-`index_daily`, `index_weight`, and `sleeve_daily` are filled by the same equal-weight
-function the report uses, so a SQL total matches the report. The weight rule is not
+`returns` is the sealed return table. `tr_level` is the level chained from it, filled
+by the same function the report uses. `index_daily`, `index_weight`, and `sleeve_daily`
+are filled by the same equal-weight function the report uses, so a SQL total matches the report. The weight rule is not
 reimplemented in SQL.
 
 Open the database with `duckdb data/ledger/bubble.duckdb` after `make sql`.
@@ -177,5 +207,7 @@ These cuts describe the sealed sample. They do not test a forecast.
 `make check` runs ruff and the tests. The tests use synthetic payloads. They check the
 open-session drop, the CNN midnight date, the first-print rule, the hash check, the
 month-end entry rule, adjusted-close returns, the Treasury blank cell, and that a SQL
-query of the database matches those returns. A duplicate seal key is rejected by the
+query of the database matches those returns. They also check that a dividend between
+two pulls stays in the return, that the rescaled adjusted history is not logged as a
+revision, that a restated return is, and that `seal --all` is idempotent. A duplicate seal key is rejected by the
 table. `make all` is the only target that uses the network.
