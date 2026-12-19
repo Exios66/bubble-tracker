@@ -1,13 +1,14 @@
--- Daily adjusted-close return of one sealed series. The first print of a
--- ticker has no return.
+-- Sealed daily return of one series, with the chained level. The first print
+-- of a ticker has no return.
 
 CREATE VIEW daily_return AS
 SELECT
-    ticker,
-    session,
-    adj_close,
-    adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-FROM bars;
+    l.ticker,
+    l.session,
+    l.level,
+    r.ret
+FROM tr_level AS l
+LEFT JOIN returns AS r USING (ticker, session);
 
 -- First sealed print to last sealed print, for every name that has a bar.
 
@@ -19,11 +20,11 @@ SELECT
     n.group_name,
     min(b.session) AS first_session,
     max(b.session) AS last_session,
-    arg_min(b.adj_close, b.session) AS first_adj,
-    arg_max(b.adj_close, b.session) AS last_adj,
-    arg_max(b.adj_close, b.session) / arg_min(b.adj_close, b.session) - 1 AS total_return
+    arg_min(b.level, b.session) AS first_level,
+    arg_max(b.level, b.session) AS last_level,
+    arg_max(b.level, b.session) / arg_min(b.level, b.session) - 1 AS total_return
 FROM names AS n
-INNER JOIN bars AS b USING (ticker)
+INNER JOIN tr_level AS b USING (ticker)
 GROUP BY n.ticker, n.name, n.role, n.group_name;
 
 -- One row per session of the par curve, in percent.

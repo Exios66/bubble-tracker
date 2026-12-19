@@ -16,6 +16,7 @@ from bubble.types import (
     SealedBar,
     SealedComponent,
     SealedFear,
+    SealedReturn,
     SealedYield,
 )
 
@@ -23,15 +24,29 @@ BAR_FIELDS = ["symbol", "session", "open", "high", "low", "close", "adj_close", 
 YIELD_FIELDS = ["series", "session", "value"]
 FEAR_FIELDS = ["session", "score", "rating"]
 COMPONENT_FIELDS = ["component", "session", "value", "rating"]
+RETURN_FIELDS = ["symbol", "session", "prev_session", "ret"]
+
+# Two pulls of the same session return differ by about 1e-6 because the vendor
+# recomputes its adjusted closes to a few significant digits. A restatement
+# larger than a tenth of a basis point is logged.
+RETURN_TOLERANCE = 1e-5
+
+# Fields written with more decimals than a price. A return is chained over
+# every session, so six decimals would compound into the level.
+_PRECISE = {"ret"}
 
 
-def same_value(left: Any, right: Any) -> bool:
+def same_value(left: Any, right: Any, tolerance: float | None = None) -> bool:
+    if tolerance is not None:
+        return abs(float(left) - float(right)) <= tolerance
     if isinstance(left, float) or isinstance(right, float):
         return round(float(left), 6) == round(float(right), 6)
     return left == right
 
 
-def _format(value: Any) -> str:
+def _format(value: Any, name: str = "") -> str:
+    if isinstance(value, float) and name in _PRECISE:
+        return f"{value:.12f}"
     if isinstance(value, float):
         return f"{value:.6f}"
     if isinstance(value, date):
@@ -51,6 +66,7 @@ def seal_rows(
     snapshot_id: str,
     sealed_at: str,
     key_text: str | None = None,
+    tolerances: dict[str, float] | None = None,
 ) -> tuple[list[Any], list[Revision]]:
     """Keep `existing`. Append unknown keys. Differences become revisions."""
     by_key = {tuple(getattr(row, name) for name in key_fields): row for row in existing}
@@ -64,7 +80,7 @@ def seal_rows(
         for field in compare_fields:
             old_value = getattr(old, field)
             new_value = getattr(row, field)
-            if same_value(old_value, new_value):
+            if same_value(old_value, new_value, (tolerances or {}).get(field)):
                 continue
             revisions.append(
                 Revision(
@@ -72,8 +88,8 @@ def seal_rows(
                     key=key_text if key_text is not None else str(getattr(row, key_name)),
                     session=row.session,
                     field=field,
-                    sealed_value=_format(old_value),
-                    vendor_value=_format(new_value),
+                    sealed_value=_format(old_value, field),
+                    vendor_value=_format(new_value, field),
                     snapshot_id=snapshot_id,
                     observed_at=sealed_at,
                 )
@@ -98,17 +114,39 @@ def _stamp_component(row, snapshot_id: str, sealed_at: str) -> SealedComponent:
     return SealedComponent(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
 
 
+def _stamp_return(row, snapshot_id: str, sealed_at: str) -> SealedReturn:
+    return SealedReturn(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
 def seal_bars(existing, incoming, snapshot_id: str, sealed_at: str):
+    # The adjusted close is sealed but not compared. The vendor rescales the whole
+    # adjusted history at each dividend or split, so a different level is expected.
+    # The sealed return is compared instead (seal_returns).
     return seal_rows(
         existing,
         incoming,
         key_fields=["symbol", "session"],
-        compare_fields=["open", "high", "low", "close", "adj_close", "volume"],
+        compare_fields=["open", "high", "low", "close", "volume"],
         stamp=_stamp_bar,
         kind="bar",
         key_name="symbol",
         snapshot_id=snapshot_id,
         sealed_at=sealed_at,
+    )
+
+
+def seal_returns(existing, incoming, snapshot_id: str, sealed_at: str):
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["symbol", "session"],
+        compare_fields=["prev_session", "ret"],
+        stamp=_stamp_return,
+        kind="return",
+        key_name="symbol",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+        tolerances={"ret": RETURN_TOLERANCE},
     )
 
 
@@ -167,7 +205,7 @@ def write_table(path: Path, rows: list[Any], cls) -> str:
     writer = csv.DictWriter(buffer, fieldnames=names, lineterminator="\n")
     writer.writeheader()
     for row in rows:
-        writer.writerow({name: _format(getattr(row, name)) for name in names})
+        writer.writerow({name: _format(getattr(row, name), name) for name in names})
     payload = buffer.getvalue().encode()
     path.write_bytes(payload)
     return sha256_bytes(payload)
@@ -188,12 +226,13 @@ def read_table(path: Path, cls) -> list[Any]:
     return out
 
 
-_FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score"}
+_FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score", "ret"}
+_DATES = {"session", "prev_session"}
 
 
 def _parse_cell(text: str, annotation, name: str):
     del annotation
-    if name == "session":
+    if name in _DATES:
         return date.fromisoformat(text)
     if name == "volume":
         return int(text)

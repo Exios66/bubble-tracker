@@ -94,8 +94,8 @@ compared AS (
     SELECT
         b.ticker,
         1,
-        arg_max(b.adj_close, b.session) / arg_min(b.adj_close, b.session) - 1
-    FROM bars AS b
+        arg_max(b.level, b.session) / arg_min(b.level, b.session) - 1
+    FROM tr_level AS b
     INNER JOIN bounds AS x
         ON b.session BETWEEN x.first_session AND x.last_session
     WHERE b.ticker IN (
@@ -259,8 +259,8 @@ index_base AS (
 ),
 
 spy_year AS (
-    SELECT year(b.session) AS y, arg_max(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT year(b.session) AS y, arg_max(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SPY'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -268,16 +268,16 @@ spy_year AS (
 ),
 
 spy_base AS (
-    SELECT arg_min(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT arg_min(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SPY'
       AND b.session BETWEEN x.first_session AND x.last_session
 ),
 
 smh_year AS (
-    SELECT year(b.session) AS y, arg_max(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT year(b.session) AS y, arg_max(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SMH'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -285,8 +285,8 @@ smh_year AS (
 ),
 
 smh_base AS (
-    SELECT arg_min(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT arg_min(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SMH'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -384,17 +384,14 @@ SELECT
 |---|---|---|
 | 49 | 31 | 0.571 |
 
-## Correlation of the daily index return with SPY and with SMH, by calendar year. Both benchmark returns use that ticker's own previous sealed close.
+## Correlation of the daily index return with SPY and with SMH, by calendar year. Both benchmark returns are the sealed daily returns of that ticker.
 
 ```sql
 -- Correlation of the daily index return with SPY and with SMH, by calendar year.
--- Both benchmark returns use that ticker's own previous sealed close.
+-- Both benchmark returns are the sealed daily returns of that ticker.
 WITH bench AS (
-    SELECT
-        ticker,
-        session,
-        adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-    FROM bars
+    SELECT ticker, session, ret
+    FROM daily_return
     WHERE ticker IN ('SPY', 'SMH')
 )
 
@@ -429,11 +426,8 @@ ORDER BY 1;
 -- Correlation over the latest 63 sessions, and the range of that window
 -- across the sealed sample. A window needs 63 paired sessions.
 WITH bench AS (
-    SELECT
-        ticker,
-        session,
-        adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-    FROM bars
+    SELECT ticker, session, ret
+    FROM daily_return
     WHERE ticker IN ('SPY', 'SMH')
 ),
 

@@ -1,11 +1,8 @@
 -- Correlation of the daily index return with SPY and with SMH, by calendar year.
--- Both benchmark returns use that ticker's own previous sealed close.
+-- Both benchmark returns are the sealed daily returns of that ticker.
 WITH bench AS (
-    SELECT
-        ticker,
-        session,
-        adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-    FROM bars
+    SELECT ticker, session, ret
+    FROM daily_return
     WHERE ticker IN ('SPY', 'SMH')
 )
 

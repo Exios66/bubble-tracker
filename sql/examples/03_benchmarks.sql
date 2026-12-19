@@ -21,8 +21,8 @@ compared AS (
     SELECT
         b.ticker,
         1,
-        arg_max(b.adj_close, b.session) / arg_min(b.adj_close, b.session) - 1
-    FROM bars AS b
+        arg_max(b.level, b.session) / arg_min(b.level, b.session) - 1
+    FROM tr_level AS b
     INNER JOIN bounds AS x
         ON b.session BETWEEN x.first_session AND x.last_session
     WHERE b.ticker IN (

@@ -67,6 +67,7 @@ After `make sql`, `duckdb data/ledger/bubble.duckdb` opens the database.
 | Risk | Guard |
 |---|---|
 | A vendor rewrites an old close | The first sealed print wins. A different later value is appended to `data/ledger/revisions.csv` and does not change the row. |
+| A dividend or split rescales adjusted history | The return of each session is sealed from two adjusted closes in the same pull, in `data/ledger/returns.csv`, and the index chains those returns. A close from one pull is never divided by a close from another. |
 | An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the download and was dropped. |
 | A new listing taking over the index | Equal weight. `SPCX` and `ANT` join on the session after the first month-end they have a close. |
 | A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes. |
@@ -87,6 +88,7 @@ make check          # ruff and the tests; no network
 make verify         # sha256 of the sealed ledger
 make sql            # rebuild the DuckDB database and results/sql.md
 make analyze        # rewrite results/ from the ledger, including the database
+uv run bubble seal --all   # refold every snapshot into the ledger, oldest first
 ```
 
 `make all` pulls a new snapshot and seals it. It adds sessions that are not yet sealed.
@@ -99,7 +101,7 @@ configs/universe.toml   the 20 names, why each is in, and the benchmark ETFs
 configs/study.toml      window, index rules, vendor URLs, horizons
 docs/methodology.md     the measurement rules, at the level needed to audit a number
 data/snapshots/         raw vendor payloads and their sha256
-data/ledger/            sealed bars, yields, fear-and-greed, revisions, manifest
+data/ledger/            sealed bars, session returns, yields, fear-and-greed, revisions, manifest
 sql/                    DuckDB schema, views, and the example queries
 results/                summary.md, exploration.md, sql.md, CSV tables, figures/
 src/bubble/             parse, seal, index, SQL load, report
