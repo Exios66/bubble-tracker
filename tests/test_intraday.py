@@ -90,7 +90,7 @@ def test_an_intraday_bar_keeps_its_first_print(tmp_path: Path):
     ]
     revisions = read_revisions(ledger / "revisions.csv")
     restated = {(row.kind, row.key, row.field) for row in revisions}
-    assert ("intraday", "AAA", "close") in restated
+    assert ("intraday", "AAA 2026-12-17T14:45:00Z", "close") in restated
     assert all(row.session == date(2026, 12, 17) for row in revisions)
 
 
@@ -154,3 +154,15 @@ def test_untraded_bars_at_either_end_of_a_session_are_dropped():
     ]
     bars = parse_yahoo_intraday(_intraday(rows), as_of=datetime(2026, 12, 18, 15, 0, tzinfo=UTC))
     assert [bar.bar_time for bar in bars] == ["11:45", "12:00", "12:15"]
+
+
+def test_each_restated_intraday_bar_is_logged_against_its_own_stamp(tmp_path: Path):
+    first = [(DEC17_0930, 10.0, 100), (DEC17_0930 + QUARTER, 10.0, 100)]
+    later = [(DEC17_0930, 10.0, 200), (DEC17_0930 + QUARTER, 10.0, 200)]
+    _seal(tmp_path, "a", "2026-12-18T15:00:00Z", _intraday(first))
+    _seal(tmp_path, "b", "2026-12-19T20:00:00Z", _intraday(later))
+    revisions = read_revisions(tmp_path / "data" / "ledger" / "revisions.csv")
+    assert sorted(row.key for row in revisions) == [
+        "AAA 2026-12-17T14:30:00Z",
+        "AAA 2026-12-17T14:45:00Z",
+    ]

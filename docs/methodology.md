@@ -126,7 +126,8 @@ differ from the daily close (by 2 bp at the median in the first seal).
 
 `intraday.csv` keeps `stamp` (bar start, UTC), `bar_time` (the same instant in New
 York, HH:MM), and `session` (the New York date). OHLC and volume are compared for
-revisions like a daily bar.
+revisions like a daily bar. An intraday revision's key is the symbol and the bar's
+stamp (`AAA 2026-12-17T14:45:00Z`), so each restated bar is its own row.
 
 ## 4. The index
 

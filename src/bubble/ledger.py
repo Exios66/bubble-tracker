@@ -68,6 +68,7 @@ def seal_rows(
     sealed_at: str,
     key_text: str | None = None,
     tolerances: dict[str, float] | None = None,
+    key_of=None,
 ) -> tuple[list[Any], list[Revision]]:
     """Keep `existing`. Append unknown keys. Differences become revisions."""
     by_key = {tuple(getattr(row, name) for name in key_fields): row for row in existing}
@@ -86,7 +87,13 @@ def seal_rows(
             revisions.append(
                 Revision(
                     kind=kind,
-                    key=key_text if key_text is not None else str(getattr(row, key_name)),
+                    key=(
+                        key_of(row)
+                        if key_of is not None
+                        else key_text
+                        if key_text is not None
+                        else str(getattr(row, key_name))
+                    ),
                     session=row.session,
                     field=field,
                     sealed_value=_format(old_value, field),
@@ -129,6 +136,8 @@ def seal_intraday(existing, incoming, snapshot_id: str, sealed_at: str):
         stamp=_stamp_intraday,
         kind="intraday",
         key_name="symbol",
+        # Many bars share a session, so the revision names the bar itself.
+        key_of=lambda row: f"{row.symbol} {row.stamp}",
         snapshot_id=snapshot_id,
         sealed_at=sealed_at,
     )
