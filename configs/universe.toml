@@ -1,0 +1,201 @@
+# Hand-picked public companies in the AI financing circle, plus the two listings
+# the brief requires (Anthropic and SpaceX). One share class each. Benchmarks
+# are stored in the same ledger and are not members of the index.
+
+[[constituent]]
+ticker = "NVDA"
+name = "NVIDIA"
+sleeve = "circle"
+reason = "Sells the accelerators and has taken equity in customers that buy them."
+
+[[constituent]]
+ticker = "MSFT"
+name = "Microsoft"
+sleeve = "circle"
+reason = "Funds OpenAI and sells the Azure capacity those commitments fill."
+
+[[constituent]]
+ticker = "AMZN"
+name = "Amazon"
+sleeve = "circle"
+reason = "Funds Anthropic and sells the AWS capacity tied to that funding."
+
+[[constituent]]
+ticker = "GOOGL"
+name = "Alphabet"
+sleeve = "circle"
+reason = "Funds Anthropic, builds its own models, and sells cloud and TPU capacity."
+
+[[constituent]]
+ticker = "META"
+name = "Meta Platforms"
+sleeve = "circle"
+reason = "Buys training compute at hyperscaler scale for its own models."
+
+[[constituent]]
+ticker = "ORCL"
+name = "Oracle"
+sleeve = "circle"
+reason = "Contracts AI-cloud capacity and buys the hardware that fills it."
+
+[[constituent]]
+ticker = "CRWV"
+name = "CoreWeave"
+sleeve = "circle"
+reason = "Neocloud financed by, and purchasing from, Nvidia, and selling capacity onward."
+
+[[constituent]]
+ticker = "AMD"
+name = "AMD"
+sleeve = "circle"
+reason = "Sells the other merchant accelerator into the same buyers."
+
+[[constituent]]
+ticker = "AVGO"
+name = "Broadcom"
+sleeve = "circle"
+reason = "Sells custom accelerators to the hyperscalers in the circle."
+
+[[constituent]]
+ticker = "ANT"
+name = "Anthropic"
+sleeve = "circle"
+reason = "Frontier lab, public as ANT. The demand side of the funding loop."
+
+[[constituent]]
+ticker = "SMCI"
+name = "Super Micro Computer"
+sleeve = "capacity"
+reason = "Builds the GPU servers in the same purchase orders."
+
+[[constituent]]
+ticker = "NBIS"
+name = "Nebius"
+sleeve = "capacity"
+reason = "Sells neocloud capacity into the same buildout."
+
+[[constituent]]
+ticker = "IREN"
+name = "IREN"
+sleeve = "capacity"
+reason = "Sells powered data-center capacity into the AI buildout."
+
+[[constituent]]
+ticker = "APLD"
+name = "Applied Digital"
+sleeve = "capacity"
+reason = "Sells data-center capacity into the AI buildout."
+
+[[constituent]]
+ticker = "VRT"
+name = "Vertiv"
+sleeve = "capacity"
+reason = "Sells the power and cooling on the AI rack."
+
+[[constituent]]
+ticker = "ANET"
+name = "Arista Networks"
+sleeve = "capacity"
+reason = "Sells the ethernet fabric inside the clusters."
+
+[[constituent]]
+ticker = "TSM"
+name = "TSMC"
+sleeve = "fabrication"
+reason = "Manufactures the accelerators the circle buys."
+
+[[constituent]]
+ticker = "ARM"
+name = "Arm"
+sleeve = "fabrication"
+reason = "Licenses architecture into the same stack."
+
+[[constituent]]
+ticker = "ASML"
+name = "ASML"
+sleeve = "fabrication"
+reason = "Sells the lithography tools the fabs cannot buy around."
+
+[[constituent]]
+ticker = "SPCX"
+name = "SpaceX"
+sleeve = "named"
+reason = "Included by brief. Public as SPCX. One equal-weight seat, and its own price series, so the listing is in the receipt without being treated as a chip or model company."
+
+[[benchmark]]
+ticker = "SPY"
+name = "SPDR S&P 500"
+group = "us_equity"
+reason = "The usual US large-cap benchmark."
+
+[[benchmark]]
+ticker = "QQQ"
+name = "Invesco QQQ"
+group = "us_equity"
+reason = "The usual Nasdaq-100 benchmark."
+
+[[benchmark]]
+ticker = "IWM"
+name = "iShares Russell 2000"
+group = "us_equity"
+reason = "The usual US small-cap benchmark."
+
+[[benchmark]]
+ticker = "DIA"
+name = "SPDR Dow Jones Industrial Average"
+group = "us_equity"
+reason = "The usual Dow benchmark."
+
+[[benchmark]]
+ticker = "VTI"
+name = "Vanguard Total Stock Market"
+group = "us_equity"
+reason = "The usual total US equity-market benchmark."
+
+[[benchmark]]
+ticker = "XLK"
+name = "Technology Select Sector SPDR"
+group = "sector"
+reason = "The technology-sector benchmark, so the circle is not compared only with the broad market."
+
+[[benchmark]]
+ticker = "SMH"
+name = "VanEck Semiconductor"
+group = "sector"
+reason = "The semiconductor benchmark, the supply chain the circle buys from."
+
+[[benchmark]]
+ticker = "AGG"
+name = "iShares Core US Aggregate Bond"
+group = "bond_etf"
+reason = "The usual US investment-grade bond-market benchmark."
+
+[[benchmark]]
+ticker = "TLT"
+name = "iShares 20+ Year Treasury Bond"
+group = "bond_etf"
+reason = "Long Treasuries."
+
+[[benchmark]]
+ticker = "IEF"
+name = "iShares 7-10 Year Treasury Bond"
+group = "bond_etf"
+reason = "Intermediate Treasuries."
+
+[[benchmark]]
+ticker = "SHY"
+name = "iShares 1-3 Year Treasury Bond"
+group = "bond_etf"
+reason = "Short Treasuries."
+
+[[benchmark]]
+ticker = "LQD"
+name = "iShares iBoxx Investment Grade Corporate Bond"
+group = "bond_etf"
+reason = "Investment-grade credit."
+
+[[benchmark]]
+ticker = "HYG"
+name = "iShares iBoxx High Yield Corporate Bond"
+group = "bond_etf"
+reason = "High-yield credit."
