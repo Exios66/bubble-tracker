@@ -17,4 +17,4 @@ SELECT
 FROM per_session AS p
 INNER JOIN intraday_session AS s USING (ticker, session)
 GROUP BY p.ticker
-ORDER BY realized_vol_pct DESC;
+ORDER BY realized_vol_pct DESC, ticker;

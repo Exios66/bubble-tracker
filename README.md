@@ -9,6 +9,10 @@ Each completed session is sealed the first time this ledger sees it. A later pul
 disagrees is recorded as a revision and does not replace the sealed print. One command
 rebuilds the tables and charts from that ledger.
 
+**The site: <https://exios66.github.io/bubble-tracker/>.** It is served by GitHub Pages
+from [`docs/`](docs/) on `main`, and reads one file, `docs/data/site.json`, which
+`make analyze` rewrites from the ledger. Each nightly seal refreshes it.
+
 The first snapshot was taken at 9:15 AM CT on Friday, 18 Dec 2026, while the cash session
 was still open, so it sealed history through the 17 Dec close. The second was taken at
 2:48 PM CT on Saturday, 19 Dec 2026, and sealed the 18 Dec close: the first session this
@@ -129,6 +133,8 @@ so each snapshot is small.
 configs/universe.toml   the 20 names, why each is in, and the benchmark ETFs
 configs/study.toml      window, index rules, vendor URLs, horizons
 docs/methodology.md     the measurement rules, at the level needed to audit a number
+docs/index.html         the GitHub Pages site; docs/assets/ holds its CSS, script, fonts
+docs/data/site.json     what the site reads, written by make analyze
 data/snapshots/         raw vendor payloads and their sha256
 data/ledger/            sealed bars, session returns, 15-minute bars, yields, fear-and-greed,
                         revisions, manifest

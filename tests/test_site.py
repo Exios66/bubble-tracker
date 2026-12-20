@@ -1,0 +1,70 @@
+import json
+from dataclasses import replace
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+
+from bubble.site import _aligned, _day, write_site
+from bubble.types import IntradayBar, SealedBar
+
+D1, D2, D3 = date(2026, 12, 16), date(2026, 12, 17), date(2026, 12, 18)
+
+
+def test_aligned_rebases_to_100_and_is_null_before_a_listing():
+    sessions = [D1, D2, D3]
+    assert _aligned(sessions, {D2: 50.0, D3: 75.0}) == [None, 100.0, 150.0]
+    # Only ratios are read, so the base cancels: five significant figures either way.
+    levels = _aligned(sessions, {D1: 3.0, D2: 3.1, D3: 26.43})
+    assert levels[2] / levels[0] - 1 == pytest.approx(26.43 / 3.0 - 1, abs=1e-4)
+    # A yield or a score keeps its own units.
+    assert _aligned(sessions, {D1: 4.981, D3: 5.0}, rebase=False, digits=2) == [4.98, None, 5.0]
+
+
+def _intraday(symbol: str, stamp: str, close: float) -> IntradayBar:
+    return IntradayBar(symbol, D3, stamp, f"{D3}T{stamp}:00Z", close, close, close, close, 1)
+
+
+def _daily(symbol: str, session: date, close: float) -> SealedBar:
+    return SealedBar(symbol, session, close, close, close, close, close, 1, "s", "t")
+
+
+def test_the_last_session_is_measured_from_the_previous_close_and_weighted_like_the_index():
+    raw = [
+        _daily("AAA", D1, 90.0),
+        _daily("AAA", D2, 100.0),
+        _daily("BBB", D2, 50.0),
+        _daily("SPY", D2, 400.0),
+    ]
+    bars = [
+        _intraday("AAA", "09:30", 102.0),
+        _intraday("AAA", "09:45", 104.0),
+        # BBB has no 09:30 bar: it is flat until its first bar, then holds its last move.
+        _intraday("BBB", "09:45", 45.0),
+        _intraday("SPY", "09:30", 404.0),
+        _intraday("SPY", "09:45", 402.0),
+        # An earlier session is not the last session.
+        replace(_intraday("AAA", "09:30", 1.0), session=D2),
+    ]
+    result = SimpleNamespace(
+        headline=[SimpleNamespace(session=D3, weights=(("AAA", 0.75), ("BBB", 0.25)))],
+    )
+    day = _day(result, raw, bars, ["AAA", "BBB"])
+    assert day["session"] == "2026-12-18"
+    assert day["stamps"] == ["09:30", "09:45"]
+    assert day["series"]["AAA"] == [pytest.approx(0.02), pytest.approx(0.04)]
+    assert day["series"]["BBB"] == [0.0, pytest.approx(-0.10)]
+    assert day["series"]["SPY"] == [pytest.approx(0.01), pytest.approx(0.005)]
+    assert day["index"] == [pytest.approx(0.75 * 0.02), pytest.approx(0.75 * 0.04 - 0.25 * 0.10)]
+
+
+def test_no_intraday_bars_means_no_day():
+    assert _day(SimpleNamespace(headline=[]), [], [], []) is None
+
+
+def test_site_json_is_strict_json(tmp_path):
+    path = tmp_path / "docs" / "data" / "site.json"
+    write_site(path, {"index": [100.0, None, 101.5]})
+    assert json.loads(path.read_text()) == {"index": [100.0, None, 101.5]}
+    with pytest.raises(ValueError):
+        write_site(path, {"index": [float("nan")]})

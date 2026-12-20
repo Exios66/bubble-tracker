@@ -596,7 +596,8 @@ SELECT series, role, group_name, from_session, round(100 * total_return, 1) AS r
 FROM windowed
 ORDER BY
     CASE role WHEN 'index' THEN 0 WHEN 'benchmark' THEN 1 ELSE 2 END,
-    return_pct DESC;
+    return_pct DESC,
+    series;
 ```
 
 | series | role | group_name | from_session | return_pct |
@@ -658,7 +659,7 @@ SELECT
 FROM per_session AS p
 INNER JOIN intraday_session AS s USING (ticker, session)
 GROUP BY p.ticker
-ORDER BY realized_vol_pct DESC;
+ORDER BY realized_vol_pct DESC, ticker;
 ```
 
 | ticker | first_session | last_session | sessions | bars | realized_vol_pct |
