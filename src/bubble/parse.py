@@ -8,7 +8,7 @@ import json
 from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
-from bubble.types import Bar, ComponentPoint, FearPoint, YieldPoint
+from bubble.types import Bar, ComponentPoint, FearPoint, IntradayBar, YieldPoint
 
 NY = ZoneInfo("America/New_York")
 CLOSE = time(16, 0)
@@ -74,6 +74,77 @@ def parse_yahoo_chart(payload: bytes, *, as_of: datetime) -> list[Bar]:
         if row is not None:
             by_session[session] = row
     return [by_session[key] for key in sorted(by_session)]
+
+
+OPEN = time(9, 30)
+
+
+def parse_yahoo_intraday(payload: bytes, *, as_of: datetime) -> list[IntradayBar]:
+    """Regular-session intraday bars of completed sessions.
+
+    A bar is kept when it starts at or after 09:30 and before 16:00 New York time.
+    The vendor adds a zero-length 16:00 bar to the latest session only, so it is
+    dropped rather than kept on one day and missing on the rest. On an early close it
+    stamps the same zero-volume bar at the early close, and on a delayed open (a
+    listing day) a zero-volume reference bar before the first trade. So zero-volume
+    bars at either end of a session are dropped too. Every bar of a
+    session that has not reached 16:00 at `as_of` is dropped, so a bar that was still
+    forming is never sealed.
+    """
+    body = json.loads(payload)
+    chart = body.get("chart") or {}
+    if chart.get("error"):
+        raise ValueError(f"yahoo chart error: {chart['error']}")
+    result = chart.get("result") or []
+    if not result:
+        raise ValueError("yahoo chart returned no result")
+    block = result[0]
+    symbol = str(block["meta"]["symbol"])
+    stamps = block.get("timestamp") or []
+    q = ((block.get("indicators") or {}).get("quote") or [{}])[0]
+    opens, highs, lows, closes = (q.get(key) or [] for key in ("open", "high", "low", "close"))
+    volumes = q.get("volume") or []
+    by_stamp: dict[int, IntradayBar] = {}
+    for i, stamp in enumerate(stamps):
+        if stamp is None:
+            continue
+        start = datetime.fromtimestamp(int(stamp), tz=NY)
+        if not OPEN <= start.time() < CLOSE:
+            continue
+        if not session_is_complete(start.date(), as_of):
+            continue
+        try:
+            op, hi, lo, cl = opens[i], highs[i], lows[i], closes[i]
+        except IndexError:
+            continue
+        if None in (op, hi, lo, cl):
+            continue
+        vol = 0 if i >= len(volumes) or volumes[i] is None else int(round(volumes[i]))
+        by_stamp[int(stamp)] = IntradayBar(
+            symbol=symbol,
+            session=start.date(),
+            bar_time=start.strftime("%H:%M"),
+            stamp=datetime.fromtimestamp(int(stamp), tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            open=float(op),
+            high=float(hi),
+            low=float(lo),
+            close=float(cl),
+            volume=vol,
+        )
+    return _trim_untraded([by_stamp[key] for key in sorted(by_stamp)])
+
+
+def _trim_untraded(bars: list[IntradayBar]) -> list[IntradayBar]:
+    sessions: dict[date, list[IntradayBar]] = {}
+    for bar in bars:
+        sessions.setdefault(bar.session, []).append(bar)
+    kept: list[IntradayBar] = []
+    for day in sorted(sessions):
+        rows = sessions[day]
+        traded = [i for i, bar in enumerate(rows) if bar.volume > 0]
+        if traded:
+            kept.extend(rows[traded[0] : traded[-1] + 1])
+    return kept
 
 
 def _yahoo_row(

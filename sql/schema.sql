@@ -47,6 +47,24 @@ CREATE TABLE tr_level (
     PRIMARY KEY (ticker, session)
 );
 
+-- Regular-session 15-minute bars, raw prints (not dividend-adjusted). stamp is
+-- the bar start in UTC, bar_time the same instant in New York, session the New
+-- York date. The vendor keeps these for about 60 days. The ledger keeps them.
+CREATE TABLE intraday (
+    ticker VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    bar_time VARCHAR NOT NULL,
+    stamp VARCHAR NOT NULL,
+    open DOUBLE NOT NULL,
+    high DOUBLE NOT NULL,
+    low DOUBLE NOT NULL,
+    close DOUBLE NOT NULL,
+    volume BIGINT NOT NULL,
+    snapshot_id VARCHAR NOT NULL,
+    sealed_at VARCHAR NOT NULL,
+    PRIMARY KEY (ticker, stamp)
+);
+
 CREATE TABLE yields (
     series VARCHAR NOT NULL,
     session DATE NOT NULL,

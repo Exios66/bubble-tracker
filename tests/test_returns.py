@@ -176,3 +176,19 @@ def test_replaying_a_restatement_does_not_log_it_twice(tmp_path: Path):
     assert len(read_revisions(ledger / "revisions.csv")) > 0
     seal_all(tmp_path)
     assert (ledger / "revisions.csv").read_bytes() == once
+
+
+def test_a_restated_value_seen_again_by_a_later_pull_is_logged_once(tmp_path: Path):
+    _first_pull(tmp_path)
+    _second_pull(tmp_path, dec17_close=103.0)
+    third = _second_pull(tmp_path, dec17_close=103.0)
+    third.rename(tmp_path / "data" / "snapshots" / "20261220T200000Z")
+    manifest = tmp_path / "data" / "snapshots" / "20261220T200000Z" / "manifest.json"
+    body = json.loads(manifest.read_text())
+    body.update(snapshot_id="20261220T200000Z", pulled_at="2026-12-20T20:00:00Z")
+    manifest.write_text(json.dumps(body))
+    _second_pull(tmp_path, dec17_close=103.0)
+    seal_all(tmp_path)
+    ledger = tmp_path / "data" / "ledger"
+    close = [row for row in read_revisions(ledger / "revisions.csv") if row.field == "close"]
+    assert [row.snapshot_id for row in close] == ["20261219T200000Z"]
