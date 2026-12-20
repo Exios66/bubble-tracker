@@ -30,10 +30,10 @@ ORDER BY relation;
 | revisions | 27 |
 | yields | 16381 |
 
-## Adjusted-close return from each constituent's first sealed print to its last.
+## Return of each constituent's chained level, from its first sealed print to its last.
 
 ```sql
--- Adjusted-close return from each constituent's first sealed print to its last.
+-- Return of each constituent's chained level, from its first sealed print to its last.
 SELECT
     ticker,
     group_name AS sleeve,
@@ -178,12 +178,12 @@ ORDER BY rating;
 | greed | 365 | 2.2 |
 | neutral | 159 | 0.8 |
 
-## SpaceX and Anthropic. in_index_from is the first session whose index return used a non-zero weight. return_pct is the adjusted close from the first sealed print to the last.
+## SpaceX and Anthropic. in_index_from is the first session whose index return used a non-zero weight. return_pct is the chained level (from sealed returns) from the first sealed print to the last.
 
 ```sql
 -- SpaceX and Anthropic. in_index_from is the first session whose index return
--- used a non-zero weight. return_pct is the adjusted close from the first
--- sealed print to the last.
+-- used a non-zero weight. return_pct is the chained level (from sealed
+-- returns) from the first sealed print to the last.
 SELECT
     n.ticker,
     n.name,

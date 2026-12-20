@@ -121,7 +121,7 @@ Rules, in order:
   the set of names changes.
 
 Sleeves (circle, capacity, fabrication, named) are the same rule on their own names.
-Benchmarks are not in any sleeve. A benchmark level is 100 times its adjusted close
+Benchmarks are not in any sleeve. A benchmark level is 100 times its chained level
 divided by its chained level on its first sealed session on or after the index base.
 
 ## 5. The measurements

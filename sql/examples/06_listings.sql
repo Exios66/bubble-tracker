@@ -1,6 +1,6 @@
 -- SpaceX and Anthropic. in_index_from is the first session whose index return
--- used a non-zero weight. return_pct is the adjusted close from the first
--- sealed print to the last.
+-- used a non-zero weight. return_pct is the chained level (from sealed
+-- returns) from the first sealed print to the last.
 SELECT
     n.ticker,
     n.name,

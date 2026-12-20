@@ -205,7 +205,13 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
         sealed_at,
     )
     revisions = read_revisions(ledger_dir / "revisions.csv")
-    revisions.extend(bar_revs + ret_revs + yld_revs + fear_revs + component_revs)
+    # A replayed snapshot reproduces its revisions exactly (observed_at is the
+    # pull time), so one already logged is not appended again.
+    logged = set(revisions)
+    for revision in bar_revs + ret_revs + yld_revs + fear_revs + component_revs:
+        if revision not in logged:
+            logged.add(revision)
+            revisions.append(revision)
     hashes = {
         "bars.csv": write_table(ledger_dir / "bars.csv", bars, SealedBar),
         "returns.csv": write_table(ledger_dir / "returns.csv", rets, SealedReturn),

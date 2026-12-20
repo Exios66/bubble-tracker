@@ -1,4 +1,4 @@
--- Adjusted-close return from each constituent's first sealed print to its last.
+-- Return of each constituent's chained level, from its first sealed print to its last.
 SELECT
     ticker,
     group_name AS sleeve,
