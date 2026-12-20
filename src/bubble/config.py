@@ -35,6 +35,12 @@ class Study:
     bond_etfs: tuple[str, ...]
     trailing_sessions: tuple[int, ...]
     fear_forward_sessions: int
+    refresh_overlap_days: int = 14
+    yahoo_intraday: str = ""
+    intraday_interval: str = "15m"
+    intraday_window_days: int = 58
+    intraday_overlap_days: int = 5
+    recent_months: int = 2
 
 
 def load_universe(path: Path) -> tuple[list[Name], list[Name]]:
@@ -52,6 +58,7 @@ def load_study(path: Path) -> Study:
     session = body["session"]
     vendors = body["vendors"]
     report = body["report"]
+    intraday = body.get("intraday", {})
     study = Study(
         history_start=date.fromisoformat(window["history_start"]),
         index_start=date.fromisoformat(window["index_start"]),
@@ -70,7 +77,15 @@ def load_study(path: Path) -> Study:
         bond_etfs=tuple(report["bond_etfs"]),
         trailing_sessions=tuple(int(value) for value in report["trailing_sessions"]),
         fear_forward_sessions=int(report["fear_forward_sessions"]),
+        refresh_overlap_days=int(window.get("refresh_overlap_days", 14)),
+        yahoo_intraday=vendors.get("yahoo_intraday", ""),
+        intraday_interval=intraday.get("interval", "15m"),
+        intraday_window_days=int(intraday.get("window_days", 58)),
+        intraday_overlap_days=int(intraday.get("overlap_days", 5)),
+        recent_months=int(report.get("recent_months", 2)),
     )
+    if study.intraday_window_days >= 60:
+        raise ValueError("the vendor serves intraday bars for under 60 days; window_days must be below 60")
     if study.weighting != "equal":
         raise ValueError("this ledger builds an equal-weight index; other weights are not implemented")
     if study.rebalance != "month_end":

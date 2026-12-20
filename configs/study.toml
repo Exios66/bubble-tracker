@@ -4,6 +4,11 @@ history_start = "2022-11-01"
 # Base 100 on the first sealed session on or after this date. 30 Nov 2022 is the
 # public release of ChatGPT, the start of the window this ledger is about.
 index_start = "2022-11-30"
+# A later pull asks the vendor only for sessions from this many days before the last
+# sealed session of that series. The overlap re-observes recent prints (and logs any
+# restatement) without storing the whole history in every snapshot. A series with
+# nothing sealed yet is pulled from history_start.
+refresh_overlap_days = 14
 
 [index]
 name = "AI Circle Index"
@@ -20,6 +25,15 @@ close = "16:00"
 yahoo = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1={period1}&period2={period2}&interval=1d&events=div%2Csplits&includeAdjustedClose=true"
 treasury = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv"
 fear_greed = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata/{start}"
+yahoo_intraday = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1={period1}&period2={period2}&interval={interval}&includePrePost=false"
+
+[intraday]
+# The vendor serves 15-minute bars for about the last 60 days and refuses an older
+# start. The first pull takes the whole window, from a New York midnight so the first
+# session is whole. Later pulls start this many days before the last sealed session.
+interval = "15m"
+window_days = 58
+overlap_days = 5
 
 [report]
 highlight_yields = ["DGS3MO", "DGS2", "DGS10", "DGS30"]
@@ -28,3 +42,5 @@ sector_benchmarks = ["XLK", "SMH"]
 bond_etfs = ["AGG", "TLT", "IEF", "SHY", "LQD", "HYG"]
 trailing_sessions = [1, 5, 21, 63, 252]
 fear_forward_sessions = 5
+# results/recent.md covers this many calendar months back from the last session.
+recent_months = 2

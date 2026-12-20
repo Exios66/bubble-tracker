@@ -48,6 +48,10 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
             connection, "returns", root / "data" / "ledger" / "returns.csv", _RETURNS, _RETURN_COLUMNS
         )
         _load_levels(connection, root)
+        intraday = root / "data" / "ledger" / "intraday.csv"
+        if intraday.exists() and intraday.stat().st_size > 0:
+            # A ledger sealed before intraday capture has no file. It loads empty.
+            _load_csv(connection, "intraday", intraday, _INTRADAY, _INTRADAY_COLUMNS)
         _load_csv(connection, "yields", root / "data" / "ledger" / "yields.csv", _YIELDS, _YIELD_COLUMNS)
         _load_csv(connection, "fear", root / "data" / "ledger" / "fear.csv", _FEAR, _FEAR_COLUMNS)
         _load_csv(
@@ -249,6 +253,10 @@ _RETURNS = """
 SELECT symbol, session, prev_session, ret, snapshot_id, sealed_at
 """
 
+_INTRADAY = """
+SELECT symbol, session, bar_time, stamp, open, high, low, close, volume::BIGINT, snapshot_id, sealed_at
+"""
+
 _YIELDS = """
 SELECT series, session, value, snapshot_id, sealed_at
 """
@@ -282,6 +290,19 @@ _RETURN_COLUMNS = {
     "session": "DATE",
     "prev_session": "DATE",
     "ret": "DOUBLE",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_INTRADAY_COLUMNS = {
+    "symbol": "VARCHAR",
+    "session": "DATE",
+    "bar_time": "VARCHAR",
+    "stamp": "VARCHAR",
+    "open": "DOUBLE",
+    "high": "DOUBLE",
+    "low": "DOUBLE",
+    "close": "DOUBLE",
+    "volume": "BIGINT",
     "snapshot_id": "VARCHAR",
     "sealed_at": "VARCHAR",
 }

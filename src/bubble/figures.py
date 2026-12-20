@@ -238,3 +238,67 @@ def _constituents(measurement: Measurement, path: Path) -> Path:
     ax.set_xlabel("Return")
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
     return _save(fig, path)
+
+
+def write_recent_figures(recent, directory: Path) -> list[Path]:
+    """The two charts in results/recent.md. `recent` is a bubble.recent.Recent."""
+    directory.mkdir(parents=True, exist_ok=True)
+    return [
+        _recent_index(recent, directory / "recent_index_vs_market.png"),
+        _recent_constituents(recent, directory / "recent_constituents.png"),
+    ]
+
+
+def _recent_index(recent, path: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    by = {row.ticker: row for row in recent.series}
+    styles = {
+        "INDEX": ("#111111", 1.8, recent.index_name),
+        "SPY": ("#4c78a8", 1.2, "SPY"),
+        "QQQ": ("#f58518", 1.2, "QQQ"),
+        "SMH": ("#b279a2", 1.2, "SMH"),
+        "AGG": ("#72b7b2", 1.0, "AGG"),
+    }
+    for ticker, (color, width, label) in styles.items():
+        row = by.get(ticker)
+        if row is None:
+            continue
+        ax.plot(
+            [session for session, _ in row.levels],
+            [level for _, level in row.levels],
+            color=color,
+            linewidth=width,
+            label=label,
+        )
+    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    ax.set_title(f"The last {recent.months} months: {recent.base} to {recent.last}, rebased to 100")
+    ax.set_ylabel("Level")
+    ax.legend(frameon=False)
+    fig.autofmt_xdate()
+    return _save(fig, path)
+
+
+def _recent_constituents(recent, path: Path) -> Path:
+    rows = sorted((row for row in recent.series if row.kind == "constituent"), key=lambda row: row.ret)
+    fig, ax = plt.subplots(figsize=(10, 7))
+    if rows:
+        ax.barh(
+            [row.ticker for row in rows],
+            [row.ret for row in rows],
+            color=[SLEEVE_COLOR.get(row.group, "#333333") for row in rows],
+        )
+    for row in recent.series:
+        if row.ticker in ("INDEX", "SPY"):
+            label = recent.index_name if row.ticker == "INDEX" else "SPY"
+            style = "-" if row.ticker == "INDEX" else "--"
+            ax.axvline(
+                row.ret, color="#111111", linewidth=1.0, linestyle=style, label=f"{label} {row.ret:+.1%}"
+            )
+    ax.axvline(0, color="#333333", linewidth=0.8)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=color) for color in SLEEVE_COLOR.values()]
+    lines, labels = ax.get_legend_handles_labels()
+    ax.legend(lines + handles, labels + list(SLEEVE_COLOR), frameon=False, loc="lower right")
+    ax.set_title(f"Return of each name from {recent.base} (or its first close) to {recent.last}")
+    ax.set_xlabel("Return")
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    return _save(fig, path)

@@ -92,3 +92,30 @@ WHERE o.r1 IS NOT NULL
   AND o.r3 IS NOT NULL
   AND o.r4 IS NOT NULL
   AND o.r5 IS NOT NULL;
+
+-- One row per ticker and session of the sealed 15-minute bars.
+
+CREATE VIEW intraday_session AS
+SELECT
+    ticker,
+    session,
+    count(*) AS bars,
+    arg_min(open, stamp) AS first_open,
+    arg_max(close, stamp) AS last_close,
+    max(high) AS high,
+    min(low) AS low,
+    sum(volume) AS volume
+FROM intraday
+GROUP BY ticker, session;
+
+-- Log return from one 15-minute close to the next, inside one session only.
+-- The first bar of a session has none, so the overnight gap is left out.
+
+CREATE VIEW intraday_return AS
+SELECT
+    ticker,
+    session,
+    bar_time,
+    stamp,
+    ln(close / lag(close) OVER (PARTITION BY ticker, session ORDER BY stamp)) AS log_ret
+FROM intraday;

@@ -13,12 +13,24 @@ The settings live in [`configs/study.toml`](../configs/study.toml). The names li
 A snapshot is one pull: the raw vendor bytes, the URL, and a sha256 of each file, under
 `data/snapshots/<id>/`. The ledger in `data/ledger/` is built only from snapshots.
 
+The first pull of a series asks for its whole history from `history_start`. A later
+pull asks only from `refresh_overlap_days` (14) before the last sealed session of that
+series: daily bars per ticker, the fear score, and the Treasury years that window
+touches. The overlap re-observes two weeks of recent prints, so a restatement there is
+still logged, and a snapshot holds weeks of data instead of the whole history again.
+A ticker added to the universe later has nothing sealed, so its first pull is a full
+one. The manifest records `mode` (`full` or `incremental`), and each file's URL
+records the exact window asked for.
+
 The seal rule is first print wins. The key for a bar is `(symbol, session)`, and so
 is the key for a session return (section 3). The key for a yield is `(series, session)`. The key for the fear score is the session. The key
-for a fear component is `(component, session)`. If the key is already sealed, the row
-is left as it was. If the new payload differs, the difference is appended to
-`revisions.csv` and the sealed value is not changed. Sealing the same bytes again
-appends nothing.
+for a fear component is `(component, session)`. The key for an intraday bar is
+`(symbol, stamp)` (section 3a). If the key is already sealed, the row is left as it
+was. If the new payload differs, the difference is appended to `revisions.csv` and
+the sealed value is not changed. A revision records a vendor value once, at the first
+pull that shows it: a later pull that shows the same value again (the overlap window
+re-observes it every night) adds nothing, and a different value adds a new row.
+Sealing the same bytes again appends nothing.
 
 `bubble seal --all` folds every snapshot into the ledger, oldest first. The first print
 of each key is then the one from the oldest snapshot that holds it, which is what
@@ -93,6 +105,29 @@ Fear & Greed comes from CNN's public graph endpoint. The score and the vendor's 
 are sealed. The component series (including the VIX level CNN publishes) are sealed in
 `fear_components.csv`. They are not averaged into a second score.
 
+## 3a. Intraday bars
+
+The vendor serves 15-minute bars for about the last 60 days and refuses an older start.
+The ledger seals them so the record outlives that window. The first pull takes 58 days,
+from a New York midnight so the first session is whole. A later pull starts
+`overlap_days` (5) before the last sealed intraday session of that ticker.
+
+A bar is kept when it starts at or after 09:30 and before 16:00 New York time, and its
+session has reached 16:00 at the pull (section 2), so a bar that was still forming is
+never sealed. The vendor stamps a zero-volume bar at the close (16:00, or 13:00 on an
+early close) and, on a delayed open such as a listing day, a zero-volume reference bar
+before the first trade. Zero-volume bars at either end of a session are dropped. A
+closing auction that did trade on an early close keeps its 13:00 bar.
+
+Intraday prices are the vendor's raw prints. They are not dividend-adjusted, so they
+are compared only inside one session. Returns across sessions come from the daily
+ledger. The last 15-minute close is a trade before the closing auction, so it can
+differ from the daily close (by 2 bp at the median in the first seal).
+
+`intraday.csv` keeps `stamp` (bar start, UTC), `bar_time` (the same instant in New
+York, HH:MM), and `session` (the New York date). OHLC and volume are compared for
+revisions like a daily bar.
+
 ## 4. The index
 
 The AI Circle Index is equal-weight. Each constituent is one seat. Market-cap weights
@@ -147,6 +182,26 @@ base, so a name that lists later is measured from its own first close. Neither n
 includes an IPO offer price. The offer is not in the vendor bar, and it is not invented
 here. The first sealed print is a close.
 
+## 5a. The last two months
+
+[`results/recent.md`](../results/recent.md) covers `recent_months` (2) calendar months
+back from the last index session. The base is the last index session on or before the
+same day that many months earlier, with the day clamped to the end of a shorter month.
+Each series (the index, every benchmark, every name) is measured from that base close,
+or from its own first close if it lists inside the window. Levels are chained from
+sealed returns. For each series the report gives the return, the worst drawdown from a
+running peak inside the window, the annualized volatility of daily returns, and the
+best and worst day. Weeks are ISO weeks.
+
+The intraday table uses the sealed 15-minute bars of sessions after the base. Realized
+volatility is the square root of the mean over sessions of the sum of squared
+15-minute log returns, times the square root of 252. The first bar of a session has no
+return, so the overnight gap is not in it. Mean session range is the session high
+minus the session low, over the session open. `results/recent_daily.csv` holds every
+series rebased to 100 at its first close in the window.
+
+The window moves with each seal. It describes the sealed sample, not a forecast.
+
 ## 6. What this does not do
 
 - It does not replace a sealed print when a vendor revises history.
@@ -173,6 +228,13 @@ The views in `sql/views.sql` are the ones a query is expected to use:
 | `curve` | 3-month, 2-year, 10-year, and 30-year par yields on one row per session. |
 | `index_vs_market` | Index level and return, SPY, QQQ, the fear score, and the change in the 10-year yield. |
 | `fear_forward` | The index return over the five sessions after a sealed fear rating. |
+| `intraday_session` | One row per ticker and session of the 15-minute bars: bar count, first open, last close, high, low, volume. |
+| `intraday_return` | The log return from one 15-minute close to the next inside one session. |
+
+`intraday` is the sealed 15-minute table. A ledger sealed before intraday capture has
+no `intraday.csv` and loads it empty. `sql/examples/15_recent_window.sql` recovers the
+two-month returns of `results/recent.md`, and `16_intraday.sql` the realized
+volatility over every sealed intraday session.
 
 `returns` is the sealed return table. `tr_level` is the level chained from it, filled
 by the same function the report uses. `index_daily`, `index_weight`, and `sleeve_daily`
@@ -209,5 +271,9 @@ open-session drop, the CNN midnight date, the first-print rule, the hash check, 
 month-end entry rule, adjusted-close returns, the Treasury blank cell, and that a SQL
 query of the database matches those returns. They also check that a dividend between
 two pulls stays in the return, that the rescaled adjusted history is not logged as a
-revision, that a restated return is, and that `seal --all` is idempotent. A duplicate seal key is rejected by the
+revision, that a restated return is, that `seal --all` is idempotent, and that a
+restated value seen by a later pull is logged once. For intraday bars they check the
+open-session drop, the regular-session window, the untraded edge bars, and the
+first-print rule. They check the pull window of a first and a later pull, the
+two-month base date, and the realized volatility. A duplicate seal key is rejected by the
 table. `make all` is the only target that uses the network.

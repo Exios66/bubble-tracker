@@ -16,6 +16,7 @@ from bubble.types import (
     SealedBar,
     SealedComponent,
     SealedFear,
+    SealedIntradayBar,
     SealedReturn,
     SealedYield,
 )
@@ -112,6 +113,25 @@ def _stamp_fear(row, snapshot_id: str, sealed_at: str) -> SealedFear:
 
 def _stamp_component(row, snapshot_id: str, sealed_at: str) -> SealedComponent:
     return SealedComponent(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def _stamp_intraday(row, snapshot_id: str, sealed_at: str) -> SealedIntradayBar:
+    return SealedIntradayBar(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def seal_intraday(existing, incoming, snapshot_id: str, sealed_at: str):
+    # Raw prints, not adjusted, so a different later value is a restatement.
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["symbol", "stamp"],
+        compare_fields=["open", "high", "low", "close", "volume"],
+        stamp=_stamp_intraday,
+        kind="intraday",
+        key_name="symbol",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+    )
 
 
 def _stamp_return(row, snapshot_id: str, sealed_at: str) -> SealedReturn:
