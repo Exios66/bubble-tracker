@@ -35,6 +35,7 @@ from bubble.parse import parse_fear_greed, parse_treasury_csv, parse_yahoo_chart
 from bubble.recent import build_recent, render_recent
 from bubble.report import render_summary
 from bubble.returns import chain_levels, payload_returns
+from bubble.site import build_site, write_site
 from bubble.snapshot import (
     CNN_HEADERS,
     TREASURY_HEADERS,
@@ -369,7 +370,36 @@ def analyze(root: Path) -> None:
     )
     (results / "summary.md").write_text(text)
     print(f"wrote {results / 'summary.md'}")
-    write_recent(root, study, result, bars, constituents, benchmarks)
+    recent = write_recent(root, study, result, bars, constituents, benchmarks)
+    intraday = read_table(ledger / "intraday.csv", SealedIntradayBar)
+    by_field: dict[str, int] = {}
+    for row in revisions:
+        key = f"{row.kind} {row.field}"
+        by_field[key] = by_field.get(key, 0) + 1
+    site = build_site(
+        study=study,
+        result=result,
+        recent=recent,
+        bars=bars,
+        raw_bars=sealed_bars,
+        intraday=intraday,
+        yields=yields,
+        fear=fear,
+        constituents=constituents,
+        benchmarks=benchmarks,
+        manifest=manifest,
+        snapshots=sorted(path.name for path in (root / "data" / "snapshots").iterdir() if path.is_dir()),
+        n_revisions=len(revisions),
+        revisions_by_field=by_field,
+        counts={
+            "bars": len(sealed_bars),
+            "returns": sum(1 for _ in open(ledger / "returns.csv")) - 1,
+            "intraday": len(intraday),
+            "yields": len(yields),
+            "fear": len(fear),
+        },
+    )
+    write_site(root / "docs" / "data" / "site.json", site)
     publish(root)
 
 
@@ -377,7 +407,7 @@ def _revision_value(row) -> tuple:
     return (row.kind, row.key, row.session, row.field, row.sealed_value, row.vendor_value)
 
 
-def write_recent(root: Path, study, result, bars, constituents, benchmarks) -> None:
+def write_recent(root: Path, study, result, bars, constituents, benchmarks):
     """results/recent.md, recent_daily.csv, and their two figures."""
     series: dict[str, list[tuple[date, float]]] = {}
     for bar in bars:
@@ -407,6 +437,7 @@ def write_recent(root: Path, study, result, bars, constituents, benchmarks) -> N
     )
     (results / "recent.md").write_text(render_recent(recent))
     print(f"wrote {results / 'recent.md'}")
+    return recent
 
 
 def _pulled_at(value: str) -> datetime:

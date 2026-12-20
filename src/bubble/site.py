@@ -1,0 +1,258 @@
+"""docs/data/site.json: what the GitHub Pages site reads.
+
+Everything here comes from numbers `analyze` has already measured from the sealed
+ledger. The site does no measurement of its own beyond dividing two levels it is given.
+
+Daily series are aligned to the index's sessions, so one list of dates serves all of
+them. A name that lists after the base is null until its first close. Each series is
+rebased to 100 at its first value: the site only ever divides two points of one
+series, so the base cancels, and the file stays short.
+
+The last session is also kept bar by bar. Each name's move is measured from its
+previous session's close (the raw print, as the 15-minute bars are raw prints), and
+the index's move is those moves weighted by the index's weights for that session.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+
+from bubble.config import Name
+from bubble.measure import Measurement
+from bubble.recent import Recent
+from bubble.types import IntradayBar, SealedBar, SealedFear, SealedYield
+
+# Rebased levels keep five significant figures: a level of 880.93 and one of 9.4321
+# both read a return to well under a basis point.
+FIGURES = 5
+
+
+def build_site(
+    *,
+    study,
+    result: Measurement,
+    recent: Recent,
+    bars: list[SealedBar],
+    raw_bars: list[SealedBar],
+    intraday: list[IntradayBar],
+    yields: list[SealedYield],
+    fear: list[SealedFear],
+    constituents: list[Name],
+    benchmarks: list[Name],
+    manifest: dict,
+    snapshots: list[str],
+    n_revisions: int,
+    revisions_by_field: dict[str, int],
+    counts: dict[str, int],
+) -> dict:
+    sessions = [point.session for point in result.headline]
+    by_symbol: dict[str, dict[date, float]] = defaultdict(dict)
+    for bar in bars:
+        by_symbol[bar.symbol][bar.session] = bar.adj_close
+    since_anchor = {row["symbol"]: row["return_since_anchor"] for row in result.constituents}
+    listed = {row["symbol"]: row["first_close"] for row in result.constituents}
+    in_index = {row["symbol"]: row["in_index_from"] for row in result.constituents}
+
+    names = [
+        {
+            "ticker": row.ticker,
+            "name": row.name,
+            "sleeve": row.group,
+            "reason": row.reason,
+            "listed": _iso(listed.get(row.ticker)),
+            "in_index_from": _iso(in_index.get(row.ticker)),
+            "since_anchor": _round(since_anchor.get(row.ticker), 6),
+            "levels": _aligned(sessions, by_symbol.get(row.ticker, {})),
+        }
+        for row in constituents
+    ]
+    bench = [
+        {
+            "ticker": row.ticker,
+            "name": row.name,
+            "group": row.group,
+            "levels": _aligned(sessions, dict(result.benchmark_levels.get(row.ticker, []))),
+        }
+        for row in benchmarks
+    ]
+    ten_year = {row.session: row.value for row in yields if row.series == "DGS10"}
+    two_year = {row.session: row.value for row in yields if row.series == "DGS2"}
+    scores = {row.session: row.score for row in fear}
+    last_fear = max(fear, key=lambda row: row.session) if fear else None
+
+    return {
+        "meta": {
+            "index_name": study.index_name,
+            "base_level": study.base_level,
+            "anchor": result.anchor.isoformat(),
+            "last": result.last_session.isoformat(),
+            "snapshot_id": manifest["snapshot_id"],
+            "sealed_at": manifest["sealed_at"],
+            "snapshots": snapshots,
+            "files": manifest["files"],
+            "counts": counts,
+            "revisions": n_revisions,
+            "revisions_by_field": revisions_by_field,
+            "beta_spy": _round(result.beta_spy, 4),
+            "beta_spy_n": result.beta_spy_n,
+            "corr_10y": _round(result.corr_10y, 4),
+            "corr_10y_n": result.corr_10y_n,
+        },
+        "sessions": [session.isoformat() for session in sessions],
+        "index": _aligned(sessions, {point.session: point.level for point in result.headline}),
+        "n_names": [point.n_names for point in result.headline],
+        "sleeves": {
+            sleeve: _aligned(sessions, {point.session: point.level for point in points})
+            for sleeve, points in result.sleeves.items()
+        },
+        "names": names,
+        "benchmarks": bench,
+        "recent": _recent(recent),
+        "day": _day(result, raw_bars, intraday, [row.ticker for row in constituents]),
+        "rates": {
+            "dgs10": _aligned(sessions, ten_year, rebase=False, digits=2),
+            "dgs2": _aligned(sessions, two_year, rebase=False, digits=2),
+            "changes": [
+                {
+                    "series": row["series"],
+                    "start": _iso(row["start_session"]),
+                    "end": _iso(row["end_session"]),
+                    "from": row["start"],
+                    "to": row["end"],
+                    "change_bp": _round(row["change_bp"], 1),
+                }
+                for row in result.yield_changes
+            ],
+        },
+        "fear": {
+            "score": _aligned(sessions, scores, rebase=False, digits=1),
+            "last": None
+            if last_fear is None
+            else {"session": last_fear.session.isoformat(), "score": round(last_fear.score, 1),
+                  "rating": last_fear.rating},
+            "buckets": [
+                {
+                    "rating": row["rating"],
+                    "sessions": row["sessions"],
+                    "mean_forward_return": _round(row["mean_forward_return"], 6),
+                }
+                for row in result.fear_buckets
+            ],
+            "horizon": study.fear_forward_sessions,
+        },
+    }
+
+
+def write_site(path: Path, site: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(site, separators=(",", ":"), allow_nan=False) + "\n")
+    print(f"wrote {path}")
+
+
+def _recent(recent: Recent) -> dict:
+    intraday = {row["ticker"]: row for row in recent.intraday}
+    rows = []
+    for row in recent.series:
+        day = intraday.get(row.ticker, {})
+        rows.append(
+            {
+                "ticker": row.ticker,
+                "name": row.name,
+                "kind": row.kind,
+                "group": row.group,
+                "start": row.start.isoformat(),
+                "ret": _round(row.ret, 6),
+                "vol": _round(row.vol, 6),
+                "max_drawdown": _round(row.max_drawdown, 6),
+                "best": None if row.best is None else [row.best[0].isoformat(), _round(row.best[1], 6)],
+                "worst": None if row.worst is None else [row.worst[0].isoformat(), _round(row.worst[1], 6)],
+                "intraday_vol": _round(day.get("realized_vol"), 6),
+                "intraday_range": _round(day.get("mean_range"), 6),
+            }
+        )
+    return {
+        "months": recent.months,
+        "base": recent.base.isoformat(),
+        "last": recent.last.isoformat(),
+        "sessions": recent.sessions,
+        "rows": rows,
+    }
+
+
+def _day(result: Measurement, raw_bars, intraday, tickers: list[str]) -> dict | None:
+    """The last session that has 15-minute bars, as moves from the previous close."""
+    if not intraday:
+        return None
+    last = max(bar.session for bar in intraday)
+    prior: dict[str, float] = {}
+    for bar in sorted(raw_bars, key=lambda bar: bar.session):
+        if bar.session < last and bar.close > 0:
+            prior[bar.symbol] = bar.close
+    paths: dict[str, dict[str, float]] = defaultdict(dict)
+    for bar in intraday:
+        if bar.session == last and bar.symbol in prior:
+            paths[bar.symbol][bar.bar_time] = bar.close / prior[bar.symbol] - 1.0
+    stamps = sorted({stamp for path in paths.values() for stamp in path})
+    weights = next((dict(point.weights) for point in result.headline if point.session == last), None)
+    out = {
+        "session": last.isoformat(),
+        "stamps": stamps,
+        "series": {},
+        "index": None,
+    }
+    for ticker, path in paths.items():
+        out["series"][ticker] = _carry(stamps, path)
+    if weights:
+        held = [ticker for ticker in tickers if weights.get(ticker, 0) > 0 and ticker in paths]
+        total = sum(weights[ticker] for ticker in held)
+        if held and total > 0:
+            out["index"] = [
+                round(sum(weights[t] * out["series"][t][i] for t in held) / total, 6)
+                for i in range(len(stamps))
+            ]
+    return out
+
+
+def _carry(stamps: list[str], path: dict[str, float]) -> list[float]:
+    """A missing bar holds the last move, and a series that opens late starts flat."""
+    out = []
+    current = 0.0
+    for stamp in stamps:
+        if stamp in path:
+            current = path[stamp]
+        out.append(round(current, 6))
+    return out
+
+
+def _aligned(sessions, values: dict, *, rebase: bool = True, digits: int | None = None) -> list:
+    out: list[float | None] = []
+    base = None
+    for session in sessions:
+        value = values.get(session)
+        if value is None or (rebase and value <= 0):
+            out.append(None)
+            continue
+        if rebase:
+            if base is None:
+                base = value
+            value = value / base * 100.0
+        out.append(round(value, digits if digits is not None else _figures(value)))
+    return out
+
+
+def _figures(value: float) -> int:
+    return max(0, FIGURES - 1 - math.floor(math.log10(abs(value)))) if value else 0
+
+
+def _round(value, digits: int):
+    return None if value is None else round(float(value), digits)
+
+
+def _iso(value) -> str | None:
+    if value is None or value == "":
+        return None
+    return value.isoformat() if isinstance(value, date) else str(value)

@@ -44,4 +44,5 @@ SELECT series, role, group_name, from_session, round(100 * total_return, 1) AS r
 FROM windowed
 ORDER BY
     CASE role WHEN 'index' THEN 0 WHEN 'benchmark' THEN 1 ELSE 2 END,
-    return_pct DESC;
+    return_pct DESC,
+    series;

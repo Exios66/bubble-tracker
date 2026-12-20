@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Circle Ledger: twenty AI companies, sealed close by close</title>
+<meta name="description" content="An equal-weight index of twenty companies that finance, build and buy each other's AI capacity, measured from 30 Nov 2022 against the stock market, Treasury yields and the Fear &amp; Greed index. Every close is sealed the first time it is seen.">
+<meta property="og:title" content="AI Circle Ledger">
+<meta property="og:description" content="Twenty AI companies in one equal-weight index, sealed close by close since 30 Nov 2022.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#eef2ea">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/literata-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/barlow-semi-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="sheet">
+
+<header class="masthead">
+  <p class="mark"><a href="./">AI Circle Ledger</a></p>
+  <nav aria-label="Sections">
+    <a href="#path">Path</a>
+    <a href="#recent">Two months</a>
+    <a href="#rates">Rates and fear</a>
+    <a href="#kept">The ledger</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="lede" aria-labelledby="headline">
+  <div>
+    <h1 id="headline">$100 spread evenly across the AI financing circle on 30 Nov 2022 was worth <span class="figure">$880.93</span> at the close on 18 Dec 2026.</h1>
+    <p class="deck" id="deck">Re-spread evenly at every month&rsquo;s end. The same $100 in the S&amp;P 500 was worth <span class="figure">$188.53</span>.</p>
+    <p class="deck">Twenty companies that build, finance and buy each other&rsquo;s AI capacity, each given one equal seat. Every close is written into a ledger the first time it is seen, and a later disagreement is logged beside it rather than written over it.</p>
+    <noscript><p class="noscript">This page draws its charts and tables with JavaScript. The same figures are in the <a href="https://github.com/Exios66/bubble-tracker/tree/main/results">results folder</a> of the repository.</p></noscript>
+  </div>
+
+  <figure class="ring-figure">
+    <fieldset class="periods" id="periods">
+      <legend>Return over</legend>
+    </fieldset>
+    <svg id="ring" viewBox="0 0 640 640" role="group" aria-labelledby="ring-caption"></svg>
+    <figcaption id="ring-caption">Each mark is one company, inked blue for a gain and red for a loss, darker for a larger move. Pick one to follow its path below.</figcaption>
+  </figure>
+</section>
+
+<section class="section" id="path" aria-labelledby="path-title">
+  <h2 id="path-title">The index against the market</h2>
+  <p class="note" id="path-note">Each line is set to 100 at the start of the period.</p>
+  <div class="panel">
+    <fieldset class="compare" id="compare">
+      <legend>Compare with</legend>
+    </fieldset>
+    <div class="readout" id="readout" aria-live="off"></div>
+    <svg class="chart" id="chart" role="img" aria-labelledby="path-title path-note" tabindex="0"></svg>
+  </div>
+</section>
+
+<section class="section" id="recent" aria-labelledby="recent-title">
+  <h2 id="recent-title">The last two months</h2>
+  <p id="recent-note">From the close on 16 Oct 2026 to the close on 18 Dec 2026.</p>
+  <div class="table-wrap">
+    <table class="book" id="book">
+      <caption class="visually-hidden">Returns, volatility, deepest fall, best and worst session, and typical intraday range over the last two months</caption>
+    </table>
+  </div>
+  <p class="note" id="recent-key">Volatility is the annualized standard deviation of daily returns. Deepest fall is the largest drop from a running high inside the window. Day range is the average distance between a session&rsquo;s high and low, as a share of its open, from the sealed 15-minute bars.</p>
+</section>
+
+<section class="section" id="rates" aria-labelledby="rates-title">
+  <h2 id="rates-title">Rates and fear</h2>
+  <div class="pair">
+    <div class="panel">
+      <h3>The 10-year Treasury yield</h3>
+      <p id="rates-note"></p>
+      <svg class="chart" id="yield-chart" role="img" aria-labelledby="rates-note"></svg>
+      <table class="followed" id="curve"></table>
+    </div>
+    <div class="panel">
+      <h3>The Fear &amp; Greed index</h3>
+      <p id="fear-note"></p>
+      <svg class="chart bands" id="fear-chart" role="img" aria-labelledby="fear-note"></svg>
+      <table class="followed" id="followed"></table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="kept" aria-labelledby="kept-title">
+  <h2 id="kept-title">How a print is kept</h2>
+  <div class="kept">
+    <div class="prose">
+      <p>Each pull saves the vendors&rsquo; raw responses untouched, with a SHA&#8209;256 hash of each, before anything is parsed. A session&rsquo;s close is sealed into the ledger the first time a pull sees it completed, and from then on that row does not change.</p>
+      <p>A later pull that reports a different value for a sealed row does not replace it. The disagreement is written to a revisions file, with both values and the pull that saw it, so a restatement stays visible instead of quietly rewriting history.</p>
+      <p>Returns are sealed too. Each day&rsquo;s return is taken from two adjusted closes in the same response, so a dividend or split adjustment that arrives later cannot mix two bases into one return. The index is chained from those sealed returns.</p>
+      <p id="revisions-note"></p>
+      <p>The full method, with every choice and its reason, is in the <a href="https://github.com/Exios66/bubble-tracker/blob/main/docs/methodology.md">methodology</a>. Anyone can rebuild every figure on this page from the ledger with one command, and check the hashes listed here with <code class="num">make verify</code>.</p>
+    </div>
+    <div>
+      <h3>Pulls so far</h3>
+      <ol class="pulls" id="pulls"></ol>
+      <h3>The ledger as of the last pull</h3>
+      <dl class="hashes" id="hashes"></dl>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="colophon">
+  <div>
+    <p>Prices are Yahoo Finance daily and 15-minute bars. Yields are the US Treasury daily par yield curve. Fear &amp; Greed is CNN&rsquo;s index. The list of names is a hand-picked judgement about who sits in the AI financing circle, not a market-cap portfolio and not investment advice.</p>
+    <p id="build-note"></p>
+  </div>
+  <div>
+    <p><a href="https://github.com/Exios66/bubble-tracker">Source code and sealed ledger on GitHub</a></p>
+    <p><a href="https://github.com/Exios66/bubble-tracker/blob/main/docs/methodology.md">Methodology</a></p>
+    <p>Set in Literata and Barlow Semi Condensed.</p>
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

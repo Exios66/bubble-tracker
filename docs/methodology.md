@@ -203,6 +203,24 @@ series rebased to 100 at its first close in the window.
 
 The window moves with each seal. It describes the sealed sample, not a forecast.
 
+## 5b. The site
+
+The GitHub Pages site in `docs/` reads `docs/data/site.json`, which `analyze` writes
+([`src/bubble/site.py`](../src/bubble/site.py)). It measures nothing new. Every daily
+series in the file (the index, the sleeves, each name, each benchmark) is aligned to
+the index's sessions and rebased to 100 at its first value, with five significant
+figures. A name is null before its first close. A return on the site is the ratio of
+two values of one series, so the rebase cancels. "Day", "Week", "Month", "3 months"
+and "Year" are the last 1, 5, 21, 63 and 252 sessions, as in the trailing table. A name
+that lists inside a period is measured from its first close, and is marked.
+
+The "Day" chart is the last session that has 15-minute bars. Each line is that bar's
+close over the same symbol's previous sealed close (the raw close, since the bars are
+raw prints). The index line weights those moves with the index's weights for that
+session. A name missing a bar holds its last move. Its end point can differ from the
+sealed one-session return by a dividend or by the closing auction, so the sealed return
+in the ring is the one to quote.
+
 ## 6. What this does not do
 
 - It does not replace a sealed print when a vendor revises history.
@@ -276,5 +294,6 @@ revision, that a restated return is, that `seal --all` is idempotent, and that a
 restated value seen by a later pull is logged once. For intraday bars they check the
 open-session drop, the regular-session window, the untraded edge bars, and the
 first-print rule. They check the pull window of a first and a later pull, the
-two-month base date, and the realized volatility. A duplicate seal key is rejected by the
-table. `make all` is the only target that uses the network.
+two-month base date, and the realized volatility. For the site they check the
+rebase and alignment, and that the last session is measured from the previous close and
+weighted like the index. A duplicate seal key is rejected by the table. `make all` is the only target that uses the network.
