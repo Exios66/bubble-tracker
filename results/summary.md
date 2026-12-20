@@ -1,6 +1,6 @@
 # AI Circle Ledger
 
-Sealed through 2026-12-18. Snapshot `20261219T204842Z`. The AI Circle Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
+Sealed through 2026-12-18. Snapshot `20261220T181904Z`. The AI Circle Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
 
 From 2022-11-30 to 2026-12-18 the AI Circle Index returned 780.9%. SPY returned 88.5% over its own sealed prints from the same rebase.
 

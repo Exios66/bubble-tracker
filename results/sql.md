@@ -546,3 +546,153 @@ ORDER BY sleeve, y;
 | fabrication | 2025 | 33.8 |
 | fabrication | 2026 | 51.1 |
 | named | 2026 | -4.3 |
+
+## The last two months: every name and benchmark from the base close to the last. The base is the last index session on or before the same day two months earlier. A name that lists inside the window is measured from its first close. results/recent.md uses the same rule (report.recent_months in study.toml).
+
+```sql
+-- The last two months: every name and benchmark from the base close to the last.
+-- The base is the last index session on or before the same day two months
+-- earlier. A name that lists inside the window is measured from its first close.
+-- results/recent.md uses the same rule (report.recent_months in study.toml).
+WITH bounds AS (
+    SELECT
+        max(session) AS last_session,
+        coalesce(
+            max(session) FILTER (
+                WHERE session <= (SELECT max(session) FROM index_daily) - INTERVAL 2 MONTH
+            ),
+            min(session)
+        ) AS base_session
+    FROM index_daily
+),
+
+windowed AS (
+    SELECT
+        'AI Circle Index' AS series,
+        'index' AS role,
+        'index' AS group_name,
+        min(i.session) AS from_session,
+        arg_max(i.level, i.session) / arg_min(i.level, i.session) - 1 AS total_return
+    FROM index_daily AS i
+    CROSS JOIN bounds AS b
+    WHERE i.session BETWEEN b.base_session AND b.last_session
+
+    UNION ALL
+
+    SELECT
+        n.ticker,
+        n.role,
+        n.group_name,
+        min(t.session),
+        arg_max(t.level, t.session) / arg_min(t.level, t.session) - 1
+    FROM tr_level AS t
+    INNER JOIN names AS n USING (ticker)
+    CROSS JOIN bounds AS b
+    WHERE t.session BETWEEN b.base_session AND b.last_session
+    GROUP BY n.ticker, n.role, n.group_name
+)
+
+SELECT series, role, group_name, from_session, round(100 * total_return, 1) AS return_pct
+FROM windowed
+ORDER BY
+    CASE role WHEN 'index' THEN 0 WHEN 'benchmark' THEN 1 ELSE 2 END,
+    return_pct DESC;
+```
+
+| series | role | group_name | from_session | return_pct |
+|---|---|---|---|---|
+| AI Circle Index | index | index | 2026-10-16 | -9.3 |
+| IEF | benchmark | bond_etf | 2026-10-16 | 1.6 |
+| TLT | benchmark | bond_etf | 2026-10-16 | 1.6 |
+| AGG | benchmark | bond_etf | 2026-10-16 | 1.3 |
+| LQD | benchmark | bond_etf | 2026-10-16 | 1.1 |
+| SHY | benchmark | bond_etf | 2026-10-16 | 0.6 |
+| HYG | benchmark | bond_etf | 2026-10-16 | 0.5 |
+| IWM | benchmark | us_equity | 2026-10-16 | -0.9 |
+| VTI | benchmark | us_equity | 2026-10-16 | -3.8 |
+| DIA | benchmark | us_equity | 2026-10-16 | -4.2 |
+| SPY | benchmark | us_equity | 2026-10-16 | -4.4 |
+| QQQ | benchmark | us_equity | 2026-10-16 | -4.5 |
+| XLK | benchmark | sector | 2026-10-16 | -8.3 |
+| SMH | benchmark | sector | 2026-10-16 | -12.8 |
+| ANT | constituent | circle | 2026-11-19 | 59.6 |
+| ANET | constituent | capacity | 2026-10-16 | 27.8 |
+| AVGO | constituent | circle | 2026-10-16 | 19.0 |
+| AMZN | constituent | circle | 2026-10-16 | 5.8 |
+| SPCX | constituent | named | 2026-10-16 | 5.5 |
+| META | constituent | circle | 2026-10-16 | 0.5 |
+| AMD | constituent | circle | 2026-10-16 | -3.0 |
+| ORCL | constituent | circle | 2026-10-16 | -6.1 |
+| VRT | constituent | capacity | 2026-10-16 | -7.0 |
+| CRWV | constituent | circle | 2026-10-16 | -9.6 |
+| ASML | constituent | fabrication | 2026-10-16 | -12.5 |
+| TSM | constituent | fabrication | 2026-10-16 | -13.7 |
+| ARM | constituent | fabrication | 2026-10-16 | -14.3 |
+| MSFT | constituent | circle | 2026-10-16 | -14.4 |
+| GOOGL | constituent | circle | 2026-10-16 | -17.0 |
+| SMCI | constituent | capacity | 2026-10-16 | -17.6 |
+| APLD | constituent | capacity | 2026-10-16 | -32.0 |
+| NVDA | constituent | circle | 2026-10-16 | -33.9 |
+| NBIS | constituent | capacity | 2026-10-16 | -35.8 |
+| IREN | constituent | capacity | 2026-10-16 | -47.5 |
+
+## Every sealed 15-minute session, by ticker. Realized volatility is the root mean of each session's sum of squared 15-minute log returns, times sqrt(252). The overnight gap is not in it.
+
+```sql
+-- Every sealed 15-minute session, by ticker. Realized volatility is the root mean
+-- of each session's sum of squared 15-minute log returns, times sqrt(252). The
+-- overnight gap is not in it.
+WITH per_session AS (
+    SELECT ticker, session, coalesce(sum(log_ret * log_ret), 0) AS realized_var
+    FROM intraday_return
+    GROUP BY ticker, session
+)
+
+SELECT
+    p.ticker,
+    min(p.session) AS first_session,
+    max(p.session) AS last_session,
+    count(*) AS sessions,
+    sum(s.bars) AS bars,
+    round(100 * sqrt(avg(p.realized_var) * 252), 1) AS realized_vol_pct
+FROM per_session AS p
+INNER JOIN intraday_session AS s USING (ticker, session)
+GROUP BY p.ticker
+ORDER BY realized_vol_pct DESC;
+```
+
+| ticker | first_session | last_session | sessions | bars | realized_vol_pct |
+|---|---|---|---|---|---|
+| ANT | 2026-11-19 | 2026-12-18 | 21 | 525 | 86.6 |
+| IREN | 2026-10-23 | 2026-12-18 | 40 | 1028 | 85.0 |
+| NBIS | 2026-10-23 | 2026-12-18 | 40 | 1028 | 78.3 |
+| CRWV | 2026-10-23 | 2026-12-18 | 40 | 1028 | 77.3 |
+| APLD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 77.1 |
+| AMD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 60.1 |
+| SMCI | 2026-10-23 | 2026-12-18 | 40 | 1028 | 59.6 |
+| ARM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 56.4 |
+| ORCL | 2026-10-23 | 2026-12-18 | 40 | 1028 | 51.1 |
+| VRT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 50.6 |
+| ANET | 2026-10-23 | 2026-12-18 | 40 | 1029 | 42.9 |
+| NVDA | 2026-10-23 | 2026-12-18 | 40 | 1028 | 42.1 |
+| SPCX | 2026-10-23 | 2026-12-18 | 40 | 1028 | 41.9 |
+| AVGO | 2026-10-23 | 2026-12-18 | 40 | 1028 | 40.4 |
+| SMH | 2026-10-23 | 2026-12-18 | 40 | 1028 | 37.9 |
+| TSM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 33.4 |
+| ASML | 2026-10-23 | 2026-12-18 | 40 | 1028 | 30.9 |
+| META | 2026-10-23 | 2026-12-18 | 40 | 1028 | 29.9 |
+| XLK | 2026-10-23 | 2026-12-18 | 40 | 1028 | 26.1 |
+| AMZN | 2026-10-23 | 2026-12-18 | 40 | 1028 | 25.6 |
+| GOOGL | 2026-10-23 | 2026-12-18 | 40 | 1028 | 25.2 |
+| MSFT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 23.0 |
+| QQQ | 2026-10-23 | 2026-12-18 | 40 | 1028 | 20.7 |
+| IWM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.8 |
+| SPY | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.2 |
+| VTI | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.1 |
+| DIA | 2026-10-23 | 2026-12-18 | 40 | 1028 | 11.7 |
+| TLT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 6.8 |
+| IEF | 2026-10-23 | 2026-12-18 | 40 | 1028 | 3.9 |
+| LQD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 3.9 |
+| AGG | 2026-10-23 | 2026-12-18 | 40 | 1029 | 2.9 |
+| HYG | 2026-10-23 | 2026-12-18 | 40 | 1028 | 2.9 |
+| SHY | 2026-10-23 | 2026-12-18 | 40 | 1029 | 1.1 |
