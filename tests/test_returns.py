@@ -165,3 +165,14 @@ def test_a_later_bar_without_a_sealed_return_stops_the_chain():
     ]
     with pytest.raises(ValueError, match="seal --all"):
         chain_levels(bars, [])
+
+
+def test_replaying_a_restatement_does_not_log_it_twice(tmp_path: Path):
+    _first_pull(tmp_path)
+    _second_pull(tmp_path, dec17_close=103.0)
+    seal_all(tmp_path)
+    ledger = tmp_path / "data" / "ledger"
+    once = (ledger / "revisions.csv").read_bytes()
+    assert len(read_revisions(ledger / "revisions.csv")) > 0
+    seal_all(tmp_path)
+    assert (ledger / "revisions.csv").read_bytes() == once
