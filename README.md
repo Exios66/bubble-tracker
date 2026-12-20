@@ -46,6 +46,30 @@ and the correlation with SPY and SMH are in [`results/exploration.md`](results/e
 
 ![Calendar-year returns of the AI Circle Index, SPY, and SMH](results/figures/calendar_years.png)
 
+## The last two months
+
+[`results/recent.md`](results/recent.md) rolls forward with every seal. It covers the
+index, all 13 benchmarks, and all 20 names from the close on 16 Oct 2026 to 18 Dec 2026:
+
+| | Return | Worst drawdown | Volatility |
+|---|---:|---:|---:|
+| **AI Circle Index** | **−9.3%** | −27.8% | 70.2% |
+| SPY | −4.4% | −10.9% | 25.8% |
+| QQQ | −4.5% | −16.1% | 38.8% |
+| SMH | −12.8% | −29.5% | 77.1% |
+| AGG | +1.3% | −1.6% | 4.9% |
+
+Best name: Anthropic, +59.6% from its 19 Nov first close. Worst: IREN, −47.5%. The
+index fell 17.6% in the week to 20 Nov and rose 15.1% in the week to 18 Dec.
+
+![The last two months against SPY, QQQ, SMH, and AGG](results/figures/recent_index_vs_market.png)
+
+The ledger also seals 15-minute bars, regular session only, for every name and
+benchmark. The vendor keeps those for about 60 days, so the first intraday pull sealed
+23 Oct through 18 Dec (33,424 bars), and each later pull adds the new sessions. The
+record keeps them after the vendor drops them. `results/recent.md` uses them for
+intraday realized volatility and session range.
+
 ## SQL
 
 The CSVs stay the receipt. `make sql` loads them into a DuckDB database at
@@ -70,6 +94,7 @@ After `make sql`, `duckdb data/ledger/bubble.duckdb` opens the database.
 |---|---|
 | A vendor rewrites an old close | The first sealed print wins. A different later value is appended to `data/ledger/revisions.csv` and does not change the row. |
 | A dividend or split rescales adjusted history | The return of each session is sealed from two adjusted closes in the same pull, in `data/ledger/returns.csv`, and the index chains those returns. A close from one pull is never divided by a close from another. |
+| A vendor that keeps intraday bars for 60 days | 15-minute bars are sealed in `data/ledger/intraday.csv` as they come, and kept. |
 | An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the first download and was dropped. It was sealed from the 19 Dec pull. |
 | A new listing taking over the index | Equal weight. `SPCX` and `ANT` join on the session after the first month-end they have a close. |
 | A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes. |
@@ -94,7 +119,9 @@ uv run bubble seal --all   # refold every snapshot into the ledger, oldest first
 ```
 
 `make all` pulls a new snapshot and seals it. It adds sessions that are not yet sealed.
-It does not rewrite a session that is already there.
+It does not rewrite a session that is already there. After the first pull it asks the
+vendors only for the last two weeks of each series (and five days of intraday bars),
+so each snapshot is small.
 
 ## Repository layout
 
@@ -103,9 +130,10 @@ configs/universe.toml   the 20 names, why each is in, and the benchmark ETFs
 configs/study.toml      window, index rules, vendor URLs, horizons
 docs/methodology.md     the measurement rules, at the level needed to audit a number
 data/snapshots/         raw vendor payloads and their sha256
-data/ledger/            sealed bars, session returns, yields, fear-and-greed, revisions, manifest
+data/ledger/            sealed bars, session returns, 15-minute bars, yields, fear-and-greed,
+                        revisions, manifest
 sql/                    DuckDB schema, views, and the example queries
-results/                summary.md, exploration.md, sql.md, CSV tables, figures/
+results/                summary.md, recent.md, exploration.md, sql.md, CSV tables, figures/
 src/bubble/             parse, seal, index, SQL load, report
 tests/                  synthetic payloads only
 ```
