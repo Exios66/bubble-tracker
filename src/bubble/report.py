@@ -55,8 +55,9 @@ def render_summary(
         "## Constituents",
         "",
         (
-            "Return is the adjusted close on the last sealed session divided by the adjusted close "
-            "on the first sealed session, minus one. `Since anchor` uses the first sealed print on "
+            "Return is the level on the last sealed session divided by the level on the first sealed "
+            "session, minus one. The level is chained from each session's sealed return, so a "
+            "dividend paid between two pulls stays in it. `Since anchor` uses the first sealed print on "
             "or after the index base date, so a listing that begins later is measured from its own "
             "first close. `In the index from` is the first session whose return used a non-zero weight. "
             "SpaceX (SPCX) and Anthropic (ANT) are in this table."
@@ -93,8 +94,9 @@ def render_summary(
         ),
         "",
         (
-            "Rows dated before the snapshot were not observed by this ledger on those days. "
-            "They are what the vendor published at the snapshot, and a later pull does not replace them. "
+            "Rows dated before the first snapshot were not observed by this ledger on those days. "
+            "They are what the vendor published at that snapshot, and a later pull does not replace them. "
+            "Each later session is sealed from the first pull that holds it. "
             "A session that has not reached 16:00 America/New_York is not sealed."
         ),
         "",

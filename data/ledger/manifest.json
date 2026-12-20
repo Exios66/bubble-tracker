@@ -1,11 +1,13 @@
 {
   "files": {
-    "bars.csv": "e287110400fab8c1e276e62ad13a89da4c00155a0d931b98f83f245145951de3",
-    "fear.csv": "b9840010107e46d8e2aeb6b4143584a0fbbdb9f220aa172eb9a44ab8fcb2d17a",
-    "fear_components.csv": "e1c129f76a7b6c063533556c0d0d1aa90ad77aa0722b97280d1b7e2a1a627ef3",
-    "revisions.csv": "49962cfed3229802cbe2a4020e32d637377590b36e2d4ab11e17babe0867f749",
-    "yields.csv": "c60f1ed20b1c0364c1254c77913d9e8e73807f0ede36cf728b45bad4d3504413"
+    "bars.csv": "c672332054ba98d1f3c4ef5978058ba401eeff1fe268feb7ceae2f23c6b5f9ff",
+    "fear.csv": "b11b892bf83e72da5f1aa6ae93f1f0546d355b5e7225372b1257b8649573477d",
+    "fear_components.csv": "568bd91ce578ad09fa9ddf3d923a4088fddf1f5e5c30a5544511801304204bb9",
+    "intraday.csv": "4808d68ef489037d8d905b83af42888d94c64a7d66e11fd51d57dcd9df782c90",
+    "returns.csv": "751b3f58570b2e346ebf5ca10b5133f5b710a375d06f87f1965d422261cc39c8",
+    "revisions.csv": "97eb6e0bc51eed178339ccac287e499111ad4600ed9484c3bf7c08081fdd1754",
+    "yields.csv": "ad0156cc33e877f8f0571c6a91b13c6745a90fd5e948ac1d9f023cdf11db5fb7"
   },
-  "sealed_at": "2026-12-18T15:15:15Z",
-  "snapshot_id": "20261218T151515Z"
+  "sealed_at": "2026-12-20T18:19:04Z",
+  "snapshot_id": "20261220T181904Z"
 }

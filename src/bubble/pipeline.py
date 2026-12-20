@@ -8,17 +8,21 @@ import shutil
 import sys
 import time
 import urllib.parse
-from datetime import UTC, date, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from bubble.config import load_study, load_universe
-from bubble.figures import write_fear_figure, write_figures, write_yield_figure
+from bubble.figures import write_fear_figure, write_figures, write_recent_figures, write_yield_figure
 from bubble.ledger import (
     read_revisions,
     read_table,
     seal_bars,
     seal_components,
     seal_fear,
+    seal_intraday,
+    seal_returns,
     seal_yields,
     sha256_bytes,
     verify_ledger,
@@ -27,8 +31,10 @@ from bubble.ledger import (
     write_table,
 )
 from bubble.measure import measure
-from bubble.parse import parse_fear_greed, parse_treasury_csv, parse_yahoo_chart
+from bubble.parse import parse_fear_greed, parse_treasury_csv, parse_yahoo_chart, parse_yahoo_intraday
+from bubble.recent import build_recent, render_recent
 from bubble.report import render_summary
+from bubble.returns import chain_levels, payload_returns
 from bubble.snapshot import (
     CNN_HEADERS,
     TREASURY_HEADERS,
@@ -38,7 +44,16 @@ from bubble.snapshot import (
     write_snapshot,
 )
 from bubble.sql import publish
-from bubble.types import SealedBar, SealedComponent, SealedFear, SealedYield
+from bubble.types import (
+    SealedBar,
+    SealedComponent,
+    SealedFear,
+    SealedIntradayBar,
+    SealedReturn,
+    SealedYield,
+)
+
+NY = ZoneInfo("America/New_York")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -48,7 +63,10 @@ def main(argv: list[str] | None = None) -> None:
     if command == "snapshot":
         pull_snapshot(root)
     elif command == "seal":
-        seal_latest(root)
+        if "--all" in args[1:]:
+            seal_all(root)
+        else:
+            seal_latest(root)
     elif command == "analyze":
         analyze(root)
     elif command == "verify":
@@ -66,6 +84,61 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"unknown command {command}")
 
 
+@dataclass(frozen=True)
+class PullPlan:
+    """What one pull asks the vendors for. Dates are the first day requested."""
+
+    mode: str
+    daily: dict[str, date]
+    intraday: dict[str, date]
+    fear: date
+    treasury_years: list[int]
+
+
+def pull_plan(study, ledger_dir: Path, symbols: list[str], pulled_at: datetime) -> PullPlan:
+    """A series with nothing sealed is pulled from history_start (intraday: the whole
+    vendor window). Otherwise the pull starts a fixed overlap before its last sealed
+    session, so a snapshot holds weeks of data instead of the whole history again."""
+    daily_last = _last_sessions(ledger_dir / "bars.csv", "symbol")
+    intraday_last = _last_sessions(ledger_dir / "intraday.csv", "symbol")
+    fear_last = max(_last_sessions(ledger_dir / "fear.csv", None).values(), default=None)
+    yield_last = max(_last_sessions(ledger_dir / "yields.csv", None).values(), default=None)
+    overlap = timedelta(days=study.refresh_overlap_days)
+
+    def since(last: date | None) -> date:
+        return study.history_start if last is None else max(study.history_start, last - overlap)
+
+    today = pulled_at.astimezone(NY).date()
+    window = today - timedelta(days=study.intraday_window_days)
+    intraday = {}
+    for symbol in symbols:
+        last = intraday_last.get(symbol)
+        start = window if last is None else last - timedelta(days=study.intraday_overlap_days)
+        intraday[symbol] = max(window, start)
+    first_year = since(yield_last).year
+    return PullPlan(
+        mode="incremental" if daily_last else "full",
+        daily={symbol: since(daily_last.get(symbol)) for symbol in symbols},
+        intraday=intraday,
+        fear=since(fear_last),
+        treasury_years=list(range(first_year, today.year + 1)),
+    )
+
+
+def _last_sessions(path: Path, key: str | None) -> dict[str, date]:
+    """Last session per key in a ledger CSV, read without building rows."""
+    out: dict[str, date] = {}
+    if not path.exists() or path.stat().st_size == 0:
+        return out
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            name = row[key] if key else ""
+            session = date.fromisoformat(row["session"])
+            if name not in out or session > out[name]:
+                out[name] = session
+    return out
+
+
 def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) -> Path:
     study = load_study(root / "configs" / "study.toml")
     constituents, benchmarks = load_universe(root / "configs" / "universe.toml")
@@ -77,41 +150,60 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
         raise FileExistsError(f"snapshot already exists: {dest}")
     if staging.exists():
         shutil.rmtree(staging)
-    period1 = _epoch(study.history_start)
+    symbols = [row.ticker for row in constituents + benchmarks]
+    plan = pull_plan(study, root / "data" / "ledger", symbols, pulled_at)
     period2 = int(pulled_at.timestamp()) + 86400
     files: list[tuple[str, str, bytes]] = []
-    symbols = [row.ticker for row in constituents + benchmarks]
     for index, symbol in enumerate(symbols):
         url = study.yahoo.format(
             symbol=urllib.parse.quote(symbol, safe=""),
-            period1=period1,
+            period1=_epoch(plan.daily[symbol]),
             period2=period2,
         )
-        print(f"yahoo {symbol} ({index + 1}/{len(symbols)})")
-        payload = fetch_bytes(url, headers=YAHOO_HEADERS)
-        files.append((f"raw/yahoo/{symbol}.json", url, payload))
-        if index != len(symbols) - 1:
-            pause(0.5)
-    year = study.history_start.year
-    while year <= pulled_at.year:
+        print(f"yahoo {symbol} ({index + 1}/{len(symbols)}) from {plan.daily[symbol]}")
+        files.append((f"raw/yahoo/{symbol}.json", url, fetch_bytes(url, headers=YAHOO_HEADERS)))
+        pause(0.5)
+    if study.yahoo_intraday:
+        for index, symbol in enumerate(symbols):
+            url = study.yahoo_intraday.format(
+                symbol=urllib.parse.quote(symbol, safe=""),
+                period1=_ny_midnight(plan.intraday[symbol]),
+                period2=int(pulled_at.timestamp()),
+                interval=study.intraday_interval,
+            )
+            print(
+                f"yahoo {study.intraday_interval} {symbol} ({index + 1}/{len(symbols)}) "
+                f"from {plan.intraday[symbol]}"
+            )
+            files.append(
+                (
+                    f"raw/yahoo_{study.intraday_interval}/{symbol}.json",
+                    url,
+                    fetch_bytes(url, headers=YAHOO_HEADERS),
+                )
+            )
+            if index != len(symbols) - 1:
+                pause(0.5)
+    for year in plan.treasury_years:
         url = study.treasury.format(year=year)
         print(f"treasury {year}")
-        payload = fetch_bytes(url, headers=TREASURY_HEADERS)
-        files.append((f"raw/treasury/{year}.csv", url, payload))
-        year += 1
-    fear_url = study.fear_greed.format(start=study.history_start.isoformat())
-    print("fear and greed")
-    files.append((
-        "raw/cnn/fear_greed.json",
-        fear_url,
-        fetch_bytes(fear_url, headers=CNN_HEADERS),
-    ))
+        files.append((f"raw/treasury/{year}.csv", url, fetch_bytes(url, headers=TREASURY_HEADERS)))
+    fear_url = study.fear_greed.format(start=plan.fear.isoformat())
+    print(f"fear and greed from {plan.fear}")
+    files.append(
+        (
+            "raw/cnn/fear_greed.json",
+            fear_url,
+            fetch_bytes(fear_url, headers=CNN_HEADERS),
+        )
+    )
     write_snapshot(
         staging,
         files,
         {
             "snapshot_id": sid,
             "pulled_at": pulled_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "mode": plan.mode,
             "history_start": study.history_start.isoformat(),
             "index_start": study.index_start.isoformat(),
         },
@@ -128,6 +220,19 @@ def seal_latest(root: Path) -> None:
     seal_snapshot(snapshots[-1].parent, root / "data" / "ledger")
 
 
+def seal_all(root: Path) -> None:
+    """Fold every snapshot into the ledger, oldest first.
+
+    The first print of each key is the one from the oldest snapshot that holds it,
+    the same as sealing each snapshot when it was pulled. Sealing again is a no-op.
+    """
+    snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
+    if not snapshots:
+        raise FileNotFoundError("no snapshot to seal")
+    for manifest in snapshots:
+        seal_snapshot(manifest.parent, root / "data" / "ledger")
+
+
 def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | None = None) -> None:
     manifest = json.loads((snapshot_dir / "manifest.json").read_text())
     sid = manifest["snapshot_id"]
@@ -135,6 +240,8 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     # The open-session drop is judged at the pull, not at a later reseal.
     moment = as_of or _pulled_at(sealed_at)
     bars_in = []
+    intraday_in = []
+    returns_in = []
     yields_in = []
     fear_in = []
     components_in = []
@@ -150,6 +257,13 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
             if not rows:
                 raise ValueError(f"no completed bars in {path}")
             bars_in.extend(rows)
+            # Both adjusted closes of a return come from this one payload.
+            returns_in.extend(payload_returns(rows))
+        elif path.startswith("raw/yahoo_"):
+            rows = parse_yahoo_intraday(payload, as_of=moment)
+            if not rows:
+                raise ValueError(f"no completed intraday bars in {path}")
+            intraday_in.extend(rows)
         elif path.startswith("raw/treasury/"):
             points, skipped = parse_treasury_csv(payload)
             if not points:
@@ -168,12 +282,14 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
 
     ledger_dir.mkdir(parents=True, exist_ok=True)
     bars, bar_revs = seal_bars(read_table(ledger_dir / "bars.csv", SealedBar), bars_in, sid, sealed_at)
-    yld, yld_revs = seal_yields(
-        read_table(ledger_dir / "yields.csv", SealedYield), yields_in, sid, sealed_at
+    intraday, intraday_revs = seal_intraday(
+        read_table(ledger_dir / "intraday.csv", SealedIntradayBar), intraday_in, sid, sealed_at
     )
-    fear_rows, fear_revs = seal_fear(
-        read_table(ledger_dir / "fear.csv", SealedFear), fear_in, sid, sealed_at
+    rets, ret_revs = seal_returns(
+        read_table(ledger_dir / "returns.csv", SealedReturn), returns_in, sid, sealed_at
     )
+    yld, yld_revs = seal_yields(read_table(ledger_dir / "yields.csv", SealedYield), yields_in, sid, sealed_at)
+    fear_rows, fear_revs = seal_fear(read_table(ledger_dir / "fear.csv", SealedFear), fear_in, sid, sealed_at)
     components, component_revs = seal_components(
         read_table(ledger_dir / "fear_components.csv", SealedComponent),
         components_in,
@@ -181,20 +297,28 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
         sealed_at,
     )
     revisions = read_revisions(ledger_dir / "revisions.csv")
-    revisions.extend(bar_revs + yld_revs + fear_revs + component_revs)
+    # A revision records a vendor value the first time a pull shows it. A later
+    # pull (or a replay of the same one) that shows the same value again adds
+    # nothing. A new vendor value for the same key is a new revision.
+    logged = {_revision_value(row) for row in revisions}
+    for revision in bar_revs + ret_revs + intraday_revs + yld_revs + fear_revs + component_revs:
+        if _revision_value(revision) not in logged:
+            logged.add(_revision_value(revision))
+            revisions.append(revision)
     hashes = {
         "bars.csv": write_table(ledger_dir / "bars.csv", bars, SealedBar),
+        "returns.csv": write_table(ledger_dir / "returns.csv", rets, SealedReturn),
+        "intraday.csv": write_table(ledger_dir / "intraday.csv", intraday, SealedIntradayBar),
         "yields.csv": write_table(ledger_dir / "yields.csv", yld, SealedYield),
         "fear.csv": write_table(ledger_dir / "fear.csv", fear_rows, SealedFear),
-        "fear_components.csv": write_table(
-            ledger_dir / "fear_components.csv", components, SealedComponent
-        ),
+        "fear_components.csv": write_table(ledger_dir / "fear_components.csv", components, SealedComponent),
         "revisions.csv": write_revisions(ledger_dir / "revisions.csv", revisions),
     }
     write_manifest(ledger_dir / "manifest.json", hashes, snapshot_id=sid, sealed_at=sealed_at)
     print(
-        f"sealed {len(bars)} bars, {len(yld)} yields, {len(fear_rows)} fear days, "
-        f"{len(revisions)} revisions"
+        f"sealed {sid}: {len(bars)} bars, {len(rets)} returns, {len(intraday)} intraday bars, "
+        f"{len(yld)} yields, "
+        f"{len(fear_rows)} fear days, {len(revisions)} revisions"
     )
 
 
@@ -203,7 +327,10 @@ def analyze(root: Path) -> None:
     constituents, benchmarks = load_universe(root / "configs" / "universe.toml")
     ledger = root / "data" / "ledger"
     verify_ledger(ledger)
-    bars = read_table(ledger / "bars.csv", SealedBar)
+    sealed_bars = read_table(ledger / "bars.csv", SealedBar)
+    # Measurement reads the level chained from sealed returns, not the raw
+    # adjusted-close prints, which may sit on different adjustment bases.
+    bars = chain_levels(sealed_bars, read_table(ledger / "returns.csv", SealedReturn))
     yields = read_table(ledger / "yields.csv", SealedYield)
     fear = read_table(ledger / "fear.csv", SealedFear)
     revisions = read_revisions(ledger / "revisions.csv")
@@ -224,9 +351,7 @@ def analyze(root: Path) -> None:
     _write_weights(results / "weights.csv", result.headline)
     figures = results / "figures"
     write_figures(result, figures)
-    ten_year = sorted(
-        (row.session, row.value) for row in yields if row.series == "DGS10"
-    )
+    ten_year = sorted((row.session, row.value) for row in yields if row.series == "DGS10")
     write_yield_figure(result, ten_year, figures / "ten_year_yield.png")
     write_fear_figure(
         result,
@@ -244,7 +369,44 @@ def analyze(root: Path) -> None:
     )
     (results / "summary.md").write_text(text)
     print(f"wrote {results / 'summary.md'}")
+    write_recent(root, study, result, bars, constituents, benchmarks)
     publish(root)
+
+
+def _revision_value(row) -> tuple:
+    return (row.kind, row.key, row.session, row.field, row.sealed_value, row.vendor_value)
+
+
+def write_recent(root: Path, study, result, bars, constituents, benchmarks) -> None:
+    """results/recent.md, recent_daily.csv, and their two figures."""
+    series: dict[str, list[tuple[date, float]]] = {}
+    for bar in bars:
+        series.setdefault(bar.symbol, []).append((bar.session, bar.adj_close))
+    names = [(row.ticker, row.name, "constituent", row.group) for row in constituents]
+    names += [(row.ticker, row.name, "benchmark", row.group) for row in benchmarks]
+    recent = build_recent(
+        [(point.session, point.level) for point in result.headline],
+        series,
+        names,
+        read_table(root / "data" / "ledger" / "intraday.csv", SealedIntradayBar),
+        months=study.recent_months,
+        index_name=study.index_name,
+    )
+    results = root / "results"
+    write_recent_figures(recent, results / "figures")
+    _write_rows(
+        results / "recent_daily.csv",
+        ["series", "session", "level", "return"],
+        [
+            [row.ticker, session.isoformat(), f"{level:.6f}", "" if ret is None else f"{ret:.8f}"]
+            for row in recent.series
+            for (session, level), ret in zip(
+                row.levels, [None] + [value for _, value in row.returns], strict=True
+            )
+        ],
+    )
+    (results / "recent.md").write_text(render_recent(recent))
+    print(f"wrote {results / 'recent.md'}")
 
 
 def _pulled_at(value: str) -> datetime:
@@ -256,6 +418,10 @@ def _pulled_at(value: str) -> datetime:
 
 def _epoch(day: date) -> int:
     return int(datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp())
+
+
+def _ny_midnight(day: date) -> int:
+    return int(datetime(day.year, day.month, day.day, tzinfo=NY).timestamp())
 
 
 def _write_index(path: Path, points) -> None:
@@ -346,4 +512,3 @@ def _cell(value) -> str:
 
 if __name__ == "__main__":
     main()
-

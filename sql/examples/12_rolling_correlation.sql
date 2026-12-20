@@ -1,11 +1,8 @@
 -- Correlation over the latest 63 sessions, and the range of that window
 -- across the sealed sample. A window needs 63 paired sessions.
 WITH bench AS (
-    SELECT
-        ticker,
-        session,
-        adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-    FROM bars
+    SELECT ticker, session, ret
+    FROM daily_return
     WHERE ticker IN ('SPY', 'SMH')
 ),
 

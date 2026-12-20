@@ -1,29 +1,29 @@
 # AI Circle Ledger
 
-Sealed through 2026-12-17. Snapshot `20261218T151515Z`. The AI Circle Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
+Sealed through 2026-12-18. Snapshot `20261220T181904Z`. The AI Circle Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
 
-From 2022-11-30 to 2026-12-17 the AI Circle Index returned 755.1%. SPY returned 85.8% over its own sealed prints from the same rebase.
+From 2022-11-30 to 2026-12-18 the AI Circle Index returned 780.9%. SPY returned 88.5% over its own sealed prints from the same rebase.
 
 ## Index and benchmarks
 
 | Series | Return from its rebase |
 |---|---:|
-| AI Circle Index | 755.1% |
-| SPY | 85.8% |
-| QQQ | 132.9% |
-| IWM | 49.1% |
-| DIA | 51.4% |
-| VTI | 83.6% |
-| XLK | 150.4% |
-| SMH | 321.6% |
-| AGG | 13.3% |
-| TLT | -7.5% |
-| IEF | 7.8% |
-| SHY | 15.4% |
-| LQD | 14.9% |
-| HYG | 28.3% |
+| AI Circle Index | 780.9% |
+| SPY | 88.5% |
+| QQQ | 136.6% |
+| IWM | 50.2% |
+| DIA | 53.3% |
+| VTI | 86.2% |
+| XLK | 154.6% |
+| SMH | 323.7% |
+| AGG | 13.4% |
+| TLT | -7.4% |
+| IEF | 7.9% |
+| SHY | 15.5% |
+| LQD | 15.1% |
+| HYG | 28.7% |
 
-The index drawdown from its running peak was -41.0% at the worst point. Annualized volatility of daily returns was 41.3%. The slope of daily index returns on SPY was 2.03 over 1015 sessions.
+The index drawdown from its running peak was -41.0% at the worst point. Annualized volatility of daily returns was 41.3%. The slope of daily index returns on SPY was 2.03 over 1016 sessions.
 
 ## Trailing windows
 
@@ -31,56 +31,56 @@ A window is N sealed prints of that series, ending on its last print, not N cale
 
 | Series | Since rebase | 1 session | 5 sessions | 21 sessions | 63 sessions | 252 sessions |
 |---|---:|---:|---:|---:|---:|---:|
-| AI Circle Index | 755.1% | 7.1% | 12.0% | 2.1% | -22.6% | 17.1% |
-| SPY | 85.8% | 3.3% | 2.2% | -1.8% | -5.6% | 7.1% |
-| QQQ | 132.9% | 4.5% | 5.5% | 1.6% | -7.4% | 9.6% |
-| IWM | 49.1% | 2.5% | 0.7% | -1.1% | -6.4% | 7.2% |
-| DIA | 51.4% | 2.3% | -0.3% | -3.3% | -4.8% | 3.2% |
-| VTI | 83.6% | 3.2% | 2.1% | -1.5% | -5.3% | 7.3% |
-| XLK | 150.4% | 5.7% | 7.3% | 1.4% | -12.6% | 16.7% |
-| SMH | 321.6% | 8.3% | 13.3% | 1.8% | -18.3% | 33.5% |
-| AGG | 13.3% | -0.4% | -0.3% | 0.9% | 0.9% | -0.3% |
-| TLT | -7.5% | -1.3% | -1.2% | 1.7% | 0.4% | -4.0% |
-| IEF | 7.8% | -0.7% | -0.4% | 1.2% | 1.4% | -1.7% |
-| SHY | 15.4% | -0.2% | 0.0% | 0.4% | 1.1% | 1.6% |
-| LQD | 14.9% | -0.2% | -0.3% | 1.1% | 0.0% | -1.9% |
-| HYG | 28.3% | 0.2% | 0.4% | 0.0% | -1.4% | 0.3% |
+| AI Circle Index | 780.9% | 3.0% | 15.1% | 4.2% | -23.2% | 26.5% |
+| SPY | 88.5% | 1.5% | 3.5% | -0.1% | -5.7% | 9.9% |
+| QQQ | 136.6% | 1.6% | 5.8% | 2.8% | -8.6% | 13.4% |
+| IWM | 50.2% | 0.7% | 1.8% | -0.8% | -6.2% | 9.1% |
+| DIA | 53.3% | 1.3% | 1.3% | -0.9% | -4.4% | 5.0% |
+| VTI | 86.2% | 1.4% | 3.3% | 0.1% | -5.4% | 10.0% |
+| XLK | 154.6% | 1.7% | 7.8% | 2.7% | -13.6% | 21.3% |
+| SMH | 323.7% | 0.5% | 10.2% | 2.4% | -21.0% | 39.2% |
+| AGG | 13.4% | 0.1% | -0.3% | 0.7% | 0.7% | -0.2% |
+| TLT | -7.4% | 0.1% | -1.4% | 1.0% | -0.2% | -3.8% |
+| IEF | 7.9% | 0.1% | -0.5% | 1.0% | 1.2% | -1.6% |
+| SHY | 15.5% | 0.0% | -0.1% | 0.4% | 1.0% | 1.7% |
+| LQD | 15.1% | 0.2% | -0.1% | 0.9% | -0.1% | -1.6% |
+| HYG | 28.7% | 0.3% | 0.4% | 0.3% | -1.4% | 0.7% |
 
 ## Sleeves
 
 | Sleeve | Return | Names at the last session |
 |---|---:|---:|
-| circle | 401.1% | 10 |
-| capacity | 1818.2% | 6 |
-| fabrication | 306.5% | 3 |
-| named | -5.3% | 1 |
+| circle | 417.9% | 10 |
+| capacity | 1889.6% | 6 |
+| fabrication | 311.5% | 3 |
+| named | -4.3% | 1 |
 
 ## Constituents
 
-Return is the adjusted close on the last sealed session divided by the adjusted close on the first sealed session, minus one. `Since anchor` uses the first sealed print on or after the index base date, so a listing that begins later is measured from its own first close. `In the index from` is the first session whose return used a non-zero weight. SpaceX (SPCX) and Anthropic (ANT) are in this table.
+Return is the level on the last sealed session divided by the level on the first sealed session, minus one. The level is chained from each session's sealed return, so a dividend paid between two pulls stays in it. `Since anchor` uses the first sealed print on or after the index base date, so a listing that begins later is measured from its own first close. `In the index from` is the first session whose return used a non-zero weight. SpaceX (SPCX) and Anthropic (ANT) are in this table.
 
 | Symbol | Sleeve | First close | In the index from | Sealed return | Since anchor |
 |---|---|---|---|---:|---:|
-| NVDA | circle | 2022-11-01 | 2022-12-01 | 922.6% | 718.1% |
-| MSFT | circle | 2022-11-01 | 2022-12-01 | 99.3% | 77.7% |
-| AMZN | circle | 2022-11-01 | 2022-12-01 | 168.0% | 168.7% |
-| GOOGL | circle | 2022-11-01 | 2022-12-01 | 212.6% | 180.0% |
-| META | circle | 2022-11-01 | 2022-12-01 | 646.9% | 502.1% |
-| ORCL | circle | 2022-11-01 | 2022-12-01 | 63.7% | 52.0% |
-| CRWV | circle | 2025-03-28 | 2025-04-01 | 29.0% | 29.0% |
-| AMD | circle | 2022-11-01 | 2022-12-01 | 750.1% | 553.3% |
-| AVGO | circle | 2022-11-01 | 2022-12-01 | 781.7% | 648.7% |
-| ANT | circle | 2026-11-19 | 2026-12-01 | 41.5% | 41.5% |
-| SMCI | capacity | 2022-11-01 | 2022-12-01 | 254.0% | 181.9% |
-| NBIS | capacity | 2024-10-21 | 2024-11-01 | 411.7% | 411.7% |
-| IREN | capacity | 2022-11-01 | 2022-12-01 | 289.1% | 785.2% |
-| APLD | capacity | 2022-11-01 | 2022-12-01 | 405.7% | 493.8% |
-| VRT | capacity | 2022-11-01 | 2022-12-01 | 1189.2% | 1280.3% |
-| ANET | capacity | 2022-11-01 | 2022-12-01 | 588.0% | 530.8% |
-| TSM | fabrication | 2022-11-01 | 2022-12-01 | 517.7% | 358.4% |
-| ARM | fabrication | 2023-09-14 | 2023-10-02 | 202.9% | 202.9% |
-| ASML | fabrication | 2022-11-01 | 2022-12-01 | 204.6% | 137.4% |
-| SPCX | named | 2026-06-12 | 2026-07-01 | -5.3% | -5.3% |
+| NVDA | circle | 2022-11-01 | 2022-12-01 | 948.2% | 738.6% |
+| MSFT | circle | 2022-11-01 | 2022-12-01 | 105.2% | 83.0% |
+| AMZN | circle | 2022-11-01 | 2022-12-01 | 173.1% | 173.9% |
+| GOOGL | circle | 2022-11-01 | 2022-12-01 | 215.5% | 182.6% |
+| META | circle | 2022-11-01 | 2022-12-01 | 656.1% | 509.5% |
+| ORCL | circle | 2022-11-01 | 2022-12-01 | 64.3% | 52.6% |
+| CRWV | circle | 2025-03-28 | 2025-04-01 | 38.8% | 38.8% |
+| AMD | circle | 2022-11-01 | 2022-12-01 | 759.6% | 560.6% |
+| AVGO | circle | 2022-11-01 | 2022-12-01 | 786.3% | 652.6% |
+| ANT | circle | 2026-11-19 | 2026-12-01 | 59.6% | 59.6% |
+| SMCI | capacity | 2022-11-01 | 2022-12-01 | 262.6% | 188.8% |
+| NBIS | capacity | 2024-10-21 | 2024-11-01 | 430.8% | 430.8% |
+| IREN | capacity | 2022-11-01 | 2022-12-01 | 318.3% | 851.7% |
+| APLD | capacity | 2022-11-01 | 2022-12-01 | 435.8% | 529.2% |
+| VRT | capacity | 2022-11-01 | 2022-12-01 | 1199.2% | 1291.0% |
+| ANET | capacity | 2022-11-01 | 2022-12-01 | 608.5% | 549.5% |
+| TSM | fabrication | 2022-11-01 | 2022-12-01 | 514.3% | 355.8% |
+| ARM | fabrication | 2023-09-14 | 2023-10-02 | 207.0% | 207.0% |
+| ASML | fabrication | 2022-11-01 | 2022-12-01 | 213.0% | 143.9% |
+| SPCX | named | 2026-06-12 | 2026-07-01 | -4.3% | -4.3% |
 
 ## Treasury yields
 
@@ -88,12 +88,12 @@ Yields are the US Treasury par curve, in percent, from the daily curve published
 
 | Yield | First | Last | Change |
 |---|---:|---:|---:|
-| 3-month | 4.37 | 4.40 | +3 bp |
+| 3-month | 4.37 | 4.42 | +5 bp |
 | 2-year | 4.38 | 4.81 | +43 bp |
-| 10-year | 3.68 | 4.99 | +131 bp |
-| 30-year | 3.80 | 5.38 | +158 bp |
+| 10-year | 3.68 | 4.98 | +130 bp |
+| 30-year | 3.80 | 5.37 | +157 bp |
 
-Correlation of the daily index return with the same-day change in the 10-year yield was 0.03 over 1001 sessions.
+Correlation of the daily index return with the same-day change in the 10-year yield was 0.03 over 1002 sessions.
 
 ## Fear and greed
 
@@ -103,12 +103,12 @@ The next column is the mean AI Circle Index return over the 5 sessions after the
 |---|---:|---:|
 | extreme fear | 109 | 1.6% |
 | extreme greed | 75 | 1.0% |
-| fear | 302 | 0.1% |
+| fear | 303 | 0.2% |
 | greed | 365 | 2.2% |
 | neutral | 159 | 0.8% |
 
 ## What is sealed
 
-30954 equity and ETF bars, 16367 yield points, 1036 fear-and-greed days. Vendor revisions recorded and not applied: 0.
+30987 equity and ETF bars, 16381 yield points, 1037 fear-and-greed days. Vendor revisions recorded and not applied: 27.
 
-Rows dated before the snapshot were not observed by this ledger on those days. They are what the vendor published at the snapshot, and a later pull does not replace them. A session that has not reached 16:00 America/New_York is not sealed.
+Rows dated before the first snapshot were not observed by this ledger on those days. They are what the vendor published at that snapshot, and a later pull does not replace them. Each later session is sealed from the first pull that holds it. A session that has not reached 16:00 America/New_York is not sealed.

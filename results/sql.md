@@ -23,17 +23,17 @@ ORDER BY relation;
 
 | relation | rows |
 |---|---|
-| bars | 30954 |
-| fear | 1036 |
-| fear_components | 9318 |
+| bars | 30987 |
+| fear | 1037 |
+| fear_components | 9327 |
 | names | 33 |
-| revisions | 0 |
-| yields | 16367 |
+| revisions | 27 |
+| yields | 16381 |
 
-## Adjusted-close return from each constituent's first sealed print to its last.
+## Return of each constituent's chained level, from its first sealed print to its last.
 
 ```sql
--- Adjusted-close return from each constituent's first sealed print to its last.
+-- Return of each constituent's chained level, from its first sealed print to its last.
 SELECT
     ticker,
     group_name AS sleeve,
@@ -47,26 +47,26 @@ ORDER BY total_return DESC;
 
 | ticker | sleeve | first_session | last_session | return_pct |
 |---|---|---|---|---|
-| VRT | capacity | 2022-11-01 | 2026-12-17 | 1189.2 |
-| NVDA | circle | 2022-11-01 | 2026-12-17 | 922.6 |
-| AVGO | circle | 2022-11-01 | 2026-12-17 | 781.7 |
-| AMD | circle | 2022-11-01 | 2026-12-17 | 750.1 |
-| META | circle | 2022-11-01 | 2026-12-17 | 646.9 |
-| ANET | capacity | 2022-11-01 | 2026-12-17 | 588.0 |
-| TSM | fabrication | 2022-11-01 | 2026-12-17 | 517.7 |
-| NBIS | capacity | 2024-10-21 | 2026-12-17 | 411.7 |
-| APLD | capacity | 2022-11-01 | 2026-12-17 | 405.7 |
-| IREN | capacity | 2022-11-01 | 2026-12-17 | 289.1 |
-| SMCI | capacity | 2022-11-01 | 2026-12-17 | 254.0 |
-| GOOGL | circle | 2022-11-01 | 2026-12-17 | 212.6 |
-| ASML | fabrication | 2022-11-01 | 2026-12-17 | 204.6 |
-| ARM | fabrication | 2023-09-14 | 2026-12-17 | 202.9 |
-| AMZN | circle | 2022-11-01 | 2026-12-17 | 168.0 |
-| MSFT | circle | 2022-11-01 | 2026-12-17 | 99.3 |
-| ORCL | circle | 2022-11-01 | 2026-12-17 | 63.7 |
-| ANT | circle | 2026-11-19 | 2026-12-17 | 41.5 |
-| CRWV | circle | 2025-03-28 | 2026-12-17 | 29.0 |
-| SPCX | named | 2026-06-12 | 2026-12-17 | -5.3 |
+| VRT | capacity | 2022-11-01 | 2026-12-18 | 1199.2 |
+| NVDA | circle | 2022-11-01 | 2026-12-18 | 948.2 |
+| AVGO | circle | 2022-11-01 | 2026-12-18 | 786.3 |
+| AMD | circle | 2022-11-01 | 2026-12-18 | 759.6 |
+| META | circle | 2022-11-01 | 2026-12-18 | 656.1 |
+| ANET | capacity | 2022-11-01 | 2026-12-18 | 608.5 |
+| TSM | fabrication | 2022-11-01 | 2026-12-18 | 514.3 |
+| APLD | capacity | 2022-11-01 | 2026-12-18 | 435.8 |
+| NBIS | capacity | 2024-10-21 | 2026-12-18 | 430.8 |
+| IREN | capacity | 2022-11-01 | 2026-12-18 | 318.3 |
+| SMCI | capacity | 2022-11-01 | 2026-12-18 | 262.6 |
+| GOOGL | circle | 2022-11-01 | 2026-12-18 | 215.5 |
+| ASML | fabrication | 2022-11-01 | 2026-12-18 | 213.0 |
+| ARM | fabrication | 2023-09-14 | 2026-12-18 | 207.0 |
+| AMZN | circle | 2022-11-01 | 2026-12-18 | 173.1 |
+| MSFT | circle | 2022-11-01 | 2026-12-18 | 105.2 |
+| ORCL | circle | 2022-11-01 | 2026-12-18 | 64.3 |
+| ANT | circle | 2026-11-19 | 2026-12-18 | 59.6 |
+| CRWV | circle | 2025-03-28 | 2026-12-18 | 38.8 |
+| SPCX | named | 2026-06-12 | 2026-12-18 | -4.3 |
 
 ## Index return against the equity and bond ETFs, from each series' first print inside the index window to its last.
 
@@ -94,8 +94,8 @@ compared AS (
     SELECT
         b.ticker,
         1,
-        arg_max(b.adj_close, b.session) / arg_min(b.adj_close, b.session) - 1
-    FROM bars AS b
+        arg_max(b.level, b.session) / arg_min(b.level, b.session) - 1
+    FROM tr_level AS b
     INNER JOIN bounds AS x
         ON b.session BETWEEN x.first_session AND x.last_session
     WHERE b.ticker IN (
@@ -112,20 +112,20 @@ ORDER BY sort_key, return_pct DESC;
 
 | series | return_pct |
 |---|---|
-| AI Circle Index | 755.1 |
-| SMH | 321.6 |
-| XLK | 150.4 |
-| QQQ | 132.9 |
-| SPY | 85.8 |
-| VTI | 83.6 |
-| DIA | 51.4 |
-| IWM | 49.1 |
-| HYG | 28.3 |
-| SHY | 15.4 |
-| LQD | 14.9 |
-| AGG | 13.3 |
-| IEF | 7.8 |
-| TLT | -7.5 |
+| AI Circle Index | 780.9 |
+| SMH | 323.7 |
+| XLK | 154.6 |
+| QQQ | 136.6 |
+| SPY | 88.5 |
+| VTI | 86.2 |
+| DIA | 53.3 |
+| IWM | 50.2 |
+| HYG | 28.7 |
+| SHY | 15.5 |
+| LQD | 15.1 |
+| AGG | 13.4 |
+| IEF | 7.9 |
+| TLT | -7.4 |
 
 ## Treasury par yields, in percent, from the first print in the index window to the last, and the change in basis points.
 
@@ -152,10 +152,10 @@ ORDER BY series;
 
 | series | first_yield | last_yield | change_bp |
 |---|---|---|---|
-| DGS10 | 3.68 | 4.99 | 131 |
+| DGS10 | 3.68 | 4.98 | 130 |
 | DGS2 | 4.38 | 4.81 | 43 |
-| DGS30 | 3.80 | 5.38 | 158 |
-| DGS3MO | 4.37 | 4.40 | 3 |
+| DGS30 | 3.80 | 5.37 | 157 |
+| DGS3MO | 4.37 | 4.42 | 5 |
 
 ## Mean AI Circle Index return over the five sessions after a sealed Fear & Greed rating.
 
@@ -174,16 +174,16 @@ ORDER BY rating;
 |---|---|---|
 | extreme fear | 109 | 1.6 |
 | extreme greed | 75 | 1.0 |
-| fear | 302 | 0.1 |
+| fear | 303 | 0.2 |
 | greed | 365 | 2.2 |
 | neutral | 159 | 0.8 |
 
-## SpaceX and Anthropic. in_index_from is the first session whose index return used a non-zero weight. return_pct is the adjusted close from the first sealed print to the last.
+## SpaceX and Anthropic. in_index_from is the first session whose index return used a non-zero weight. return_pct is the chained level (from sealed returns) from the first sealed print to the last.
 
 ```sql
 -- SpaceX and Anthropic. in_index_from is the first session whose index return
--- used a non-zero weight. return_pct is the adjusted close from the first
--- sealed print to the last.
+-- used a non-zero weight. return_pct is the chained level (from sealed
+-- returns) from the first sealed print to the last.
 SELECT
     n.ticker,
     n.name,
@@ -207,8 +207,8 @@ ORDER BY n.ticker;
 
 | ticker | name | first_session | last_session | in_index_from | return_pct |
 |---|---|---|---|---|---|
-| ANT | Anthropic | 2026-11-19 | 2026-12-17 | 2026-12-01 | 41.5 |
-| SPCX | SpaceX | 2026-06-12 | 2026-12-17 | 2026-07-01 | -5.3 |
+| ANT | Anthropic | 2026-11-19 | 2026-12-18 | 2026-12-01 | 59.6 |
+| SPCX | SpaceX | 2026-06-12 | 2026-12-18 | 2026-07-01 | -4.3 |
 
 ## Correlation of the daily index return with the change in the 10-year yield from the previous index session. A session missing either yield is left out.
 
@@ -233,7 +233,7 @@ WHERE ret IS NOT NULL
 
 | corr_index_d10 | sessions |
 |---|---|
-| 0.03 | 1001 |
+| 0.03 | 1002 |
 
 ## Calendar-year returns. The first year starts at the index base, not on 1 January. A later year runs from the previous year's last session to this year's last session.
 
@@ -259,8 +259,8 @@ index_base AS (
 ),
 
 spy_year AS (
-    SELECT year(b.session) AS y, arg_max(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT year(b.session) AS y, arg_max(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SPY'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -268,16 +268,16 @@ spy_year AS (
 ),
 
 spy_base AS (
-    SELECT arg_min(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT arg_min(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SPY'
       AND b.session BETWEEN x.first_session AND x.last_session
 ),
 
 smh_year AS (
-    SELECT year(b.session) AS y, arg_max(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT year(b.session) AS y, arg_max(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SMH'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -285,8 +285,8 @@ smh_year AS (
 ),
 
 smh_base AS (
-    SELECT arg_min(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT arg_min(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SMH'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -313,7 +313,7 @@ ORDER BY i.y;
 | 2023 | 2023-12-29 | 163.8 | 26.2 | 73.4 |
 | 2024 | 2024-12-31 | 75.3 | 24.9 | 39.1 |
 | 2025 | 2025-12-31 | 74.4 | 17.7 | 49.2 |
-| 2026 | 2026-12-17 | 15.6 | 6.3 | 30.0 |
+| 2026 | 2026-12-18 | 19.1 | 7.9 | 30.7 |
 
 ## Peak level, the worst drawdown from a running peak, and where the last session sits relative to that peak. A drawdown that has not recovered stays open.
 
@@ -339,7 +339,7 @@ FROM path;
 
 | peak_session | peak_level | trough_session | max_drawdown_pct | last_from_peak_pct |
 |---|---|---|---|---|
-| 2026-06-02 | 1242.8 | 2026-11-20 | -41.0 | -31.2 |
+| 2026-06-02 | 1242.8 | 2026-11-20 | -41.0 | -29.1 |
 
 ## Monthly index returns. top5_log_share is the five strongest months' share of the summed log return. It is a concentration of the path, not a forecast.
 
@@ -382,19 +382,16 @@ SELECT
 
 | months | up_months | top5_log_share |
 |---|---|---|
-| 49 | 31 | 0.571 |
+| 49 | 31 | 0.563 |
 
-## Correlation of the daily index return with SPY and with SMH, by calendar year. Both benchmark returns use that ticker's own previous sealed close.
+## Correlation of the daily index return with SPY and with SMH, by calendar year. Both benchmark returns are the sealed daily returns of that ticker.
 
 ```sql
 -- Correlation of the daily index return with SPY and with SMH, by calendar year.
--- Both benchmark returns use that ticker's own previous sealed close.
+-- Both benchmark returns are the sealed daily returns of that ticker.
 WITH bench AS (
-    SELECT
-        ticker,
-        session,
-        adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-    FROM bars
+    SELECT ticker, session, ret
+    FROM daily_return
     WHERE ticker IN ('SPY', 'SMH')
 )
 
@@ -421,7 +418,7 @@ ORDER BY 1;
 | 2023 | 250 | 0.72 | 0.8 |
 | 2024 | 252 | 0.79 | 0.84 |
 | 2025 | 250 | 0.75 | 0.86 |
-| 2026 | 242 | 0.81 | 0.89 |
+| 2026 | 243 | 0.81 | 0.89 |
 
 ## Correlation over the latest 63 sessions, and the range of that window across the sealed sample. A window needs 63 paired sessions.
 
@@ -429,11 +426,8 @@ ORDER BY 1;
 -- Correlation over the latest 63 sessions, and the range of that window
 -- across the sealed sample. A window needs 63 paired sessions.
 WITH bench AS (
-    SELECT
-        ticker,
-        session,
-        adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-    FROM bars
+    SELECT ticker, session, ret
+    FROM daily_return
     WHERE ticker IN ('SPY', 'SMH')
 ),
 
@@ -481,7 +475,7 @@ WHERE n >= 63;
 
 | windows | median_spy | min_spy | max_spy | median_smh | latest_spy | latest_smh |
 |---|---|---|---|---|---|---|
-| 953 | 0.76 | 0.49 | 0.88 | 0.84 | 0.86 | 0.96 |
+| 954 | 0.77 | 0.49 | 0.88 | 0.84 | 0.86 | 0.95 |
 
 ## Largest single weight between rebalances, and the highest concentration. Equal weight on n names is 1/n. A drifted weight above that is the path between month-end resets, not a different index rule.
 
@@ -540,15 +534,165 @@ ORDER BY sleeve, y;
 | capacity | 2023 | 355.1 |
 | capacity | 2024 | 108.9 |
 | capacity | 2025 | 126.2 |
-| capacity | 2026 | -1.9 |
+| capacity | 2026 | 1.7 |
 | circle | 2022 | -7.4 |
 | circle | 2023 | 107.1 |
 | circle | 2024 | 56.3 |
 | circle | 2025 | 52.6 |
-| circle | 2026 | 9.6 |
+| circle | 2026 | 13.3 |
 | fabrication | 2022 | -9.9 |
 | fabrication | 2023 | 47.5 |
 | fabrication | 2024 | 53.2 |
 | fabrication | 2025 | 33.8 |
-| fabrication | 2026 | 49.3 |
-| named | 2026 | -5.3 |
+| fabrication | 2026 | 51.1 |
+| named | 2026 | -4.3 |
+
+## The last two months: every name and benchmark from the base close to the last. The base is the last index session on or before the same day two months earlier. A name that lists inside the window is measured from its first close. results/recent.md uses the same rule (report.recent_months in study.toml).
+
+```sql
+-- The last two months: every name and benchmark from the base close to the last.
+-- The base is the last index session on or before the same day two months
+-- earlier. A name that lists inside the window is measured from its first close.
+-- results/recent.md uses the same rule (report.recent_months in study.toml).
+WITH bounds AS (
+    SELECT
+        max(session) AS last_session,
+        coalesce(
+            max(session) FILTER (
+                WHERE session <= (SELECT max(session) FROM index_daily) - INTERVAL 2 MONTH
+            ),
+            min(session)
+        ) AS base_session
+    FROM index_daily
+),
+
+windowed AS (
+    SELECT
+        'AI Circle Index' AS series,
+        'index' AS role,
+        'index' AS group_name,
+        min(i.session) AS from_session,
+        arg_max(i.level, i.session) / arg_min(i.level, i.session) - 1 AS total_return
+    FROM index_daily AS i
+    CROSS JOIN bounds AS b
+    WHERE i.session BETWEEN b.base_session AND b.last_session
+
+    UNION ALL
+
+    SELECT
+        n.ticker,
+        n.role,
+        n.group_name,
+        min(t.session),
+        arg_max(t.level, t.session) / arg_min(t.level, t.session) - 1
+    FROM tr_level AS t
+    INNER JOIN names AS n USING (ticker)
+    CROSS JOIN bounds AS b
+    WHERE t.session BETWEEN b.base_session AND b.last_session
+    GROUP BY n.ticker, n.role, n.group_name
+)
+
+SELECT series, role, group_name, from_session, round(100 * total_return, 1) AS return_pct
+FROM windowed
+ORDER BY
+    CASE role WHEN 'index' THEN 0 WHEN 'benchmark' THEN 1 ELSE 2 END,
+    return_pct DESC;
+```
+
+| series | role | group_name | from_session | return_pct |
+|---|---|---|---|---|
+| AI Circle Index | index | index | 2026-10-16 | -9.3 |
+| IEF | benchmark | bond_etf | 2026-10-16 | 1.6 |
+| TLT | benchmark | bond_etf | 2026-10-16 | 1.6 |
+| AGG | benchmark | bond_etf | 2026-10-16 | 1.3 |
+| LQD | benchmark | bond_etf | 2026-10-16 | 1.1 |
+| SHY | benchmark | bond_etf | 2026-10-16 | 0.6 |
+| HYG | benchmark | bond_etf | 2026-10-16 | 0.5 |
+| IWM | benchmark | us_equity | 2026-10-16 | -0.9 |
+| VTI | benchmark | us_equity | 2026-10-16 | -3.8 |
+| DIA | benchmark | us_equity | 2026-10-16 | -4.2 |
+| SPY | benchmark | us_equity | 2026-10-16 | -4.4 |
+| QQQ | benchmark | us_equity | 2026-10-16 | -4.5 |
+| XLK | benchmark | sector | 2026-10-16 | -8.3 |
+| SMH | benchmark | sector | 2026-10-16 | -12.8 |
+| ANT | constituent | circle | 2026-11-19 | 59.6 |
+| ANET | constituent | capacity | 2026-10-16 | 27.8 |
+| AVGO | constituent | circle | 2026-10-16 | 19.0 |
+| AMZN | constituent | circle | 2026-10-16 | 5.8 |
+| SPCX | constituent | named | 2026-10-16 | 5.5 |
+| META | constituent | circle | 2026-10-16 | 0.5 |
+| AMD | constituent | circle | 2026-10-16 | -3.0 |
+| ORCL | constituent | circle | 2026-10-16 | -6.1 |
+| VRT | constituent | capacity | 2026-10-16 | -7.0 |
+| CRWV | constituent | circle | 2026-10-16 | -9.6 |
+| ASML | constituent | fabrication | 2026-10-16 | -12.5 |
+| TSM | constituent | fabrication | 2026-10-16 | -13.7 |
+| ARM | constituent | fabrication | 2026-10-16 | -14.3 |
+| MSFT | constituent | circle | 2026-10-16 | -14.4 |
+| GOOGL | constituent | circle | 2026-10-16 | -17.0 |
+| SMCI | constituent | capacity | 2026-10-16 | -17.6 |
+| APLD | constituent | capacity | 2026-10-16 | -32.0 |
+| NVDA | constituent | circle | 2026-10-16 | -33.9 |
+| NBIS | constituent | capacity | 2026-10-16 | -35.8 |
+| IREN | constituent | capacity | 2026-10-16 | -47.5 |
+
+## Every sealed 15-minute session, by ticker. Realized volatility is the root mean of each session's sum of squared 15-minute log returns, times sqrt(252). The overnight gap is not in it.
+
+```sql
+-- Every sealed 15-minute session, by ticker. Realized volatility is the root mean
+-- of each session's sum of squared 15-minute log returns, times sqrt(252). The
+-- overnight gap is not in it.
+WITH per_session AS (
+    SELECT ticker, session, coalesce(sum(log_ret * log_ret), 0) AS realized_var
+    FROM intraday_return
+    GROUP BY ticker, session
+)
+
+SELECT
+    p.ticker,
+    min(p.session) AS first_session,
+    max(p.session) AS last_session,
+    count(*) AS sessions,
+    sum(s.bars) AS bars,
+    round(100 * sqrt(avg(p.realized_var) * 252), 1) AS realized_vol_pct
+FROM per_session AS p
+INNER JOIN intraday_session AS s USING (ticker, session)
+GROUP BY p.ticker
+ORDER BY realized_vol_pct DESC;
+```
+
+| ticker | first_session | last_session | sessions | bars | realized_vol_pct |
+|---|---|---|---|---|---|
+| ANT | 2026-11-19 | 2026-12-18 | 21 | 525 | 86.6 |
+| IREN | 2026-10-23 | 2026-12-18 | 40 | 1028 | 85.0 |
+| NBIS | 2026-10-23 | 2026-12-18 | 40 | 1028 | 78.3 |
+| CRWV | 2026-10-23 | 2026-12-18 | 40 | 1028 | 77.3 |
+| APLD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 77.1 |
+| AMD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 60.1 |
+| SMCI | 2026-10-23 | 2026-12-18 | 40 | 1028 | 59.6 |
+| ARM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 56.4 |
+| ORCL | 2026-10-23 | 2026-12-18 | 40 | 1028 | 51.1 |
+| VRT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 50.6 |
+| ANET | 2026-10-23 | 2026-12-18 | 40 | 1029 | 42.9 |
+| NVDA | 2026-10-23 | 2026-12-18 | 40 | 1028 | 42.1 |
+| SPCX | 2026-10-23 | 2026-12-18 | 40 | 1028 | 41.9 |
+| AVGO | 2026-10-23 | 2026-12-18 | 40 | 1028 | 40.4 |
+| SMH | 2026-10-23 | 2026-12-18 | 40 | 1028 | 37.9 |
+| TSM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 33.4 |
+| ASML | 2026-10-23 | 2026-12-18 | 40 | 1028 | 30.9 |
+| META | 2026-10-23 | 2026-12-18 | 40 | 1028 | 29.9 |
+| XLK | 2026-10-23 | 2026-12-18 | 40 | 1028 | 26.1 |
+| AMZN | 2026-10-23 | 2026-12-18 | 40 | 1028 | 25.6 |
+| GOOGL | 2026-10-23 | 2026-12-18 | 40 | 1028 | 25.2 |
+| MSFT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 23.0 |
+| QQQ | 2026-10-23 | 2026-12-18 | 40 | 1028 | 20.7 |
+| IWM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.8 |
+| SPY | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.2 |
+| VTI | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.1 |
+| DIA | 2026-10-23 | 2026-12-18 | 40 | 1028 | 11.7 |
+| TLT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 6.8 |
+| IEF | 2026-10-23 | 2026-12-18 | 40 | 1028 | 3.9 |
+| LQD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 3.9 |
+| AGG | 2026-10-23 | 2026-12-18 | 40 | 1029 | 2.9 |
+| HYG | 2026-10-23 | 2026-12-18 | 40 | 1028 | 2.9 |
+| SHY | 2026-10-23 | 2026-12-18 | 40 | 1029 | 1.1 |

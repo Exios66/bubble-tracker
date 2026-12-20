@@ -25,6 +25,49 @@ class SealedBar(Bar):
 
 
 @dataclass(frozen=True)
+class IntradayBar:
+    """One regular-session intraday bar. Prices are the vendor's raw prints, not
+    dividend-adjusted. `stamp` is the bar's start in UTC, `bar_time` the same
+    instant as HH:MM in New York, and `session` the New York date."""
+
+    symbol: str
+    session: date
+    bar_time: str
+    stamp: str
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: int
+
+
+@dataclass(frozen=True)
+class SealedIntradayBar(IntradayBar):
+    snapshot_id: str
+    sealed_at: str
+
+
+@dataclass(frozen=True)
+class ReturnPoint:
+    """Adjusted-close return of one session, from adjusted closes in one payload.
+
+    `prev_session` is the bar the return is measured from. Both adjusted closes
+    come from the same vendor response, so they share one adjustment basis.
+    """
+
+    symbol: str
+    session: date
+    prev_session: date
+    ret: float
+
+
+@dataclass(frozen=True)
+class SealedReturn(ReturnPoint):
+    snapshot_id: str
+    sealed_at: str
+
+
+@dataclass(frozen=True)
 class YieldPoint:
     series: str
     session: date

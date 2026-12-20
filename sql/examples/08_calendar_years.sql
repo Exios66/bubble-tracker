@@ -19,8 +19,8 @@ index_base AS (
 ),
 
 spy_year AS (
-    SELECT year(b.session) AS y, arg_max(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT year(b.session) AS y, arg_max(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SPY'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -28,16 +28,16 @@ spy_year AS (
 ),
 
 spy_base AS (
-    SELECT arg_min(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT arg_min(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SPY'
       AND b.session BETWEEN x.first_session AND x.last_session
 ),
 
 smh_year AS (
-    SELECT year(b.session) AS y, arg_max(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT year(b.session) AS y, arg_max(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SMH'
       AND b.session BETWEEN x.first_session AND x.last_session
@@ -45,8 +45,8 @@ smh_year AS (
 ),
 
 smh_base AS (
-    SELECT arg_min(b.adj_close, b.session) AS px
-    FROM bars AS b
+    SELECT arg_min(b.level, b.session) AS px
+    FROM tr_level AS b
     CROSS JOIN bounds AS x
     WHERE b.ticker = 'SMH'
       AND b.session BETWEEN x.first_session AND x.last_session

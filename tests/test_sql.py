@@ -73,6 +73,16 @@ fear_forward_sessions = 5
         "SPY,2026-01-29,100,100,100,100,100,1,s,t\n"
         "SPY,2026-01-30,101,101,101,101,101,1,s,t\n"
     )
+    (ledger / "returns.csv").write_text(
+        "symbol,session,prev_session,ret,snapshot_id,sealed_at\n"
+        "AAA,2026-01-30,2026-01-29,0.10,s,t\n"
+        "SPY,2026-01-30,2026-01-29,0.01,s,t\n"
+    )
+    (ledger / "intraday.csv").write_text(
+        "symbol,session,bar_time,stamp,open,high,low,close,volume,snapshot_id,sealed_at\n"
+        "AAA,2026-01-30,09:30,2026-01-30T14:30:00Z,100,101,99,100,10,s,t\n"
+        "AAA,2026-01-30,09:45,2026-01-30T14:45:00Z,100,102,100,102,10,s,t\n"
+    )
     (ledger / "yields.csv").write_text(
         "series,session,value,snapshot_id,sealed_at\n"
         "DGS10,2026-01-29,4.0,s,t\n"
@@ -125,6 +135,31 @@ def test_sql_recovers_the_return_the_sleeve_and_the_yield(tmp_path: Path):
     connection.close()
 
 
+def test_sql_reads_the_sealed_return_not_a_ratio_of_rescaled_prints(tmp_path: Path):
+    # SPY went ex-dividend on the 30th. Its sealed adjusted closes come from two
+    # pulls on different bases, so their ratio is 0.5%. The sealed return,
+    # taken inside one pull, is 1%.
+    _ledger(tmp_path)
+    bars = tmp_path / "data" / "ledger" / "bars.csv"
+    bars.write_text(
+        bars.read_text().replace(
+            "SPY,2026-01-30,101,101,101,101,101,1,s,t", "SPY,2026-01-30,100.5,100.5,100.5,100.5,100.5,1,s2,t2"
+        )
+    )
+    connection = build_database(tmp_path)
+    day, total = connection.execute(
+        """
+        SELECT d.ret, n.total_return
+        FROM daily_return AS d
+        INNER JOIN name_return AS n USING (ticker)
+        WHERE d.ticker = 'SPY' AND d.session = DATE '2026-01-30'
+        """
+    ).fetchone()
+    connection.close()
+    assert float(day) == pytest.approx(0.01)
+    assert float(total) == pytest.approx(0.01)
+
+
 def test_a_duplicate_seal_key_is_rejected(tmp_path: Path):
     _ledger(tmp_path)
     bars = tmp_path / "data" / "ledger" / "bars.csv"
@@ -155,3 +190,25 @@ def test_exploration_reads_the_fixture_year(tmp_path: Path):
     assert "2026" in text
     assert "+10.0%" in text
     assert "Peak and drawdown" in text
+
+
+def test_intraday_and_the_recent_window_load(tmp_path: Path):
+    _ledger(tmp_path)
+    connection = build_database(tmp_path)
+    session = connection.execute(
+        "SELECT bars, first_open, last_close, high, low FROM intraday_session WHERE ticker = 'AAA'"
+    ).fetchone()
+    assert session == (2, 100.0, 102.0, 102.0, 99.0)
+    query = (ROOT / "sql" / "examples" / "15_recent_window.sql").read_text()
+    window = {row[0]: row[4] for row in connection.execute(query).fetchall()}
+    connection.close()
+    assert float(window["AI Circle Index"]) == pytest.approx(10.0)
+    assert float(window["SPY"]) == pytest.approx(1.0)
+
+
+def test_a_ledger_without_intraday_still_builds(tmp_path: Path):
+    _ledger(tmp_path)
+    (tmp_path / "data" / "ledger" / "intraday.csv").unlink()
+    connection = build_database(tmp_path)
+    assert connection.execute("SELECT count(*) FROM intraday").fetchone() == (0,)
+    connection.close()

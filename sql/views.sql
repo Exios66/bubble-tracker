@@ -1,13 +1,14 @@
--- Daily adjusted-close return of one sealed series. The first print of a
--- ticker has no return.
+-- Sealed daily return of one series, with the chained level. The first print
+-- of a ticker has no return.
 
 CREATE VIEW daily_return AS
 SELECT
-    ticker,
-    session,
-    adj_close,
-    adj_close / lag(adj_close) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
-FROM bars;
+    l.ticker,
+    l.session,
+    l.level,
+    r.ret
+FROM tr_level AS l
+LEFT JOIN returns AS r USING (ticker, session);
 
 -- First sealed print to last sealed print, for every name that has a bar.
 
@@ -19,11 +20,11 @@ SELECT
     n.group_name,
     min(b.session) AS first_session,
     max(b.session) AS last_session,
-    arg_min(b.adj_close, b.session) AS first_adj,
-    arg_max(b.adj_close, b.session) AS last_adj,
-    arg_max(b.adj_close, b.session) / arg_min(b.adj_close, b.session) - 1 AS total_return
+    arg_min(b.level, b.session) AS first_level,
+    arg_max(b.level, b.session) AS last_level,
+    arg_max(b.level, b.session) / arg_min(b.level, b.session) - 1 AS total_return
 FROM names AS n
-INNER JOIN bars AS b USING (ticker)
+INNER JOIN tr_level AS b USING (ticker)
 GROUP BY n.ticker, n.name, n.role, n.group_name;
 
 -- One row per session of the par curve, in percent.
@@ -91,3 +92,30 @@ WHERE o.r1 IS NOT NULL
   AND o.r3 IS NOT NULL
   AND o.r4 IS NOT NULL
   AND o.r5 IS NOT NULL;
+
+-- One row per ticker and session of the sealed 15-minute bars.
+
+CREATE VIEW intraday_session AS
+SELECT
+    ticker,
+    session,
+    count(*) AS bars,
+    arg_min(open, stamp) AS first_open,
+    arg_max(close, stamp) AS last_close,
+    max(high) AS high,
+    min(low) AS low,
+    sum(volume) AS volume
+FROM intraday
+GROUP BY ticker, session;
+
+-- Log return from one 15-minute close to the next, inside one session only.
+-- The first bar of a session has none, so the overnight gap is left out.
+
+CREATE VIEW intraday_return AS
+SELECT
+    ticker,
+    session,
+    bar_time,
+    stamp,
+    ln(close / lag(close) OVER (PARTITION BY ticker, session ORDER BY stamp)) AS log_ret
+FROM intraday;

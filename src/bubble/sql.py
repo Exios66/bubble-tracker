@@ -14,7 +14,9 @@ import duckdb
 from bubble.config import Name, load_study, load_universe
 from bubble.explore import render_exploration
 from bubble.index import equal_weight_index
-from bubble.types import Bar
+from bubble.ledger import read_table
+from bubble.returns import chain_levels
+from bubble.types import Bar, SealedBar, SealedReturn
 
 
 def sql_dir() -> Path:
@@ -42,6 +44,14 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
         _execute_script(connection, (sql_dir() / "schema.sql").read_text())
         _load_names(connection, root)
         _load_csv(connection, "bars", root / "data" / "ledger" / "bars.csv", _BARS, _BAR_COLUMNS)
+        _load_csv(
+            connection, "returns", root / "data" / "ledger" / "returns.csv", _RETURNS, _RETURN_COLUMNS
+        )
+        _load_levels(connection, root)
+        intraday = root / "data" / "ledger" / "intraday.csv"
+        if intraday.exists() and intraday.stat().st_size > 0:
+            # A ledger sealed before intraday capture has no file. It loads empty.
+            _load_csv(connection, "intraday", intraday, _INTRADAY, _INTRADAY_COLUMNS)
         _load_csv(connection, "yields", root / "data" / "ledger" / "yields.csv", _YIELDS, _YIELD_COLUMNS)
         _load_csv(connection, "fear", root / "data" / "ledger" / "fear.csv", _FEAR, _FEAR_COLUMNS)
         _load_csv(
@@ -174,13 +184,26 @@ def _load_csv(
     )
 
 
+def _load_levels(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
+    """Fill tr_level with the level chained from sealed returns, as the report does."""
+    ledger = root / "data" / "ledger"
+    chained = chain_levels(
+        read_table(ledger / "bars.csv", SealedBar),
+        read_table(ledger / "returns.csv", SealedReturn),
+    )
+    connection.executemany(
+        "INSERT INTO tr_level VALUES (?, ?, ?)",
+        [(bar.symbol, bar.session, bar.adj_close) for bar in chained],
+    )
+
+
 def _load_index(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
     study = load_study(root / "configs" / "study.toml")
     constituents, _benchmarks = load_universe(root / "configs" / "universe.toml")
     prices = connection.execute(
         """
-        SELECT b.ticker, b.session, b.adj_close
-        FROM bars AS b
+        SELECT b.ticker, b.session, b.level
+        FROM tr_level AS b
         INNER JOIN names AS n USING (ticker)
         WHERE n.role = 'constituent'
         """
@@ -226,6 +249,14 @@ SELECT
     snapshot_id, sealed_at
 """
 
+_RETURNS = """
+SELECT symbol, session, prev_session, ret, snapshot_id, sealed_at
+"""
+
+_INTRADAY = """
+SELECT symbol, session, bar_time, stamp, open, high, low, close, volume::BIGINT, snapshot_id, sealed_at
+"""
+
 _YIELDS = """
 SELECT series, session, value, snapshot_id, sealed_at
 """
@@ -250,6 +281,27 @@ _BAR_COLUMNS = {
     "low": "DOUBLE",
     "close": "DOUBLE",
     "adj_close": "DOUBLE",
+    "volume": "BIGINT",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_RETURN_COLUMNS = {
+    "symbol": "VARCHAR",
+    "session": "DATE",
+    "prev_session": "DATE",
+    "ret": "DOUBLE",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_INTRADAY_COLUMNS = {
+    "symbol": "VARCHAR",
+    "session": "DATE",
+    "bar_time": "VARCHAR",
+    "stamp": "VARCHAR",
+    "open": "DOUBLE",
+    "high": "DOUBLE",
+    "low": "DOUBLE",
+    "close": "DOUBLE",
     "volume": "BIGINT",
     "snapshot_id": "VARCHAR",
     "sealed_at": "VARCHAR",
