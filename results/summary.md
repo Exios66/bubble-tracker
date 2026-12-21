@@ -1,14 +1,14 @@
-# AI Circle Ledger
+# AI Index Ledger
 
-Sealed through 2026-12-18. Snapshot `20261220T181904Z`. The AI Circle Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
+Sealed through 2026-12-18. Snapshot `20261220T181904Z`. The AI Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
 
-From 2022-11-30 to 2026-12-18 the AI Circle Index returned 780.9%. SPY returned 88.5% over its own sealed prints from the same rebase.
+From 2022-11-30 to 2026-12-18 the AI Index returned 780.9%. SPY returned 88.5% over its own sealed prints from the same rebase.
 
 ## Index and benchmarks
 
 | Series | Return from its rebase |
 |---|---:|
-| AI Circle Index | 780.9% |
+| AI Index | 780.9% |
 | SPY | 88.5% |
 | QQQ | 136.6% |
 | IWM | 50.2% |
@@ -31,7 +31,7 @@ A window is N sealed prints of that series, ending on its last print, not N cale
 
 | Series | Since rebase | 1 session | 5 sessions | 21 sessions | 63 sessions | 252 sessions |
 |---|---:|---:|---:|---:|---:|---:|
-| AI Circle Index | 780.9% | 3.0% | 15.1% | 4.2% | -23.2% | 26.5% |
+| AI Index | 780.9% | 3.0% | 15.1% | 4.2% | -23.2% | 26.5% |
 | SPY | 88.5% | 1.5% | 3.5% | -0.1% | -5.7% | 9.9% |
 | QQQ | 136.6% | 1.6% | 5.8% | 2.8% | -8.6% | 13.4% |
 | IWM | 50.2% | 0.7% | 1.8% | -0.8% | -6.2% | 9.1% |
@@ -97,7 +97,7 @@ Correlation of the daily index return with the same-day change in the 10-year yi
 
 ## Fear and greed
 
-The next column is the mean AI Circle Index return over the 5 sessions after the day that rating was sealed. It describes the sealed history. It is not a trading rule.
+The next column is the mean AI Index return over the 5 sessions after the day that rating was sealed. It describes the sealed history. It is not a trading rule.
 
 | Rating | Sessions | Mean forward return |
 |---|---:|---:|

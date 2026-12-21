@@ -11,7 +11,7 @@ index_start = "2022-11-30"
 refresh_overlap_days = 14
 
 [index]
-name = "AI Circle Index"
+name = "AI Index"
 weighting = "equal"
 rebalance = "month_end"
 base_level = 100.0

@@ -11,7 +11,7 @@ WITH bounds AS (
 
 compared AS (
     SELECT
-        'AI Circle Index' AS series,
+        'AI Index' AS series,
         0 AS sort_key,
         last_level / first_level - 1 AS total_return
     FROM bounds
