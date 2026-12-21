@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bubble.site import _aligned, _day, write_site
+from bubble.site import _aligned, _day, stamp_title, write_site
 from bubble.types import IntradayBar, SealedBar
 
 D1, D2, D3 = date(2026, 12, 16), date(2026, 12, 17), date(2026, 12, 18)
@@ -68,3 +68,20 @@ def test_site_json_is_strict_json(tmp_path):
     assert json.loads(path.read_text()) == {"index": [100.0, None, 101.5]}
     with pytest.raises(ValueError):
         write_site(path, {"index": [float("nan")]})
+
+
+def test_the_configured_title_is_written_into_the_page(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(
+        "<title>Old Ledger: twenty AI companies</title>\n"
+        '<meta property="og:title" content="Old Ledger">\n'
+        '<p class="mark"><a href="./">Old Ledger</a></p>\n'
+    )
+    stamp_title(page, "R&D Ledger")
+    text = page.read_text()
+    assert "<title>R&amp;D Ledger: twenty AI companies</title>" in text
+    assert 'content="R&amp;D Ledger"' in text
+    assert '<a href="./">R&amp;D Ledger</a>' in text
+    page.write_text("<title>No masthead: here</title>")
+    with pytest.raises(ValueError):
+        stamp_title(page, "New")

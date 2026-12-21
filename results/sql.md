@@ -84,7 +84,7 @@ WITH bounds AS (
 
 compared AS (
     SELECT
-        'AI Build-out Index' AS series,
+        (SELECT value FROM study WHERE key = 'index_name') AS series,
         0 AS sort_key,
         last_level / first_level - 1 AS total_return
     FROM bounds
@@ -157,10 +157,10 @@ ORDER BY series;
 | DGS30 | 3.80 | 5.37 | 157 |
 | DGS3MO | 4.37 | 4.42 | 5 |
 
-## Mean AI Build-out Index return over the five sessions after a sealed Fear & Greed rating.
+## Mean index return over the five sessions after a sealed Fear & Greed rating.
 
 ```sql
--- Mean AI Build-out Index return over the five sessions after a sealed Fear & Greed rating.
+-- Mean index return over the five sessions after a sealed Fear & Greed rating.
 SELECT
     rating,
     count(*) AS sessions,
@@ -568,7 +568,7 @@ WITH bounds AS (
 
 windowed AS (
     SELECT
-        'AI Build-out Index' AS series,
+        (SELECT value FROM study WHERE key = 'index_name') AS series,
         'index' AS role,
         'index' AS group_name,
         min(i.session) AS from_session,

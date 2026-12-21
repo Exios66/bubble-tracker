@@ -21,6 +21,7 @@ from bubble.types import SealedBar, SealedFear, SealedYield
 
 @dataclass
 class Measurement:
+    index_name: str
     anchor: date
     last_session: date
     headline: list[IndexPoint]
@@ -68,6 +69,7 @@ def measure(
         row.ticker: rebase(bars, row.ticker, anchor) for row in benchmarks
     }
     return Measurement(
+        index_name=study.index_name,
         anchor=anchor,
         last_session=last,
         headline=headline,
@@ -88,7 +90,7 @@ def measure(
         corr_10y_n=corr_n,
         beta_spy=beta,
         beta_spy_n=beta_n,
-        total_returns=_totals(headline, levels),
+        total_returns=_totals(headline, levels, study.index_name),
     )
 
 
@@ -158,10 +160,10 @@ def _trailing(
     levels: dict[str, list[tuple[date, float]]],
     study: Study,
 ) -> list[dict]:
-    series = {"AI Build-out Index": [point.level for point in headline]}
+    series = {study.index_name: [point.level for point in headline]}
     for symbol, points in levels.items():
         series[symbol] = [level for _, level in points]
-    wanted = ["AI Build-out Index", *study.equity_benchmarks, *study.sector_benchmarks, *study.bond_etfs]
+    wanted = [study.index_name, *study.equity_benchmarks, *study.sector_benchmarks, *study.bond_etfs]
     rows = []
     for symbol in wanted:
         values = series.get(symbol) or []
@@ -240,9 +242,10 @@ def _beta(headline: list[IndexPoint], bars: list[SealedBar], symbol: str) -> tup
 def _totals(
     headline: list[IndexPoint],
     levels: dict[str, list[tuple[date, float]]],
+    index_name: str,
 ) -> dict[str, float | None]:
     out: dict[str, float | None] = {
-        "AI Build-out Index": headline[-1].level / headline[0].level - 1.0,
+        index_name: headline[-1].level / headline[0].level - 1.0,
     }
     for symbol, series in levels.items():
         if len(series) < 2 or series[0][1] <= 0:

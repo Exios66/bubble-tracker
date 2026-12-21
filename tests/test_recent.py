@@ -34,7 +34,7 @@ def test_recent_measures_each_series_from_the_window_base_or_its_first_close():
         ("NEW", "New listing", "constituent", "circle"),
         ("OLD", "Old", "constituent", "circle"),
     ]
-    recent = build_recent(index, series, names, [], months=2, index_name="AI Build-out Index")
+    recent = build_recent(index, series, names, [], months=2, index_name="Test Index")
     by = {row.ticker: row for row in recent.series}
     assert recent.base == start
     assert recent.last == date(2026, 10, 4)
@@ -65,7 +65,7 @@ def test_intraday_realized_volatility_uses_bars_inside_each_session_only():
         [("SPY", "SPDR S&P 500", "benchmark", "us_equity")],
         bars,
         months=2,
-        index_name="AI Build-out Index",
+        index_name="Test Index",
     )
     row = recent.intraday[0]
     assert row["ticker"] == "SPY"

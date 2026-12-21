@@ -11,7 +11,10 @@ index_start = "2022-11-30"
 refresh_overlap_days = 14
 
 [index]
+# The index's name, used in every table, chart, query and on the site.
 name = "AI Build-out Index"
+# The title of the report and the site.
+title = "AI Build-out Ledger"
 weighting = "equal"
 rebalance = "month_end"
 base_level = 100.0

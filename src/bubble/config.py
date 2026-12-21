@@ -41,6 +41,8 @@ class Study:
     intraday_window_days: int = 58
     intraday_overlap_days: int = 5
     recent_months: int = 2
+    # The report's and the site's title. Defaults to the index name.
+    title: str = ""
 
 
 def load_universe(path: Path) -> tuple[list[Name], list[Name]]:
@@ -63,6 +65,7 @@ def load_study(path: Path) -> Study:
         history_start=date.fromisoformat(window["history_start"]),
         index_start=date.fromisoformat(window["index_start"]),
         index_name=index["name"],
+        title=index.get("title", index["name"]),
         weighting=index["weighting"],
         rebalance=index["rebalance"],
         base_level=float(index["base_level"]),
