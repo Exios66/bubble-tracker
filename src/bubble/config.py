@@ -59,6 +59,11 @@ class Study:
     facts_from: date = date(2020, 1, 1)
     # Metric name to XBRL concepts ("taxonomy:tag"), in order of preference.
     metrics: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # A trailing-twelve-month figure, or a share count, whose period ended longer ago
+    # than this is dropped instead of being carried forward.
+    flow_max_age_days: int = 200
+    shares_max_age_days: int = 500
+    capex_buyers: tuple[str, ...] = ()
 
 
 def load_universe(path: Path) -> tuple[list[Name], list[Name]]:
@@ -118,6 +123,9 @@ def load_study(path: Path) -> Study:
         metrics=tuple(
             (metric, tuple(tags)) for metric, tags in fundamentals.get("metrics", {}).items()
         ),
+        flow_max_age_days=int(fundamentals.get("flow_max_age_days", 200)),
+        shares_max_age_days=int(fundamentals.get("shares_max_age_days", 500)),
+        capex_buyers=tuple(fundamentals.get("capex_buyers", [])),
     )
     for _, tags in study.metrics:
         for tag in tags:

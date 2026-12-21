@@ -158,3 +158,56 @@ CREATE TABLE explosive_episodes (
     ret DOUBLE,
     PRIMARY KEY (series, first_session)
 );
+
+-- Sealed: one value as one SEC filing reported it. days is the length of the period,
+-- and 0 for a point-in-time value such as shares outstanding, whose period_start is null.
+CREATE TABLE facts (
+    ticker VARCHAR NOT NULL,
+    taxonomy VARCHAR NOT NULL,
+    tag VARCHAR NOT NULL,
+    unit VARCHAR NOT NULL,
+    period_start DATE,
+    period_end DATE NOT NULL,
+    days INTEGER NOT NULL,
+    accn VARCHAR NOT NULL,
+    value DOUBLE NOT NULL,
+    form VARCHAR,
+    filed DATE NOT NULL,
+    fy VARCHAR,
+    fp VARCHAR,
+    snapshot_id VARCHAR NOT NULL,
+    sealed_at VARCHAR NOT NULL,
+    PRIMARY KEY (ticker, taxonomy, tag, unit, period_end, days, accn)
+);
+
+-- Sealed: numerator new shares for every denominator old ones, from that session.
+CREATE TABLE splits (
+    ticker VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    numerator DOUBLE NOT NULL,
+    denominator DOUBLE NOT NULL,
+    snapshot_id VARCHAR NOT NULL,
+    sealed_at VARCHAR NOT NULL,
+    PRIMARY KEY (ticker, session)
+);
+
+-- Derived, not sealed: written by bubble analyze once SEC facts are sealed. Dollars,
+-- from filings made before the session. See docs/methodology.md, section 5d.
+CREATE TABLE valuation (
+    ticker VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    market_cap DOUBLE NOT NULL,
+    price_to_sales DOUBLE,
+    price_to_earnings DOUBLE,
+    PRIMARY KEY (ticker, session)
+);
+
+CREATE TABLE valuation_group (
+    session DATE PRIMARY KEY,
+    names INTEGER,
+    market_cap DOUBLE,
+    revenue DOUBLE,
+    net_income DOUBLE,
+    buyer_capex DOUBLE,
+    cap_weighted_level DOUBLE
+);

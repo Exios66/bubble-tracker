@@ -69,6 +69,13 @@ pause_seconds = 0.15
 # Facts for periods ending before this date are not sealed. Two years before the base
 # is enough for the trailing twelve months on the first session.
 facts_from = "2020-01-01"
+# Trailing-twelve-month figures are dropped once their period ended this long ago: a
+# quarterly filer refreshes well inside it. Share counts move slowly, and a foreign
+# filer states one a year.
+flow_max_age_days = 200
+shares_max_age_days = 500
+# The companies whose capital spending is added up as the build-out's bill.
+capex_buyers = ["MSFT", "AMZN", "GOOGL", "META", "ORCL"]
 
 [fundamentals.metrics]
 # Concepts in order of preference. A company uses one; a later one fills a period the

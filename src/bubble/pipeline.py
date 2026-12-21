@@ -30,6 +30,7 @@ from bubble.figures import (
     write_fear_figure,
     write_figures,
     write_recent_figures,
+    write_valuation_figure,
     write_yield_figure,
 )
 from bubble.gauge import build_gauge, daily_rows, episode_rows, render_gauge
@@ -75,6 +76,7 @@ from bubble.types import (
     SealedSplit,
     SealedYield,
 )
+from bubble.valuation import build_valuation, group_rows, name_rows, reading_rows, render_valuation
 
 NY = ZoneInfo("America/New_York")
 
@@ -498,6 +500,7 @@ def analyze(root: Path) -> None:
     print(f"wrote {results / 'summary.md'}")
     recent = write_recent(root, study, result, bars, constituents, benchmarks)
     gauge = write_gauge(root, study, result, bars, constituents, benchmarks)
+    write_valuation(root, study, result, sealed_bars, bars, constituents)
     intraday = read_table(ledger / "intraday.csv", SealedIntradayBar)
     by_field: dict[str, int] = {}
     for row in revisions:
@@ -599,6 +602,43 @@ def write_gauge(root: Path, study, result, bars, constituents, benchmarks):
     (results / "explosive.md").write_text(render_gauge(gauge))
     print(f"wrote {results / 'explosive.md'}")
     return gauge
+
+
+def write_valuation(root: Path, study, result, sealed_bars, bars, constituents):
+    """results/valuation.md, its three CSVs and figure. Nothing until SEC facts are sealed."""
+    ledger = root / "data" / "ledger"
+    value = build_valuation(
+        study,
+        result.headline,
+        sealed_bars,
+        bars,
+        read_table(ledger / "facts.csv", SealedFact),
+        read_table(ledger / "splits.csv", SealedSplit),
+        constituents,
+    )
+    if value is None:
+        print("valuation skipped: no SEC facts are sealed yet")
+        return None
+    results = root / "results"
+    _write_rows(
+        results / "valuation_daily.csv",
+        ["ticker", "session", "market_cap", "price_to_sales", "price_to_earnings"],
+        name_rows(value),
+    )
+    _write_rows(
+        results / "valuation_readings.csv",
+        ["ticker", "metric", "filed", "period_end", "value", "concept"],
+        reading_rows(value),
+    )
+    _write_rows(
+        results / "valuation_group.csv",
+        ["session", "names", "market_cap", "revenue", "net_income", "buyer_capex", "cap_weighted_level"],
+        group_rows(value),
+    )
+    write_valuation_figure(value, results / "figures" / "valuation.png")
+    (results / "valuation.md").write_text(render_valuation(value))
+    print(f"wrote {results / 'valuation.md'}")
+    return value
 
 
 def _pulled_at(value: str) -> datetime:

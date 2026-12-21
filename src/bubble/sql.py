@@ -71,6 +71,7 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
         )
         _load_index(connection, root)
         _load_explosive(connection, root)
+        _load_valuation(connection, root)
         _execute_script(connection, (sql_dir() / "views.sql").read_text())
     except Exception:
         connection.close()
@@ -205,6 +206,18 @@ def _load_explosive(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
         _load_csv(connection, "explosive_episodes", episodes, _EPISODES, _EPISODE_COLUMNS)
 
 
+def _load_valuation(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
+    """The sealed SEC facts and splits, and the valuation tables analyze derives."""
+    for table, path, select, columns in (
+        ("facts", root / "data" / "ledger" / "facts.csv", _FACTS, _FACT_COLUMNS),
+        ("splits", root / "data" / "ledger" / "splits.csv", _SPLITS, _SPLIT_COLUMNS),
+        ("valuation", root / "results" / "valuation_daily.csv", _VALUATION, _VALUATION_COLUMNS),
+        ("valuation_group", root / "results" / "valuation_group.csv", _GROUP, _GROUP_COLUMNS),
+    ):
+        if path.exists() and path.stat().st_size > 0:
+            _load_csv(connection, table, path, select, columns)
+
+
 def _load_levels(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
     """Fill tr_level with the level chained from sealed returns, as the report does."""
     ledger = root / "data" / "ledger"
@@ -302,6 +315,24 @@ _REVISIONS = """
 SELECT kind, key, session, field, sealed_value, vendor_value, snapshot_id, observed_at
 """
 
+_FACTS = """
+SELECT ticker, taxonomy, tag, unit, "start", "end",
+    CASE WHEN "start" IS NULL THEN 0 ELSE "end" - "start" + 1 END,
+    accn, value, form, filed, fy, fp, snapshot_id, sealed_at
+"""
+
+_SPLITS = """
+SELECT symbol, session, numerator, denominator, snapshot_id, sealed_at
+"""
+
+_VALUATION = """
+SELECT ticker, session, market_cap, price_to_sales, price_to_earnings
+"""
+
+_GROUP = """
+SELECT session, names, market_cap, revenue, net_income, buyer_capex, cap_weighted_level
+"""
+
 _BAR_COLUMNS = {
     "symbol": "VARCHAR",
     "session": "DATE",
@@ -351,6 +382,46 @@ _EPISODE_COLUMNS = {
     "peak_session": "DATE",
     "peak_bsadf": "DOUBLE",
     "return": "DOUBLE",
+}
+_FACT_COLUMNS = {
+    "ticker": "VARCHAR",
+    "taxonomy": "VARCHAR",
+    "tag": "VARCHAR",
+    "unit": "VARCHAR",
+    "start": "DATE",
+    "end": "DATE",
+    "accn": "VARCHAR",
+    "value": "DOUBLE",
+    "form": "VARCHAR",
+    "filed": "DATE",
+    "fy": "VARCHAR",
+    "fp": "VARCHAR",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_SPLIT_COLUMNS = {
+    "symbol": "VARCHAR",
+    "session": "DATE",
+    "numerator": "DOUBLE",
+    "denominator": "DOUBLE",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+_VALUATION_COLUMNS = {
+    "ticker": "VARCHAR",
+    "session": "DATE",
+    "market_cap": "DOUBLE",
+    "price_to_sales": "DOUBLE",
+    "price_to_earnings": "DOUBLE",
+}
+_GROUP_COLUMNS = {
+    "session": "DATE",
+    "names": "INTEGER",
+    "market_cap": "DOUBLE",
+    "revenue": "DOUBLE",
+    "net_income": "DOUBLE",
+    "buyer_capex": "DOUBLE",
+    "cap_weighted_level": "DOUBLE",
 }
 _YIELD_COLUMNS = {
     "series": "VARCHAR",

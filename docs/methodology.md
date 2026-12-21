@@ -265,6 +265,47 @@ About 24 series are tested at 95%, so a crossing in one of them is weak evidence
 itself. The test is a description of the sealed path. It does not date the end of an
 episode in advance, and a series in an episode can keep rising or fall the next day.
 
+## 5d. Valuation
+
+`results/valuation.md` sets what the names cost against what they had reported
+([`src/bubble/edgar.py`](../src/bubble/edgar.py),
+[`src/bubble/valuation.py`](../src/bubble/valuation.py)). It is written once SEC facts
+are sealed. The settings are in the `[fundamentals]` table of `configs/study.toml`.
+
+- **Source.** SEC EDGAR's XBRL company concepts, for each name SEC lists. A snapshot
+  keeps the raw payloads, the CIK used for each ticker, and the concepts a company does
+  not report. SEC is asked at most every `refresh_days` (7). It wants a contact in the
+  User-Agent, which is read from `BUBBLE_SEC_CONTACT` and stored nowhere.
+- **Sealed facts.** `facts.csv` has one row per company, concept, unit, period and
+  filing. A later filing that restates a period is a new row beside the old one. A
+  revision is SEC serving a different value for the same filing.
+- **As known then.** A session sees only filings dated before it, because many are made
+  after the close. Of several filings that report one period, it sees the latest it could
+  have. A restatement therefore changes later sessions and never earlier ones.
+- **Trailing twelve months.** At a fiscal year end, the annual figure. Inside a year,
+  last year plus this year to date minus the same stretch of last year. If a part is
+  missing there is no figure, as in the first year after a listing. A figure is dropped
+  `flow_max_age_days` (200) after its period ended.
+- **Concepts.** Companies tag revenue and capital spending differently. The one that
+  reaches the latest period is used, with the configured order breaking a tie. Two
+  concepts are never mixed in one sum.
+- **Market cap.** The sealed close times the latest share count: the filing's cover, or
+  the diluted average of its latest period when the cover count is split by share class.
+  The close is on the split basis of the day it was pulled and the count on that of the
+  day it was filed, so the count is multiplied by every split in between
+  (`splits.csv`). TSMC's count is divided by five, the ordinary shares in one ADS. For
+  a company with several classes, all shares are priced at the listed class.
+- **Ratios.** Price to sales and price to earnings are market cap over trailing revenue
+  and net income. A loss has no price to earnings. A company that does not report in US
+  dollars has neither, since no exchange rate is sealed.
+- **The group.** Summed market cap over summed revenue, for names the index held that
+  session with market cap, revenue and net income. Losses count. The number of names is
+  stated, because the ratio also moves when a name joins.
+- **The bill.** Trailing capital spending of `capex_buyers`, on sessions when every one
+  has a figure.
+- **Weighted by size.** The index's names and month-end calendar, weighted by market cap
+  on each rebalance and left to drift in between. A name with no share count is not in it.
+
 ## 6. What this does not do
 
 - It does not replace a sealed print when a vendor revises history.
@@ -272,7 +313,7 @@ episode in advance, and a series in an episode can keep rising or fall the next 
 - It does not put SPY, the bond ETFs, or the fear score inside the index.
 - It does not claim that a fear rating predicts the next week. The bucket table is a
   description of the sealed sample.
-- It does not publish a cap-weighted history.
+- It does not weight the headline index by size. Section 5d has the cap-weighted one beside it.
 - It does not call a bubble from the test alone, or say when an episode will end.
 
 ## 7. SQL
@@ -349,4 +390,6 @@ rebase and alignment, and that the last session is measured from the previous cl
 weighted like the index. For the explosive test they check the closed-form t-ratio
 against a direct least-squares fit, BSADF against a brute-force loop, that a random
 walk is rarely flagged and an explosive path is, episode boundaries, the critical-value
-cache, the stretch, and that a crash is labelled falling. A duplicate seal key is rejected by the table. `make all` is the only target that uses the network.
+cache, the stretch, and that a crash is labelled falling. For SEC facts they check that the
+contact reaches no file, that a restatement does not reach back, the trailing sum
+through a 53-week year, that a split leaves no step in market cap, and the cap weights. A duplicate seal key is rejected by the table. `make all` is the only target that uses the network.

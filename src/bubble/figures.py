@@ -322,3 +322,22 @@ def write_explosive_figure(gauge, path: Path) -> Path:
     bottom.legend(frameon=False, loc="upper left")
     fig.autofmt_xdate()
     return _save(fig, path)
+
+
+def write_valuation_figure(value, path: Path) -> Path:
+    """Price to sales of the group, over the buyers' trailing capital spending."""
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
+    top.plot([p.session for p in value.group], [p.ps for p in value.group], color="#1f4e79", linewidth=1.4)
+    top.set_title(f"{value.index_name}: price to trailing sales")
+    top.set_ylabel("Times sales")
+    bottom.step(
+        [session for session, _ in value.buyer_capex],
+        [total / 1e9 for _, total in value.buyer_capex],
+        where="post",
+        color="#111111",
+        linewidth=1.4,
+    )
+    bottom.set_title(f"Capital spending of {', '.join(value.buyers)}, trailing twelve months")
+    bottom.set_ylabel("$ billion")
+    fig.autofmt_xdate()
+    return _save(fig, path)

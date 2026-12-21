@@ -1,9 +1,11 @@
-"""Equal-weight index. A name enters at the close of a month, and the new weight
-applies to the next session's return. Today's return always uses yesterday's weights.
+"""Month-end index. A name enters at the close of a month, and the new weight applies
+to the next session's return. Today's return always uses yesterday's weights. The
+headline index is equal weight; `weigh` swaps in another rule on the same calendar.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
@@ -29,6 +31,21 @@ def equal_weight_index(
     start: date | None = None,
     base_level: float = 100.0,
 ) -> list[IndexPoint]:
+    return month_end_index(
+        bars, symbols, lambda present, session: _equal(present), start=start, base_level=base_level
+    )
+
+
+def month_end_index(
+    bars: list[Bar],
+    symbols: list[str],
+    weigh: Callable[[list[str], date], dict[str, float]],
+    *,
+    start: date | None = None,
+    base_level: float = 100.0,
+) -> list[IndexPoint]:
+    """`weigh(symbols with a price, session)` returns weights that sum to one, or an
+    empty dict when nothing can be weighed. The base is the first session it can."""
     wanted = list(dict.fromkeys(symbols))
     prices: dict[tuple[str, date], float] = {}
     for bar in bars:
@@ -44,11 +61,15 @@ def equal_weight_index(
     def present(session: date) -> list[str]:
         return [symbol for symbol in wanted if (symbol, session) in prices]
 
-    anchor = next((session for session in sessions if present(session)), None)
+    def target(session: date) -> dict[str, float]:
+        names = present(session)
+        return weigh(names, session) if names else {}
+
+    anchor = next((session for session in sessions if target(session)), None)
     if anchor is None:
         return []
 
-    weights = _equal(present(anchor))
+    weights = target(anchor)
     points = [
         IndexPoint(
             anchor,
@@ -61,7 +82,7 @@ def equal_weight_index(
     ]
     level = base_level
     if _is_month_end(anchor, sessions):
-        weights = _equal(present(anchor))
+        weights = target(anchor)
 
     previous = anchor
     for session in sessions:
@@ -74,7 +95,7 @@ def equal_weight_index(
         )
         weights = _drift(used, prices, previous, session)
         if _is_month_end(session, sessions):
-            weights = _equal(present(session))
+            weights = target(session) or weights
         previous = session
     return points
 
