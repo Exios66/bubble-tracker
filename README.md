@@ -1,26 +1,62 @@
-# bubble-tracker
+<div align="center">
 
-**From the close on 30 Nov 2022 through the close on 18 Dec 2026, what did a hand-picked
-list of public companies in the AI financing circle return, and how did that path compare
-with the US stock market, Treasury yields, and the CNN Fear & Greed index?**
+# AI Build-out Ledger
 
-An equal-weight index of 20 names, including SpaceX (`SPCX`) and Anthropic (`ANT`).
-Each completed session is sealed the first time this ledger sees it. A later pull that
-disagrees is recorded as a revision and does not replace the sealed print. One command
-rebuilds the tables and charts from that ledger.
+**A tamper-evident record of the AI boom in the stock market: 20 companies, one index,
+every daily close sealed the first time it is seen.**
 
-**The site: <https://exios66.github.io/bubble-tracker/>.** It is served by GitHub Pages
-from [`docs/`](docs/) on `main`, and reads one file, `docs/data/site.json`, which
-`make analyze` rewrites from the ledger. Each nightly seal refreshes it.
+[**Open the live site →**](https://exios66.github.io/bubble-tracker/)
 
-The first snapshot was taken at 9:15 AM CT on Friday, 18 Dec 2026, while the cash session
-was still open, so it sealed history through the 17 Dec close. The second was taken at
-2:48 PM CT on Saturday, 19 Dec 2026, and sealed the 18 Dec close: the first session this
-ledger observed as a completed print rather than as backfill.
+![Python 3.12](https://img.shields.io/badge/Python-3.12-23439A?style=flat-square&logo=python&logoColor=white)
+![DuckDB](https://img.shields.io/badge/SQL-DuckDB-23439A?style=flat-square&logo=duckdb&logoColor=white)
+![Vanilla JS](https://img.shields.io/badge/Site-vanilla%20JS%20%2B%20SVG-1C2433?style=flat-square&logo=javascript&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-65%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
+![Ledger](https://img.shields.io/badge/ledger-SHA--256%20verified-B42318?style=flat-square)
+![Licence](https://img.shields.io/badge/licence-MIT-5B6470?style=flat-square)
 
-## Findings
+[![The AI Build-out Ledger site: $100 spread evenly across 20 AI companies on 30 Nov 2022 was worth $880.93 on 18 Dec 2026](.github/readme/hero.png)](https://exios66.github.io/bubble-tracker/)
 
-| | Sealed result |
+</div>
+
+---
+
+## In one minute
+
+ChatGPT launched on 30 November 2022. Since then a small group of companies has spent,
+lent and bought hundreds of billions of dollars of AI capacity from one another: chip
+designers, cloud providers, data-centre builders, power and cooling suppliers, and the
+model labs themselves. This project asks a plain question about that group:
+
+> **If you had put $100 into these companies on the day ChatGPT launched, spread evenly,
+> what would it be worth now, and how does that compare with the rest of the market?**
+
+**The answer on 18 Dec 2026: $880.93.** The same $100 in the S&P 500 was worth $188.53.
+
+That figure is only useful if it can be trusted, so the project is built like an
+accountant's ledger:
+
+- every closing price is written down once, the first time it is seen, and never
+  overwritten;
+- if a data vendor later reports a different number, the disagreement is logged beside
+  it, not hidden;
+- the files carry SHA-256 fingerprints, and one command rebuilds every table, chart and
+  web page from them.
+
+On top of that record sit a statistical test for bubbles, a SQL database, written
+reports, and a website that updates after each US market close.
+
+| For a recruiter | For a general reader |
+|---|---|
+| A complete data product, built end to end: data collection, an append-only store, statistics, SQL, a written report, and a responsive website with no front-end framework. [What it shows ↓](#what-this-project-demonstrates) | A clear, sourced view of how far the AI trade has run, how it compares with the market, and whether it has ever grown at a "bubble" pace. [What it found ↓](#what-it-found) |
+
+---
+
+## What it found
+
+*Figures as of the close on 18 Dec 2026. The [live site](https://exios66.github.io/bubble-tracker/)
+carries the latest sealed session.*
+
+| | Result |
 |---|---|
 | **AI Build-out Index** | **+780.9%** (level 880.9, from 100 on 30 Nov 2022) |
 | S&P 500 (`SPY`) | +88.5% |
@@ -28,58 +64,34 @@ ledger observed as a completed print rather than as backfill.
 | Semiconductors (`SMH`) | +323.7% |
 | US aggregate bonds (`AGG`) | +13.4% |
 | Long Treasuries (`TLT`) | −7.4% |
-| Drawdown, volatility, beta to SPY | −41.0% from the running peak; 41.3% annualized; slope 2.03 |
-| 10-year par yield | 3.68% to 4.98% (**+130 bp**). Correlation with the daily index return: **0.03** (1,002 sessions) |
-| Fear & Greed, last sealed day | **40.4, fear**, on 18 Dec 2026 |
-| SpaceX (`SPCX`) | First close 12 Jun 2026. In the index from 1 Jul 2026. **−4.3%** from that first close to 18 Dec |
-| Anthropic (`ANT`) | First close 19 Nov 2026. In the index from 1 Dec 2026. **+59.6%** from that first close to 18 Dec |
-| Peak | Level 1,242.8 on 2 Jun 2026. On 18 Dec 2026 the index was **29.1%** below that peak |
+| Worst fall from a peak | −41.0%. Annualized volatility 41.3%. It moved about **2×** as much as the S&P 500 (beta 2.03) |
+| Peak | 1,242.8 on 2 Jun 2026. On 18 Dec 2026 the index was **29.1% below** it |
+| 10-year Treasury yield | 3.68% → 4.98% (**+130 bp**). Daily correlation with the index: **0.03**, close to none |
+| CNN Fear & Greed | **40.4, "fear"** on 18 Dec 2026 |
+| SpaceX (`SPCX`) | Listed 12 Jun 2026. **−4.3%** from its first close |
+| Anthropic (`ANT`) | Listed 19 Nov 2026. **+59.6%** from its first close |
 
-![AI Build-out Index against SPY, QQQ, and IWM](results/figures/index_vs_market.png)
+[![The index against the S&P 500 and semiconductors, log scale](.github/readme/path.png)](https://exios66.github.io/bubble-tracker/#path)
 
-The index gives every name one seat, rebalanced at the last session of each month.
-That is a choice, not a market-cap portfolio: the vendor chart does not include a
-point-in-time share count, and this ledger does not paint a later share count backward.
-The capacity sleeve (servers, power, cooling, neoclouds) returned +1,890%. The circle
-sleeve returned +418%. SpaceX is its own sleeve so that one listing is visible without
-being treated as a chip or model company.
+**Three readings of the numbers**
 
-Full tables, the other charts, and the constituent path for every name:
-[`results/summary.md`](results/summary.md). The year-by-year path, the June 2026 peak,
-and the correlation with SPY and SMH are in [`results/exploration.md`](results/exploration.md).
+1. **The run was large and uneven.** The capacity builders (servers, networking, power,
+   cooling, neoclouds) returned +1,890%. The financing circle (the chip and cloud giants
+   and the model labs) returned +418%.
+2. **It was not a rates story.** Long yields rose 130 basis points over the period, and
+   the index barely moved with them day to day.
+3. **It has grown at a "bubble" pace, but not lately.** See below.
 
-![Calendar-year returns of the AI Build-out Index, SPY, and SMH](results/figures/calendar_years.png)
+### Was it a bubble?
 
-## The last two months
+The site and [`results/explosive.md`](results/explosive.md) run the Phillips–Shi–Yu
+test, a standard method in financial economics for dating bubbles. On each day it asks
+whether prices have been rising faster than a random walk could plausibly carry them.
 
-[`results/recent.md`](results/recent.md) rolls forward with every seal. It covers the
-index, all 13 benchmarks, and all 20 names from the close on 16 Oct 2026 to 18 Dec 2026:
+[![The index with its bubble episodes shaded, above the test statistic and its 95% line](.github/readme/explosive.png)](https://exios66.github.io/bubble-tracker/#explosive)
 
-| | Return | Worst drawdown | Volatility |
-|---|---:|---:|---:|
-| **AI Build-out Index** | **−9.3%** | −27.8% | 70.2% |
-| SPY | −4.4% | −10.9% | 25.8% |
-| QQQ | −4.5% | −16.1% | 38.8% |
-| SMH | −12.8% | −29.5% | 77.1% |
-| AGG | +1.3% | −1.6% | 4.9% |
-
-Best name: Anthropic, +59.6% from its 19 Nov first close. Worst: IREN, −47.5%. The
-index fell 17.6% in the week to 20 Nov and rose 15.1% in the week to 18 Dec.
-
-![The last two months against SPY, QQQ, SMH, and AGG](results/figures/recent_index_vs_market.png)
-
-The ledger also seals 15-minute bars, regular session only, for every name and
-benchmark. The vendor keeps those for about 60 days, so the first intraday pull sealed
-23 Oct through 18 Dec (33,424 bars), and each later pull adds the new sessions. The
-record keeps them after the vendor drops them. `results/recent.md` uses them for
-intraday realized volatility and session range.
-
-## Bubble tests
-
-[`results/explosive.md`](results/explosive.md) runs the Phillips–Shi–Yu test for
-explosive growth on the index, each name, and SPY, QQQ and SMH. The index's highest
-statistic is 2.47 against a 95% line of 2.35. It grew faster than a random walk could
-carry it three times, all before mid-2024:
+The index crossed the test's 95% line and stayed above it three times, all before
+mid-2024:
 
 | Episode | Sessions | Return |
 |---|---:|---:|
@@ -87,31 +99,79 @@ carry it three times, all before mid-2024:
 | 2 Feb 2024 to 18 Mar 2024 | 31 | +22.2% |
 | 12 Jun 2024 to 21 Jun 2024 | 7 | +7.8% |
 
-On 18 Dec 2026 it is in no episode, 10.7% below its 200-session average, with 33% of
-its names above their own. NVDA's only flag since 2024 is a fall: −27.7% from 12 to
-20 Nov 2026. With 23 series tested, some crossings are expected by chance.
+On 18 Dec 2026 it is in no episode. It sits 10.7% below its 200-day average, and only
+33% of its companies are above their own. The test also flags accelerating crashes, so
+each episode is labelled by direction. NVIDIA's only flag since 2024 is a fall: −27.7%
+from 12 to 20 Nov 2026. With 23 series tested, some crossings are expected by chance.
+The test describes the path; it does not forecast the next move.
 
-![The index and its test statistic, with episodes shaded](results/figures/explosive_index.png)
+---
 
-## SQL
+## The companies
 
-The CSVs stay the receipt. `make sql` loads them into a DuckDB database at
-`data/ledger/bubble.duckdb`, with a primary key on each seal, and runs the queries
-in `sql/examples/`. The same figures come back from SQL. The index is +780.9%, SPY
-is +88.5%, and the correlation with the daily change in the 10-year yield is 0.03
-over 1,002 sessions.
+Twenty companies, each given an equal seat and rebalanced at every month-end. An equal
+weight keeps the giants from drowning out the smaller builders. It is a deliberate
+choice, not a market-cap portfolio. The reasons for each name are written into
+[`configs/universe.toml`](configs/universe.toml).
 
-SpaceX and Anthropic, from `sql/examples/06_listings.sql`:
+| Group | Companies |
+|---|---|
+| **Financing circle**: spend on, invest in and sell to each other | NVIDIA, Microsoft, Amazon, Alphabet, Meta, Oracle, CoreWeave, AMD, Broadcom, Anthropic |
+| **Capacity**: servers, networking, power, cooling, data centres | Super Micro, Nebius, IREN, Applied Digital, Vertiv, Arista |
+| **Fabrication**: the chip supply chain | TSMC, Arm, ASML |
+| **Named**: one listing tracked on its own | SpaceX |
 
-| ticker | name | first close | in the index from | return |
-|---|---|---|---|---|
-| ANT | Anthropic | 2026-11-19 | 2026-12-01 | +59.6% |
-| SPCX | SpaceX | 2026-06-12 | 2026-07-01 | −4.3% |
+Thirteen market benchmarks are recorded beside the index but are never part of it:
+`SPY`, `QQQ`, `IWM`, `DIA`, `VTI`, `XLK`, `SMH`, `AGG`, `TLT`, `IEF`, `SHY`, `LQD` and
+`HYG`. Treasury yields and the CNN Fear & Greed index are recorded too. A company that
+lists later (SpaceX, Anthropic) joins at the first month-end after its first close.
 
-The queries and their full results are in [`results/sql.md`](results/sql.md).
-After `make sql`, `duckdb data/ledger/bubble.duckdb` opens the database.
+---
 
-## How a print is kept
+## How it works
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Georgia, serif", "primaryColor": "#F6F8F3", "primaryBorderColor": "#1C2433", "primaryTextColor": "#1C2433", "lineColor": "#5B6470", "clusterBkg": "#EEF2EA", "clusterBorder": "#C5D3C0", "edgeLabelBackground": "#EEF2EA"}}}%%
+flowchart LR
+    subgraph Sources
+        Y[Yahoo chart data<br/>daily and 15-minute bars]
+        T[US Treasury<br/>par yield curve]
+        C[CNN<br/>Fear and Greed]
+    end
+    Y & T & C --> S[Snapshot<br/>raw payloads + SHA-256]
+    S --> L[(Sealed ledger<br/>append-only CSVs)]
+    L -. disagreement .-> R[revisions.csv]
+    L --> A[analyze]
+    A --> M[Reports<br/>results/*.md]
+    A --> D[(DuckDB<br/>tables, views, 17 queries)]
+    A --> B[Bubble tests<br/>PSY BSADF]
+    A --> J[site.json]
+    J --> W[GitHub Pages site]
+    classDef ledger fill:#23439A,stroke:#23439A,color:#FFFFFF
+    classDef revision fill:#F6F8F3,stroke:#B42318,color:#B42318
+    class L ledger
+    class R revision
+```
+
+1. **Pull.** Each run saves the vendors' raw responses untouched, with a SHA-256 hash of
+   each, before anything is parsed.
+2. **Seal.** A session's close is written to the ledger the first time a run sees it
+   completed (after 4 PM New York time), and that row never changes. A later run that
+   disagrees adds a line to `revisions.csv` instead. So far 27 values have been restated,
+   all trading volumes; no price, return, yield or sentiment reading has been.
+3. **Chain.** Each day's return is taken from two adjusted closes in the same response,
+   so a dividend or split applied later cannot mix two price bases. The index is chained
+   from those sealed returns.
+4. **Analyze.** One command rebuilds the reports, the charts, the DuckDB database, the
+   bubble tests and the data file the website reads, all from the ledger.
+5. **Publish.** A scheduled job runs after each weekday close: it seals the session, runs
+   the checks, rebuilds the site in `docs/`, and pushes to `main`, where GitHub Pages
+   serves it.
+
+[![How a print is kept: pulls so far and the ledger's hashes](.github/readme/kept.png)](https://exios66.github.io/bubble-tracker/#kept)
+
+<details>
+<summary><b>Every risk to the record, and its guard</b></summary>
 
 | Risk | Guard |
 |---|---|
@@ -124,50 +184,153 @@ After `make sql`, `duckdb data/ledger/bubble.duckdb` opens the database.
 | The basket being mistaken for the market | `SPY`, `QQQ`, `IWM`, `DIA`, `VTI`, `XLK`, `SMH`, and the bond ETFs are sealed beside the index and are not members of it. |
 | A yield quoted in tenths | Yields are the Treasury par curve, in percent. 4.98 is 4.98%, not a CBOE index. |
 
-The rows dated before the first snapshot are the vendor's history as published at 9:15 AM CT
-on 18 Dec 2026. They were not observed by this ledger on those earlier days. They will
-not be replaced if the vendor changes them later.
+The rows dated before the first snapshot are the vendor's history as published at
+9:15 AM CT on 18 Dec 2026. The ledger did not observe them on those earlier days, and
+they will not be replaced if the vendor changes them later. The first completed session
+the ledger observed live was the 18 Dec 2026 close, sealed on 19 Dec.
 
-## Reproduce
+</details>
 
-Requires [uv](https://docs.astral.sh/uv/).
+---
 
-```bash
-uv sync --locked
-make check          # ruff and the tests; no network
-make verify         # sha256 of the sealed ledger
-make sql            # rebuild the DuckDB database and results/sql.md
-make analyze        # rewrite results/ from the ledger, including the database
-uv run bubble seal --all   # refold every snapshot into the ledger, oldest first
+## The site
+
+**<https://exios66.github.io/bubble-tracker/>**: a single page, designed as a sheet of
+ledger paper.
+
+| Section | What it shows |
+|---|---|
+| **The ring** | All 20 companies around the index's return. Switch the period from one day to the full record; choose a company to follow its path. |
+| **Path** | The index against the S&P 500, Nasdaq-100, semiconductors, small caps and bonds, on a log scale. |
+| **Bubble tests** | The test statistic against its 95% line, every company's episodes on one timeline, breadth, and how far the index sits from its own average. |
+| **Two months** | A rolling table of returns, drawdowns, volatility and intraday range, including the 15-minute bars. |
+| **Rates and fear** | The 10-year yield, the Treasury curve, and Fear & Greed with what the index did next. |
+| **The ledger** | Every pull, the row counts, and the SHA-256 hash of each sealed file. |
+
+<img src=".github/readme/phone.png" alt="The compact ring on a phone, with Microsoft selected" width="300" align="right">
+
+**Design.** Ledger-paper palette: blue ink for gains, red for losses, graphite for
+notes. Literata for prose and Barlow Semi Condensed for figures, both self-hosted under
+the Open Font License. Text sits on a 28-pixel ruled grid with a red margin line. Every
+chart is hand-written SVG with labels at the line ends instead of a legend.
+
+**Engineering.** No framework and no chart library: about 1,500 lines of plain
+JavaScript read one JSON file. It works with the keyboard, respects reduced-motion
+settings, and on a phone switches to a compact ring that shows a company's return when
+tapped. The page title and index name come from `configs/study.toml`, so renaming the
+index takes one line.
+
+<br clear="right">
+
+---
+
+## What this project demonstrates
+
+| Area | In this repository |
+|---|---|
+| **Data engineering** | An append-only ledger with first-print-wins sealing, an idempotent replay of every snapshot (`seal --all`), raw payloads kept with hashes, and a `make verify` integrity check. Incremental pulls ask the vendor only for the last two weeks. |
+| **Financial measurement** | Returns from same-response adjusted closes, so splits and dividends cannot corrupt them; equal-weight month-end rebalancing; point-in-time entry for new listings; beta, drawdown, realized volatility from 15-minute bars. |
+| **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 2,000 Monte Carlo random walks, cached and reused across all 24 series. |
+| **SQL** | A DuckDB schema with primary keys on each seal, seven views, and 17 example queries whose totals match the Python report. |
+| **Front end and data visualization** | A responsive, accessible single page with hand-built SVG charts and a typographic system, and no dependencies. |
+| **Testing and reproducibility** | 65 tests on synthetic payloads, including brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
+| **Writing** | A [methodology](docs/methodology.md) that states each rule at the level needed to audit a number, and reports in plain language. |
+
+**Stack:** Python 3.12 · uv · NumPy · DuckDB · matplotlib · pytest · ruff · HTML/CSS/JavaScript (SVG) · GitHub Pages
+
+---
+
+## Explore the outputs
+
+| File | What is in it |
+|---|---|
+| [`results/summary.md`](results/summary.md) | Full results: every company, every benchmark, every chart. |
+| [`results/explosive.md`](results/explosive.md) | Bubble-test results for all 24 series, with every episode. |
+| [`results/recent.md`](results/recent.md) | The last two months, rolled forward with each seal. |
+| [`results/exploration.md`](results/exploration.md) | Year by year, the June 2026 peak, correlation with SPY and SMH. |
+| [`results/sql.md`](results/sql.md) | The 17 SQL queries and their results. |
+| [`docs/methodology.md`](docs/methodology.md) | Every measurement rule and the reason for it. |
+
+The ledger is also a SQL database. After `make sql`:
+
+```sql
+-- The five largest bubble-pace runs by any single company
+SELECT series, first_session, last_session, sessions, round(100 * ret, 1) AS pct
+FROM explosive_episodes
+WHERE direction = 'rising'
+ORDER BY ret DESC
+LIMIT 5;
 ```
 
-`make all` pulls a new snapshot and seals it. It adds sessions that are not yet sealed.
-It does not rewrite a session that is already there. After the first pull it asks the
-vendors only for the last two weeks of each series (and five days of intraday bars),
-so each snapshot is small.
+```
+series  first_session  last_session  sessions    pct
+IREN    2025-08-28     2025-11-12          54  149.2
+SMCI    2024-01-29     2024-03-18          35  111.0
+SMCI    2023-06-27     2023-08-08          30   60.5
+NVDA    2024-01-19     2024-04-03          52   55.8
+APLD    2023-05-17     2023-06-08          16   51.7
+```
+
+---
+
+## Run it yourself
+
+Requires [uv](https://docs.astral.sh/uv/). Everything except `make all` works offline
+from the committed ledger.
+
+```bash
+git clone https://github.com/Exios66/bubble-tracker.git && cd bubble-tracker
+uv sync --locked
+make check          # ruff and the tests; no network
+make verify         # check the sealed ledger against its SHA-256 hashes
+make analyze        # rebuild results/, the DuckDB database and the site's data
+make sql            # rebuild the database and results/sql.md only
+uv run bubble seal --all   # replay every snapshot into the ledger, oldest first
+make all            # pull a new snapshot and seal it (uses the network)
+```
+
+To preview the site, run `python3 -m http.server -d docs` and open <http://localhost:8000>.
 
 ## Repository layout
 
 ```
-configs/universe.toml   the 20 names, why each is in, and the benchmark ETFs
-configs/study.toml      window, index rules, vendor URLs, horizons
-docs/methodology.md     the measurement rules, at the level needed to audit a number
-docs/index.html         the GitHub Pages site; docs/assets/ holds its CSS, script, fonts
-docs/data/site.json     what the site reads, written by make analyze
-data/snapshots/         raw vendor payloads and their sha256
-data/ledger/            sealed bars, session returns, 15-minute bars, yields, fear-and-greed,
-                        revisions, manifest
+configs/universe.toml   the 20 companies, why each is in, and the benchmark ETFs
+configs/study.toml      index name, window, rules, vendor URLs, test settings
+data/snapshots/         raw vendor payloads and their SHA-256
+data/ledger/            sealed daily bars, returns, 15-minute bars, yields,
+                        Fear & Greed, revisions, manifest
+src/bubble/             parse, seal, index, reports, SQL load, bubble test, site data
 sql/                    DuckDB schema, views, and the example queries
-results/                summary.md, recent.md, exploration.md, explosive.md, sql.md,
-                        CSV tables, figures/, and the cached critical values
-src/bubble/             parse, seal, index, SQL load, report, explosive-growth test
+results/                reports, CSV tables, figures, cached critical values
+docs/                   the GitHub Pages site and the methodology
 tests/                  synthetic payloads only
 ```
 
+<details>
+<summary><b>Terms used here</b></summary>
+
+- **Equal weight**: each company holds the same share of the index, reset at every
+  month-end.
+- **Sealed**: written to the ledger once, after the session closed, and never edited.
+- **Drawdown**: how far a value sits below its highest point so far.
+- **Volatility**: how much daily returns swing, scaled to a year.
+- **Beta**: how much the index tends to move when the S&P 500 moves 1%.
+- **Basis point (bp)**: one hundredth of a percentage point. 3.68% to 4.98% is +130 bp.
+- **Par yield**: the Treasury's standard measure of a bond's yield at a given maturity.
+- **Fear & Greed**: CNN's 0–100 gauge of market mood, built from seven market signals.
+- **BSADF / GSADF**: the Phillips–Shi–Yu bubble statistics. BSADF is the reading on one
+  day; GSADF is the highest reading so far.
+- **Random walk**: a price path with no momentum, where tomorrow's move does not depend
+  on today's. The test asks whether prices beat what such a path could do.
+
+</details>
+
 ## Data and licence
 
-Code: MIT ([`LICENSE`](LICENSE)). Price history is Yahoo chart data as sealed in this
-snapshot. Yields are the US Treasury daily par yield curve. The Fear & Greed series is
+Code: MIT ([`LICENSE`](LICENSE)). Price history is Yahoo chart data as sealed in these
+snapshots. Yields are the US Treasury daily par yield curve. The Fear & Greed series is
 CNN's public graph. Those series belong to their publishers. This repository stores a
-sealed copy so the measurement can be rerun without asking the vendor again. It is a
-research record, not a recommendation to buy or sell any name.
+sealed copy so the measurement can be rerun without asking the vendor again.
+
+This is a research record, not investment advice or a recommendation to buy or sell any
+security.
