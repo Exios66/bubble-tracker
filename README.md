@@ -131,11 +131,12 @@ lists later (SpaceX, Anthropic) joins at the first month-end after its first clo
 ## How it works
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Georgia, serif", "primaryColor": "#F6F8F3", "primaryBorderColor": "#1C2433", "primaryTextColor": "#1C2433", "lineColor": "#5B6470", "clusterBkg": "#EEF2EA", "clusterBorder": "#C5D3C0", "edgeLabelBackground": "#EEF2EA"}}}%%
 flowchart LR
     subgraph Sources
         Y[Yahoo chart data<br/>daily and 15-minute bars]
         T[US Treasury<br/>par yield curve]
-        C[CNN<br/>Fear &amp; Greed]
+        C[CNN<br/>Fear and Greed]
     end
     Y & T & C --> S[Snapshot<br/>raw payloads + SHA-256]
     S --> L[(Sealed ledger<br/>append-only CSVs)]
@@ -146,6 +147,10 @@ flowchart LR
     A --> B[Bubble tests<br/>PSY BSADF]
     A --> J[site.json]
     J --> W[GitHub Pages site]
+    classDef ledger fill:#23439A,stroke:#23439A,color:#FFFFFF
+    classDef revision fill:#F6F8F3,stroke:#B42318,color:#B42318
+    class L ledger
+    class R revision
 ```
 
 1. **Pull.** Each run saves the vendors' raw responses untouched, with a SHA-256 hash of
@@ -202,7 +207,7 @@ ledger paper.
 | **Rates and fear** | The 10-year yield, the Treasury curve, and Fear & Greed with what the index did next. |
 | **The ledger** | Every pull, the row counts, and the SHA-256 hash of each sealed file. |
 
-<img src=".github/readme/phone.png" alt="The site on a phone" width="260" align="right">
+<img src=".github/readme/phone.png" alt="The compact ring on a phone, with Microsoft selected" width="300" align="right">
 
 **Design.** Ledger-paper palette: blue ink for gains, red for losses, graphite for
 notes. Literata for prose and Barlow Semi Condensed for figures, both self-hosted under
