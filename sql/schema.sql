@@ -2,6 +2,12 @@
 -- This database is rebuilt from those files. A primary key is the seal key:
 -- the first print of that key is the only row.
 
+-- Settings from configs/study.toml that queries print, such as the index's name.
+CREATE TABLE study (
+    key VARCHAR PRIMARY KEY,
+    value VARCHAR NOT NULL
+);
+
 CREATE TABLE names (
     ticker VARCHAR PRIMARY KEY,
     name VARCHAR NOT NULL,

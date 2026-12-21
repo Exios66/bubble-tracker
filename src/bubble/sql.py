@@ -42,6 +42,7 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
     connection = duckdb.connect(str(path))
     try:
         _execute_script(connection, (sql_dir() / "schema.sql").read_text())
+        _load_study(connection, root)
         _load_names(connection, root)
         _load_csv(connection, "bars", root / "data" / "ledger" / "bars.csv", _BARS, _BAR_COLUMNS)
         _load_csv(
@@ -75,6 +76,14 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
         path.unlink(missing_ok=True)
         raise
     return connection
+
+
+def _load_study(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
+    study = load_study(root / "configs" / "study.toml")
+    connection.executemany(
+        "INSERT INTO study VALUES (?, ?)",
+        [("index_name", study.index_name), ("title", study.title)],
+    )
 
 
 def publish(root: Path) -> Path:

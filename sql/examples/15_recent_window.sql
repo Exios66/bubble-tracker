@@ -16,7 +16,7 @@ WITH bounds AS (
 
 windowed AS (
     SELECT
-        'AI Build-out Index' AS series,
+        (SELECT value FROM study WHERE key = 'index_name') AS series,
         'index' AS role,
         'index' AS group_name,
         min(i.session) AS from_session,

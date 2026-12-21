@@ -13,6 +13,7 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
         IndexPoint(last, 110.0, 0.10, 1, 1.0, (("SPCX", 1.0),)),
     ]
     measurement = Measurement(
+        index_name="Test Index",
         anchor=anchor,
         last_session=last,
         headline=points,
@@ -30,7 +31,7 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
                 "return_since_anchor": 0.10,
             }
         ],
-        trailing=[{"symbol": "AI Build-out Index", "since_anchor": 0.10, "s1": 0.10, "s5": None}],
+        trailing=[{"symbol": "Test Index", "since_anchor": 0.10, "s1": 0.10, "s5": None}],
         monthly=[],
         weekly=[],
         quarterly=[],
@@ -40,7 +41,7 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
         corr_10y_n=0,
         beta_spy=None,
         beta_spy_n=0,
-        total_returns={"AI Build-out Index": 0.10, "SPY": 0.01},
+        total_returns={"Test Index": 0.10, "SPY": 0.01},
     )
     text = render_summary(
         measurement,
@@ -50,7 +51,11 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
         n_fear=0,
         n_revisions=0,
         fear_horizon=5,
+        title="Test Ledger",
     )
+    assert text.startswith("# Test Ledger\n")
+    assert "The Test Index is equal-weight" in text
+    assert "| Test Index | 10.0% |" in text
     assert "| 1 session |" in text
     assert "SPCX" in text
     assert "SpaceX" in text

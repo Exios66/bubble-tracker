@@ -40,7 +40,7 @@ history_start = "2026-01-01"
 index_start = "2026-01-29"
 
 [index]
-name = "AI Build-out Index"
+name = "Test Index"
 weighting = "equal"
 rebalance = "month_end"
 base_level = 100.0
@@ -190,6 +190,8 @@ def test_exploration_reads_the_fixture_year(tmp_path: Path):
     assert "2026" in text
     assert "+10.0%" in text
     assert "Peak and drawdown" in text
+    # The index's name comes from the fixture's configs/study.toml.
+    assert "| Year | Last session | Test Index | SPY | SMH |" in text
 
 
 def test_intraday_and_the_recent_window_load(tmp_path: Path):
@@ -202,7 +204,7 @@ def test_intraday_and_the_recent_window_load(tmp_path: Path):
     query = (ROOT / "sql" / "examples" / "15_recent_window.sql").read_text()
     window = {row[0]: row[4] for row in connection.execute(query).fetchall()}
     connection.close()
-    assert float(window["AI Build-out Index"]) == pytest.approx(10.0)
+    assert float(window["Test Index"]) == pytest.approx(10.0)
     assert float(window["SPY"]) == pytest.approx(1.0)
 
 

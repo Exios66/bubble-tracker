@@ -15,8 +15,10 @@ the index's move is those moves weighted by the index's weights for that session
 
 from __future__ import annotations
 
+import html
 import json
 import math
+import re
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -87,6 +89,7 @@ def build_site(
     return {
         "meta": {
             "index_name": study.index_name,
+            "title": study.title,
             "base_level": study.base_level,
             "anchor": result.anchor.isoformat(),
             "last": result.last_session.isoformat(),
@@ -151,6 +154,26 @@ def write_site(path: Path, site: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(site, separators=(",", ":"), allow_nan=False) + "\n")
     print(f"wrote {path}")
+
+
+# The parts of docs/index.html that carry the title. Link previews do not run the
+# page's script, so the title is written into the HTML itself.
+_TITLED = (
+    re.compile(r"(<title>)[^<:]*(:)"),
+    re.compile(r'(<meta property="og:title" content=")[^"]*(")'),
+    re.compile(r'(<p class="mark"><a href="\./">)[^<]*(</a>)'),
+)
+
+
+def stamp_title(path: Path, title: str) -> None:
+    """Write the configured title into the page's <title>, link-preview title and masthead."""
+    text = path.read_text()
+    escaped = html.escape(title, quote=True)
+    for pattern in _TITLED:
+        text, count = pattern.subn(lambda match: match.group(1) + escaped + match.group(2), text)
+        if count != 1:
+            raise ValueError(f"{path}: expected one match for {pattern.pattern}, found {count}")
+    path.write_text(text)
 
 
 def _recent(recent: Recent) -> dict:

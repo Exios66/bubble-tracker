@@ -21,15 +21,17 @@ def render_summary(
     n_fear: int,
     n_revisions: int,
     fear_horizon: int,
+    title: str,
 ) -> str:
-    index_return = measurement.total_returns.get("AI Build-out Index")
+    name = measurement.index_name
+    index_return = measurement.total_returns.get(name)
     spy = measurement.total_returns.get("SPY")
     lines = [
-        "# AI Build-out Ledger",
+        f"# {title}",
         "",
         (
             f"Sealed through {measurement.last_session.isoformat()}. "
-            f"Snapshot `{snapshot_id}`. The AI Build-out Index is equal-weight, "
+            f"Snapshot `{snapshot_id}`. The {name} is equal-weight, "
             f"rebalanced at the last session of each month, and set to 100 on "
             f"{measurement.anchor.isoformat()}."
         ),
@@ -79,7 +81,7 @@ def render_summary(
         "## Fear and greed",
         "",
         (
-            f"The next column is the mean AI Build-out Index return over the "
+            f"The next column is the mean {name} return over the "
             f"{fear_horizon} sessions after the day that rating was sealed. "
             "It describes the sealed history. It is not a trading rule."
         ),
@@ -109,7 +111,7 @@ def _lead(index_return, spy, measurement: Measurement) -> str:
         return "The index return could not be computed."
     sentence = (
         f"From {measurement.anchor.isoformat()} to {measurement.last_session.isoformat()} "
-        f"the AI Build-out Index returned {_pct(index_return)}."
+        f"the {measurement.index_name} returned {_pct(index_return)}."
     )
     if spy is not None:
         sentence += f" SPY returned {_pct(spy)} over its own sealed prints from the same rebase."
@@ -134,7 +136,7 @@ def _path_sentence(measurement: Measurement) -> str:
 
 def _return_table(measurement: Measurement) -> str:
     order = [
-        "AI Build-out Index",
+        measurement.index_name,
         "SPY",
         "QQQ",
         "IWM",
