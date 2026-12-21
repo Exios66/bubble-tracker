@@ -15,9 +15,11 @@ from bubble.types import (
     Revision,
     SealedBar,
     SealedComponent,
+    SealedFact,
     SealedFear,
     SealedIntradayBar,
     SealedReturn,
+    SealedSplit,
     SealedYield,
 )
 
@@ -46,6 +48,8 @@ def same_value(left: Any, right: Any, tolerance: float | None = None) -> bool:
 
 
 def _format(value: Any, name: str = "") -> str:
+    if value is None:
+        return ""
     if isinstance(value, float) and name in _PRECISE:
         return f"{value:.12f}"
     if isinstance(value, float):
@@ -69,6 +73,7 @@ def seal_rows(
     key_text: str | None = None,
     tolerances: dict[str, float] | None = None,
     key_of=None,
+    session_of=None,
 ) -> tuple[list[Any], list[Revision]]:
     """Keep `existing`. Append unknown keys. Differences become revisions."""
     by_key = {tuple(getattr(row, name) for name in key_fields): row for row in existing}
@@ -94,7 +99,7 @@ def seal_rows(
                         if key_text is not None
                         else str(getattr(row, key_name))
                     ),
-                    session=row.session,
+                    session=session_of(row) if session_of is not None else row.session,
                     field=field,
                     sealed_value=_format(old_value, field),
                     vendor_value=_format(new_value, field),
@@ -102,8 +107,13 @@ def seal_rows(
                     observed_at=sealed_at,
                 )
             )
-    ordered = [by_key[key] for key in sorted(by_key)]
+    ordered = [by_key[key] for key in sorted(by_key, key=_sortable)]
     return ordered, revisions
+
+
+def _sortable(key: tuple) -> tuple:
+    # A point-in-time fact has no start date. It sorts before any dated start.
+    return tuple(date.min if value is None else value for value in key)
 
 
 def _stamp_bar(row, snapshot_id: str, sealed_at: str) -> SealedBar:
@@ -222,6 +232,47 @@ def seal_components(existing, incoming, snapshot_id: str, sealed_at: str):
     )
 
 
+def _stamp_fact(row, snapshot_id: str, sealed_at: str) -> SealedFact:
+    return SealedFact(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def _stamp_split(row, snapshot_id: str, sealed_at: str) -> SealedSplit:
+    return SealedSplit(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def seal_facts(existing, incoming, snapshot_id: str, sealed_at: str):
+    # The key includes the filing, so a later 10-Q that restates last year's quarter
+    # is a new row, not a revision. A revision is SEC serving a different value, date
+    # or form for the same filing's fact.
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["ticker", "taxonomy", "tag", "unit", "start", "end", "accn"],
+        compare_fields=["value", "form", "filed"],
+        stamp=_stamp_fact,
+        kind="fact",
+        key_name="ticker",
+        key_of=lambda row: f"{row.ticker} {row.taxonomy}:{row.tag} {row.unit} {row.accn}",
+        session_of=lambda row: row.end,
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+    )
+
+
+def seal_splits(existing, incoming, snapshot_id: str, sealed_at: str):
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["symbol", "session"],
+        compare_fields=["numerator", "denominator"],
+        stamp=_stamp_split,
+        kind="split",
+        key_name="symbol",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+    )
+
+
 def sha256_bytes(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
@@ -255,12 +306,14 @@ def read_table(path: Path, cls) -> list[Any]:
     return out
 
 
-_FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score", "ret"}
-_DATES = {"session", "prev_session"}
+_FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score", "ret", "numerator", "denominator"}
+_DATES = {"session", "prev_session", "end", "filed"}
 
 
 def _parse_cell(text: str, annotation, name: str):
     del annotation
+    if name == "start":
+        return date.fromisoformat(text) if text else None
     if name in _DATES:
         return date.fromisoformat(text)
     if name == "volume":

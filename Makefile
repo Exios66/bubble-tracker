@@ -4,13 +4,16 @@
 PY := uv run python -m bubble.pipeline
 export MPLBACKEND := Agg
 
-.PHONY: all check test lint snapshot seal analyze verify sql
+.PHONY: all check test lint snapshot sec seal analyze verify sql
 
 all: ## pull, seal, analyze, verify
 	$(PY) all
 
 snapshot: ## download one snapshot
 	$(PY) snapshot
+
+sec: ## pull SEC EDGAR facts now and seal them (needs BUBBLE_SEC_CONTACT)
+	$(PY) sec
 
 seal: ## fold the newest snapshot into the ledger
 	$(PY) seal

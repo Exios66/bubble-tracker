@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import shutil
 import sys
 import time
+import urllib.error
 import urllib.parse
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -14,6 +16,15 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from bubble.config import load_study, load_universe
+from bubble.edgar import (
+    concept_path,
+    parse_concept,
+    parse_splits,
+    parse_tickers,
+    sec_contact,
+    sec_headers,
+    split_concept_path,
+)
 from bubble.figures import (
     write_explosive_figure,
     write_fear_figure,
@@ -27,9 +38,11 @@ from bubble.ledger import (
     read_table,
     seal_bars,
     seal_components,
+    seal_facts,
     seal_fear,
     seal_intraday,
     seal_returns,
+    seal_splits,
     seal_yields,
     sha256_bytes,
     verify_ledger,
@@ -55,9 +68,11 @@ from bubble.sql import publish
 from bubble.types import (
     SealedBar,
     SealedComponent,
+    SealedFact,
     SealedFear,
     SealedIntradayBar,
     SealedReturn,
+    SealedSplit,
     SealedYield,
 )
 
@@ -70,6 +85,10 @@ def main(argv: list[str] | None = None) -> None:
     root = Path.cwd()
     if command == "snapshot":
         pull_snapshot(root)
+    elif command == "sec":
+        # SEC only, now, whatever the refresh interval. Then seal it.
+        directory = pull_snapshot(root, prices=False, sec="always")
+        seal_snapshot(directory, root / "data" / "ledger")
     elif command == "seal":
         if "--all" in args[1:]:
             seal_all(root)
@@ -147,7 +166,18 @@ def _last_sessions(path: Path, key: str | None) -> dict[str, date]:
     return out
 
 
-def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) -> Path:
+def pull_snapshot(
+    root: Path,
+    *,
+    now: datetime | None = None,
+    pause=time.sleep,
+    prices: bool = True,
+    sec: str = "due",
+    environ=os.environ,
+    opener=None,
+) -> Path:
+    """Pull one snapshot. `sec` is "due" (when the last SEC pull is older than
+    refresh_days), "always", or "never". Without a contact SEC is skipped."""
     study = load_study(root / "configs" / "study.toml")
     constituents, benchmarks = load_universe(root / "configs" / "universe.toml")
     pulled_at = now or datetime.now(UTC)
@@ -159,7 +189,91 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
     if staging.exists():
         shutil.rmtree(staging)
     symbols = [row.ticker for row in constituents + benchmarks]
-    plan = pull_plan(study, root / "data" / "ledger", symbols, pulled_at)
+    files: list[tuple[str, str, bytes]] = []
+    meta: dict = {
+        "snapshot_id": sid,
+        "pulled_at": pulled_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "history_start": study.history_start.isoformat(),
+        "index_start": study.index_start.isoformat(),
+    }
+    if prices:
+        plan = pull_plan(study, root / "data" / "ledger", symbols, pulled_at)
+        meta["mode"] = plan.mode
+        files.extend(_pull_prices(study, symbols, plan, pulled_at, pause))
+    else:
+        meta["mode"] = "sec"
+    contact = sec_contact(environ)
+    due = sec == "always" or (
+        sec == "due" and _sec_due(root / "data" / "snapshots", pulled_at, study.sec_refresh_days)
+    )
+    if due and not study.sec_concept:
+        print("SEC skipped: no [fundamentals] in configs/study.toml")
+    elif due and contact is None:
+        print("SEC skipped: set BUBBLE_SEC_CONTACT to the contact SEC should see")
+    elif due:
+        sec_files, sec_meta = _pull_sec(study, constituents, contact, pause, opener)
+        files.extend(sec_files)
+        meta["sec"] = sec_meta
+    if not files:
+        raise SystemExit("nothing to pull")
+    write_snapshot(staging, files, meta)
+    staging.rename(dest)
+    print(f"wrote {dest}")
+    return dest
+
+
+def _sec_due(snapshots: Path, pulled_at: datetime, refresh_days: int) -> bool:
+    last = None
+    for manifest in snapshots.glob("*/manifest.json"):
+        body = json.loads(manifest.read_text())
+        if "sec" in body:
+            when = _pulled_at(body["pulled_at"])
+            last = when if last is None else max(last, when)
+    return last is None or pulled_at - last >= timedelta(days=refresh_days)
+
+
+def _pull_sec(study, constituents, contact: str, pause, opener) -> tuple[list, dict]:
+    """Every configured concept for every constituent SEC lists. A concept a company
+    does not report answers 404 and is noted in the manifest, not stored."""
+    headers = sec_headers(contact)
+    print("sec tickers")
+    ciks = parse_tickers(fetch_bytes(study.sec_tickers, headers=headers, opener=opener))
+    files: list[tuple[str, str, bytes]] = []
+    found: dict[str, int] = {}
+    unlisted: list[str] = []
+    absent: list[str] = []
+    for row in constituents:
+        cik = ciks.get(row.ticker)
+        if cik is None:
+            unlisted.append(row.ticker)
+            continue
+        found[row.ticker] = cik
+        kept = 0
+        for _, concepts in study.metrics:
+            for concept in concepts:
+                taxonomy, tag = concept.split(":")
+                url = study.sec_concept.format(cik=cik, taxonomy=taxonomy, tag=tag)
+                pause(study.sec_pause)
+                try:
+                    payload = fetch_bytes(url, headers=headers, opener=opener, pause=pause)
+                except urllib.error.HTTPError as exc:
+                    if exc.code != 404:
+                        raise
+                    absent.append(f"{row.ticker} {concept}")
+                    continue
+                files.append((concept_path(row.ticker, taxonomy, tag), url, payload))
+                kept += 1
+        print(f"sec {row.ticker} CIK {cik}: {kept} concepts")
+    meta = {
+        "ciks": found,
+        "not_at_sec": unlisted,
+        "absent": absent,
+        "facts_from": study.facts_from.isoformat(),
+    }
+    return files, meta
+
+
+def _pull_prices(study, symbols, plan, pulled_at, pause) -> list[tuple[str, str, bytes]]:
     period2 = int(pulled_at.timestamp()) + 86400
     files: list[tuple[str, str, bytes]] = []
     for index, symbol in enumerate(symbols):
@@ -205,20 +319,7 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
             fetch_bytes(fear_url, headers=CNN_HEADERS),
         )
     )
-    write_snapshot(
-        staging,
-        files,
-        {
-            "snapshot_id": sid,
-            "pulled_at": pulled_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "mode": plan.mode,
-            "history_start": study.history_start.isoformat(),
-            "index_start": study.index_start.isoformat(),
-        },
-    )
-    staging.rename(dest)
-    print(f"wrote {dest}")
-    return dest
+    return files
 
 
 def seal_latest(root: Path) -> None:
@@ -253,6 +354,9 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     yields_in = []
     fear_in = []
     components_in = []
+    facts_in = []
+    splits_in = []
+    facts_from = date.fromisoformat(manifest.get("sec", {}).get("facts_from", "2020-01-01"))
     unknown_headers: list[str] = []
     for entry in manifest["files"]:
         payload = (snapshot_dir / entry["path"]).read_bytes()
@@ -267,6 +371,7 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
             bars_in.extend(rows)
             # Both adjusted closes of a return come from this one payload.
             returns_in.extend(payload_returns(rows))
+            splits_in.extend(parse_splits(payload, symbol=Path(path).stem))
         elif path.startswith("raw/yahoo_"):
             rows = parse_yahoo_intraday(payload, as_of=moment)
             if not rows:
@@ -278,6 +383,9 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
                 raise ValueError(f"no yields in {path}")
             unknown_headers.extend(skipped)
             yields_in.extend(points)
+        elif path.startswith("raw/sec/"):
+            ticker, _, _ = split_concept_path(path)
+            facts_in.extend(parse_concept(payload, ticker=ticker, facts_from=facts_from))
         elif path.startswith("raw/cnn/"):
             fear, components = parse_fear_greed(payload, as_of=moment)
             if not fear:
@@ -304,12 +412,19 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
         sid,
         sealed_at,
     )
+    facts, fact_revs = seal_facts(read_table(ledger_dir / "facts.csv", SealedFact), facts_in, sid, sealed_at)
+    splits, split_revs = seal_splits(
+        read_table(ledger_dir / "splits.csv", SealedSplit), splits_in, sid, sealed_at
+    )
     revisions = read_revisions(ledger_dir / "revisions.csv")
     # A revision records a vendor value the first time a pull shows it. A later
     # pull (or a replay of the same one) that shows the same value again adds
     # nothing. A new vendor value for the same key is a new revision.
     logged = {_revision_value(row) for row in revisions}
-    for revision in bar_revs + ret_revs + intraday_revs + yld_revs + fear_revs + component_revs:
+    found = (
+        bar_revs + ret_revs + intraday_revs + yld_revs + fear_revs + component_revs + fact_revs + split_revs
+    )
+    for revision in found:
         if _revision_value(revision) not in logged:
             logged.add(_revision_value(revision))
             revisions.append(revision)
@@ -320,13 +435,16 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
         "yields.csv": write_table(ledger_dir / "yields.csv", yld, SealedYield),
         "fear.csv": write_table(ledger_dir / "fear.csv", fear_rows, SealedFear),
         "fear_components.csv": write_table(ledger_dir / "fear_components.csv", components, SealedComponent),
+        "facts.csv": write_table(ledger_dir / "facts.csv", facts, SealedFact),
+        "splits.csv": write_table(ledger_dir / "splits.csv", splits, SealedSplit),
         "revisions.csv": write_revisions(ledger_dir / "revisions.csv", revisions),
     }
     write_manifest(ledger_dir / "manifest.json", hashes, snapshot_id=sid, sealed_at=sealed_at)
     print(
         f"sealed {sid}: {len(bars)} bars, {len(rets)} returns, {len(intraday)} intraday bars, "
         f"{len(yld)} yields, "
-        f"{len(fear_rows)} fear days, {len(revisions)} revisions"
+        f"{len(fear_rows)} fear days, {len(facts)} SEC facts, {len(splits)} splits, "
+        f"{len(revisions)} revisions"
     )
 
 

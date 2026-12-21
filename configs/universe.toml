@@ -103,6 +103,8 @@ ticker = "TSM"
 name = "TSMC"
 sleeve = "fabrication"
 reason = "Manufactures the accelerators the circle buys."
+# One NYSE ADS is five ordinary shares; TSMC's filings count ordinary shares.
+shares_per_listing = 5
 
 [[constituent]]
 ticker = "ARM"

@@ -1,11 +1,13 @@
 {
   "files": {
     "bars.csv": "c672332054ba98d1f3c4ef5978058ba401eeff1fe268feb7ceae2f23c6b5f9ff",
+    "facts.csv": "5c354a91efe7ec27fc0ca2be58728687f53756ca409b3494c427904198872345",
     "fear.csv": "b11b892bf83e72da5f1aa6ae93f1f0546d355b5e7225372b1257b8649573477d",
     "fear_components.csv": "568bd91ce578ad09fa9ddf3d923a4088fddf1f5e5c30a5544511801304204bb9",
     "intraday.csv": "4808d68ef489037d8d905b83af42888d94c64a7d66e11fd51d57dcd9df782c90",
     "returns.csv": "751b3f58570b2e346ebf5ca10b5133f5b710a375d06f87f1965d422261cc39c8",
     "revisions.csv": "97eb6e0bc51eed178339ccac287e499111ad4600ed9484c3bf7c08081fdd1754",
+    "splits.csv": "7e5dd4824c9a5681720c7ab3c5424449a7ed259f74cba47df60ae66cbb139c3a",
     "yields.csv": "ad0156cc33e877f8f0571c6a91b13c6745a90fd5e948ac1d9f023cdf11db5fb7"
   },
   "sealed_at": "2026-12-20T18:19:04Z",

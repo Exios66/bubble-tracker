@@ -54,6 +54,42 @@ benchmarks = ["SPY", "QQQ", "SMH"]
 # Stretch is the level over its own trailing mean of this many sessions.
 stretch_sessions = 200
 
+[fundamentals]
+# SEC EDGAR XBRL company concepts: revenue, earnings, capital spending and shares, as
+# each filing reported them. See docs/methodology.md, section 5d. SEC asks automated
+# clients to name a contact in the User-Agent. It is read from the BUBBLE_SEC_CONTACT
+# environment variable when a pull runs, and is never written to the repository. With
+# the variable unset, a pull skips SEC.
+tickers = "https://www.sec.gov/files/company_tickers.json"
+concept = "https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/{taxonomy}/{tag}.json"
+# Filings change a few times a quarter, so SEC is asked at most this often.
+refresh_days = 7
+# SEC allows ten requests a second. One every 0.15 seconds stays well under it.
+pause_seconds = 0.15
+# Facts for periods ending before this date are not sealed. Two years before the base
+# is enough for the trailing twelve months on the first session.
+facts_from = "2020-01-01"
+
+[fundamentals.metrics]
+# Concepts in order of preference. A company uses one; a later one fills a period the
+# earlier ones do not report. IFRS concepts cover foreign filers.
+revenue = [
+    "us-gaap:Revenues",
+    "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "us-gaap:SalesRevenueNet",
+    "ifrs-full:Revenue",
+]
+net_income = ["us-gaap:NetIncomeLoss", "ifrs-full:ProfitLossAttributableToOwnersOfParent"]
+capex = [
+    "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+    "us-gaap:PaymentsToAcquireProductiveAssets",
+    "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+]
+shares = [
+    "dei:EntityCommonStockSharesOutstanding",
+    "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+]
+
 [report]
 highlight_yields = ["DGS3MO", "DGS2", "DGS10", "DGS30"]
 equity_benchmarks = ["SPY", "QQQ", "IWM", "DIA", "VTI"]

@@ -14,6 +14,9 @@ class Name:
     name: str
     group: str
     reason: str
+    # Ordinary shares behind one listed share or ADS. A share count from a filing is
+    # divided by this before it is multiplied by the listed price.
+    shares_per_listing: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,13 @@ class Study:
     explosive_seed: int = 20221130
     explosive_benchmarks: tuple[str, ...] = ("SPY", "QQQ", "SMH")
     stretch_sessions: int = 200
+    sec_tickers: str = ""
+    sec_concept: str = ""
+    sec_refresh_days: int = 7
+    sec_pause: float = 0.15
+    facts_from: date = date(2020, 1, 1)
+    # Metric name to XBRL concepts ("taxonomy:tag"), in order of preference.
+    metrics: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def load_universe(path: Path) -> tuple[list[Name], list[Name]]:
@@ -68,6 +78,7 @@ def load_study(path: Path) -> Study:
     report = body["report"]
     intraday = body.get("intraday", {})
     explosive = body.get("explosive", {})
+    fundamentals = body.get("fundamentals", {})
     study = Study(
         history_start=date.fromisoformat(window["history_start"]),
         index_start=date.fromisoformat(window["index_start"]),
@@ -99,7 +110,19 @@ def load_study(path: Path) -> Study:
         explosive_seed=int(explosive.get("seed", 20221130)),
         explosive_benchmarks=tuple(explosive.get("benchmarks", ["SPY", "QQQ", "SMH"])),
         stretch_sessions=int(explosive.get("stretch_sessions", 200)),
+        sec_tickers=fundamentals.get("tickers", ""),
+        sec_concept=fundamentals.get("concept", ""),
+        sec_refresh_days=int(fundamentals.get("refresh_days", 7)),
+        sec_pause=float(fundamentals.get("pause_seconds", 0.15)),
+        facts_from=date.fromisoformat(fundamentals.get("facts_from", "2020-01-01")),
+        metrics=tuple(
+            (metric, tuple(tags)) for metric, tags in fundamentals.get("metrics", {}).items()
+        ),
     )
+    for _, tags in study.metrics:
+        for tag in tags:
+            if tag.count(":") != 1:
+                raise ValueError(f"a concept is taxonomy:tag, not {tag!r}")
     if study.intraday_window_days >= 60:
         raise ValueError("the vendor serves intraday bars for under 60 days; window_days must be below 60")
     if study.weighting != "equal":
@@ -115,6 +138,7 @@ def _name(row: dict, group_key: str) -> Name:
         name=row["name"],
         group=row[group_key],
         reason=row["reason"],
+        shares_per_listing=float(row.get("shares_per_listing", 1.0)),
     )
 
 
