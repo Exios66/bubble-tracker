@@ -10,7 +10,7 @@ This describes the sealed sample. It is not a forecast.
 
 | Series | From | Return | Max drawdown | Volatility | Best day | Worst day |
 |---|---|---:|---:|---:|---|---|
-| AI Circle Index | 2026-10-16 | -9.3% | -27.8% | 70.2% | +11.0% (23 Nov) | -9.9% (20 Nov) |
+| AI Index | 2026-10-16 | -9.3% | -27.8% | 70.2% | +11.0% (23 Nov) | -9.9% (20 Nov) |
 | SPY | 2026-10-16 | -4.4% | -10.9% | 25.8% | +4.7% (23 Nov) | -4.4% (05 Nov) |
 | QQQ | 2026-10-16 | -4.5% | -16.1% | 38.8% | +7.0% (23 Nov) | -6.5% (05 Nov) |
 | IWM | 2026-10-16 | -0.9% | -9.7% | 24.8% | +3.6% (23 Nov) | -4.6% (05 Nov) |
@@ -58,7 +58,7 @@ Sorted by return over the window.
 
 ISO weeks. A week's return is its last close over the previous week's last close.
 
-| Week ending | AI Circle Index | SPY | QQQ | SMH |
+| Week ending | AI Index | SPY | QQQ | SMH |
 |---|---:|---:|---:|---:|
 | 2026-10-23 | -3.1% | -0.4% | -0.8% | -2.3% |
 | 2026-10-30 | -1.5% | -0.6% | -2.0% | -0.9% |

@@ -158,10 +158,10 @@ def _trailing(
     levels: dict[str, list[tuple[date, float]]],
     study: Study,
 ) -> list[dict]:
-    series = {"AI Circle Index": [point.level for point in headline]}
+    series = {"AI Index": [point.level for point in headline]}
     for symbol, points in levels.items():
         series[symbol] = [level for _, level in points]
-    wanted = ["AI Circle Index", *study.equity_benchmarks, *study.sector_benchmarks, *study.bond_etfs]
+    wanted = ["AI Index", *study.equity_benchmarks, *study.sector_benchmarks, *study.bond_etfs]
     rows = []
     for symbol in wanted:
         values = series.get(symbol) or []
@@ -242,7 +242,7 @@ def _totals(
     levels: dict[str, list[tuple[date, float]]],
 ) -> dict[str, float | None]:
     out: dict[str, float | None] = {
-        "AI Circle Index": headline[-1].level / headline[0].level - 1.0,
+        "AI Index": headline[-1].level / headline[0].level - 1.0,
     }
     for symbol, series in levels.items():
         if len(series) < 2 or series[0][1] <= 0:

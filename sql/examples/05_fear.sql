@@ -1,4 +1,4 @@
--- Mean AI Circle Index return over the five sessions after a sealed Fear & Greed rating.
+-- Mean AI Index return over the five sessions after a sealed Fear & Greed rating.
 SELECT
     rating,
     count(*) AS sessions,

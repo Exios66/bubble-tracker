@@ -49,7 +49,7 @@ def render_exploration(connection: duckdb.DuckDBPyConnection) -> str:
                 "The first year starts on the index base. A later year runs from the",
                 "previous year's last session to this year's last session.",
                 "",
-                "| Year | Last session | AI Circle Index | SPY | SMH |",
+                "| Year | Last session | AI Index | SPY | SMH |",
                 "|---|---|---:|---:|---:|",
             ]
         )

@@ -47,7 +47,7 @@ def _save(fig, path: Path) -> Path:
 def _index_vs_market(measurement: Measurement, path: Path) -> Path:
     fig, ax = plt.subplots(figsize=(10, 5.5))
     sessions, levels = _dates_levels(measurement.headline)
-    ax.plot(sessions, levels, color="#111111", linewidth=1.8, label="AI Circle Index")
+    ax.plot(sessions, levels, color="#111111", linewidth=1.8, label="AI Index")
     colors = {"SPY": "#4c78a8", "QQQ": "#f58518", "IWM": "#54a24b"}
     for symbol, color in colors.items():
         series = measurement.benchmark_levels.get(symbol) or []
@@ -60,7 +60,7 @@ def _index_vs_market(measurement: Measurement, path: Path) -> Path:
             linewidth=1.2,
             label=symbol,
         )
-    ax.set_title("AI Circle Index against SPY, QQQ, and IWM, rebased to 100")
+    ax.set_title("AI Index against SPY, QQQ, and IWM, rebased to 100")
     ax.set_ylabel("Level")
     ax.legend(frameon=False)
     ax.axhline(100, color="#bbbbbb", linewidth=0.8)
@@ -70,7 +70,7 @@ def _index_vs_market(measurement: Measurement, path: Path) -> Path:
 def _index_vs_bonds(measurement: Measurement, path: Path) -> Path:
     fig, ax = plt.subplots(figsize=(10, 5.5))
     sessions, levels = _dates_levels(measurement.headline)
-    ax.plot(sessions, levels, color="#111111", linewidth=1.6, label="AI Circle Index")
+    ax.plot(sessions, levels, color="#111111", linewidth=1.6, label="AI Index")
     for symbol, color in (("AGG", "#4c78a8"), ("TLT", "#e45756")):
         series = measurement.benchmark_levels.get(symbol) or []
         if series:
@@ -81,7 +81,7 @@ def _index_vs_bonds(measurement: Measurement, path: Path) -> Path:
                 linewidth=1.2,
                 label=symbol,
             )
-    ax.set_title("AI Circle Index against the aggregate bond ETF and long Treasuries")
+    ax.set_title("AI Index against the aggregate bond ETF and long Treasuries")
     ax.set_ylabel("Level, rebased to 100")
     ax.legend(frameon=False)
     ax.axhline(100, color="#bbbbbb", linewidth=0.8)
@@ -112,7 +112,7 @@ def write_fear_figure(measurement: Measurement, fear: list[tuple], path: Path) -
     """`fear` is (session, score)."""
     fig, ax = plt.subplots(figsize=(10, 5))
     sessions, levels = _dates_levels(measurement.headline)
-    ax.plot(sessions, levels, color="#111111", linewidth=1.4, label="AI Circle Index")
+    ax.plot(sessions, levels, color="#111111", linewidth=1.4, label="AI Index")
     ax.set_ylabel("Index level")
     twin = ax.twinx()
     window = [
@@ -131,7 +131,7 @@ def write_fear_figure(measurement: Measurement, fear: list[tuple], path: Path) -
         )
     twin.set_ylabel("Fear & Greed score")
     twin.set_ylim(0, 100)
-    ax.set_title("AI Circle Index and the CNN Fear & Greed score")
+    ax.set_title("AI Index and the CNN Fear & Greed score")
     handles, labels = ax.get_legend_handles_labels()
     handles2, labels2 = twin.get_legend_handles_labels()
     ax.legend(handles + handles2, labels + labels2, frameon=False, loc="upper left")
@@ -148,7 +148,7 @@ def _drawdown(measurement: Measurement, path: Path) -> Path:
         color="#1f4e79",
         alpha=0.35,
     )
-    ax.set_title("Drawdown of the AI Circle Index from its running peak")
+    ax.set_title("Drawdown of the AI Index from its running peak")
     ax.set_ylabel("Drawdown")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
     return _save(fig, path)
@@ -176,15 +176,15 @@ def _sleeves(measurement: Measurement, path: Path) -> Path:
 def _calendar_years(measurement: Measurement, path: Path) -> Path:
     """Calendar-year returns. The first year starts on the index base, not on 1 January."""
     series = {
-        "AI Circle Index": [(point.session, point.level) for point in measurement.headline],
+        "AI Index": [(point.session, point.level) for point in measurement.headline],
         "SPY": measurement.benchmark_levels.get("SPY") or [],
         "SMH": measurement.benchmark_levels.get("SMH") or [],
     }
-    years = sorted({session.year for session, _level in series["AI Circle Index"]})
+    years = sorted({session.year for session, _level in series["AI Index"]})
     fig, ax = plt.subplots(figsize=(10, 5))
     width = 0.25
-    colors = {"AI Circle Index": "#111111", "SPY": "#4c78a8", "SMH": "#f58518"}
-    offsets = {"AI Circle Index": -width, "SPY": 0.0, "SMH": width}
+    colors = {"AI Index": "#111111", "SPY": "#4c78a8", "SMH": "#f58518"}
+    offsets = {"AI Index": -width, "SPY": 0.0, "SMH": width}
     for label, points in series.items():
         returns = _year_returns(points)
         ax.bar(
