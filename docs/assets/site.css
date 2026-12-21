@@ -439,6 +439,60 @@ a:hover {
   stroke-width: 1.5;
 }
 
+/* Bubble tests */
+
+.section > h3.sub {
+  margin: calc(var(--line) * 1.5) 0 0;
+  font-size: 21px;
+  line-height: var(--line);
+  font-weight: 520;
+}
+.section > h3.sub + .note {
+  margin-bottom: 12px;
+}
+.stretch-pair {
+  margin-top: var(--line);
+}
+.stretch-pair + .note {
+  margin-top: var(--line);
+}
+#lanes .lane-label {
+  font-weight: 600;
+  fill: var(--ink);
+}
+#lanes .lane-label.index {
+  fill: var(--blue);
+}
+#lanes .lane-label.short {
+  font-weight: 400;
+  fill: var(--graphite);
+}
+#lanes .lane {
+  cursor: default;
+}
+#lanes .lane.pickable {
+  cursor: pointer;
+}
+#lanes .lane.pickable:hover .lane-label {
+  text-decoration: underline;
+}
+#lanes .lane[aria-pressed="true"] .lane-label {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+#lanes .lane:focus {
+  outline: none;
+}
+#lanes .lane:focus-visible .lane-label {
+  outline: 2px solid var(--blue);
+}
+#explosive-chart .pane-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  fill: var(--graphite);
+}
+
 /* Two-month table */
 
 .table-wrap {

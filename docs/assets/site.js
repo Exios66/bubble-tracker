@@ -39,6 +39,7 @@
     compare: new Set(COMPARE.filter((c) => c.on).map((c) => c.ticker)),
     sort: { key: null, dir: "descending" },
     cursor: null,
+    lane: null,
   };
 
   /* Formatting */
@@ -981,10 +982,6 @@
         ".",
       );
     }
-    const tint = (color, a) => {
-      const [r, g, b] = hex(color);
-      return `rgb(${r} ${g} ${b} / ${a})`;
-    };
     smallChart(document.getElementById("fear-chart"), data.sessions, fear.score, {
       color: COLORS.ink,
       min: 0,
@@ -1028,6 +1025,356 @@
         ),
       ),
     );
+  }
+
+  /* Bubble tests */
+
+  // Index of the session on or after an ISO date (sessions are sorted ISO strings).
+  function sessionAt(sessions, iso) {
+    let lo = 0;
+    let hi = sessions.length - 1;
+    if (iso > sessions[hi]) return hi;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sessions[mid] < iso) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  function tint(color, a) {
+    const [r, g, b] = hex(color);
+    return `rgb(${r} ${g} ${b} / ${a})`;
+  }
+  function episodeText(e) {
+    const span = `${fmtDate(e.start)} to ${e.ongoing ? "now" : fmtDate(e.end)}`;
+    return `${span} (${e.sessions} sessions, ${pct(e.ret)})`;
+  }
+  function listWords(items) {
+    if (items.length <= 1) return items.join("");
+    return `${items.slice(0, -1).join("; ")} and ${items[items.length - 1]}`;
+  }
+
+  function renderExplosiveLede(data) {
+    const ex = data.explosive;
+    const meta = data.meta;
+    const node = document.getElementById("explosive-lede");
+    clear(node);
+    const index = ex.rows.find((r) => r.ticker === "INDEX");
+    const own = ex.episodes.filter((e) => e.ticker === "INDEX");
+    const rising = own.filter((e) => e.direction === "rising");
+    const falling = own.filter((e) => e.direction === "falling");
+    node.append(
+      `A bubble, in the sense of Phillips, Shi and Yu, is a stretch where prices grow faster than a random walk could carry them. At each session the test fits every window of at least ${ex.window} sessions that ends there and keeps the most explosive. `,
+    );
+    if (!index || !index.tested) {
+      node.append(`The ${meta.index_name} does not yet have enough sessions to test.`);
+      return;
+    }
+    if (rising.length) {
+      node.append(
+        `The ${meta.index_name} crossed the 95% line and stayed above it for ${ex.min_sessions} sessions or more ${rising.length === 1 ? "once" : `${rising.length} times`}: `,
+        el("b", { text: listWords(rising.map(episodeText)) }),
+        ". ",
+      );
+    } else {
+      node.append(`The ${meta.index_name} has not crossed the 95% line for ${ex.min_sessions} sessions running. `);
+    }
+    if (falling.length) node.append(`It also ran through ${falling.length} accelerating fall${falling.length === 1 ? "" : "s"}. `);
+    const now = index.now;
+    node.append(
+      now === "rising"
+        ? `It is in a rising episode now.`
+        : now === "falling"
+          ? `It is in an accelerating fall now.`
+          : `On ${fmtDate(meta.last)} it is in no episode.`,
+    );
+  }
+
+  function renderExplosiveChart(data) {
+    const ex = data.explosive;
+    const node = document.getElementById("explosive-chart");
+    const sessions = data.sessions;
+    const width = Math.max(320, node.clientWidth || node.parentNode.clientWidth);
+    const narrow = width < 560;
+    const top = narrow ? 190 : 250;
+    const gap = 34;
+    const bottom = narrow ? 130 : 160;
+    const margin = { top: 22, right: narrow ? 54 : 74, bottom: 30, left: 44 };
+    const height = margin.top + top + gap + bottom + margin.bottom;
+    node.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    node.setAttribute("height", height);
+    clear(node);
+    const innerW = width - margin.left - margin.right;
+    const x = (i) => margin.left + (i / (sessions.length - 1)) * innerW;
+
+    // Top pane: the index on a log scale.
+    const levels = data.index;
+    const lmin = Math.min(...levels) / 1.06;
+    const lmax = Math.max(...levels) * 1.06;
+    const y1 = (v) => margin.top + (1 - (Math.log(v) - Math.log(lmin)) / (Math.log(lmax) - Math.log(lmin))) * top;
+    // Bottom pane: the statistic against its critical value.
+    const b0 = margin.top + top + gap;
+    const stats = ex.index_stat.concat(ex.index_cv).filter((v) => v != null);
+    const smin = Math.min(...stats) - 0.2;
+    const smax = Math.max(...stats) + 0.2;
+    const y2 = (v) => b0 + (1 - (v - smin) / (smax - smin)) * bottom;
+
+    const shade = svg("g", {});
+    for (const e of ex.episodes.filter((e) => e.ticker === "INDEX")) {
+      const a = x(sessionAt(sessions, e.start));
+      const b = x(sessionAt(sessions, e.end));
+      const fill = e.direction === "falling" ? tint(COLORS.red, 0.12) : tint(COLORS.blue, 0.12);
+      for (const [y0, h] of [
+        [margin.top, top],
+        [b0, bottom],
+      ]) {
+        shade.append(
+          svg("rect", { x: a, y: y0, width: Math.max(2, b - a), height: h, fill }, [
+            svg("title", { text: `${e.direction === "falling" ? "Accelerating fall" : "Rising episode"}: ${episodeText(e)}` }),
+          ]),
+        );
+      }
+    }
+    node.append(shade);
+
+    const grid = svg("g", { class: "grid" });
+    for (const v of niceTicks(lmin, lmax, true)) {
+      grid.append(
+        svg("line", { x1: margin.left, x2: width - margin.right, y1: y1(v), y2: y1(v) }),
+        svg("text", { x: margin.left - 6, y: y1(v) + 5, "text-anchor": "end", text: String(v) }),
+      );
+    }
+    for (const v of niceTicks(smin, smax, false)) {
+      grid.append(
+        svg("line", { x1: margin.left, x2: width - margin.right, y1: y2(v), y2: y2(v) }),
+        svg("text", { x: margin.left - 6, y: y2(v) + 5, "text-anchor": "end", text: String(v).replace("-", MINUS) }),
+      );
+    }
+    for (const t of spaced(dateTicks(sessions), x, 48)) {
+      grid.append(svg("text", { x: x(t.i), y: height - 6, "text-anchor": "middle", text: t.text }));
+    }
+    grid.append(
+      svg("text", { class: "pane-label", x: margin.left, y: margin.top - 8, text: `${data.meta.index_name}, log scale` }),
+      svg("text", { class: "pane-label", x: margin.left, y: b0 - 8, text: "Test statistic (BSADF)" }),
+    );
+    node.append(grid);
+
+    const line = (values, y) => {
+      let d = "";
+      let pen = false;
+      values.forEach((v, i) => {
+        if (v == null) {
+          pen = false;
+          return;
+        }
+        d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+        pen = true;
+      });
+      return d;
+    };
+    node.append(
+      svg("path", { class: "series", d: line(levels, y1), stroke: COLORS.blue, "stroke-width": 2 }),
+      svg("path", { class: "series", d: line(ex.index_cv, y2), stroke: COLORS.red, "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
+      svg("path", { class: "series", d: line(ex.index_stat, y2), stroke: COLORS.ink, "stroke-width": 1.5 }),
+    );
+    const last = sessions.length - 1;
+    const end = (text, y, fill) =>
+      svg("text", { class: "end-label", x: x(last) + 6, y: y + 4, fill, text });
+    const stat = ex.index_stat[last];
+    const cv = ex.index_cv[last];
+    const labels = [];
+    if (stat != null) labels.push({ y: y2(stat), text: "statistic", fill: COLORS.ink });
+    if (cv != null) labels.push({ y: y2(cv), text: "95% line", fill: COLORS.red });
+    if (labels.length === 2 && Math.abs(labels[0].y - labels[1].y) < 16) {
+      const mid = (labels[0].y + labels[1].y) / 2;
+      const up = labels[0].y < labels[1].y ? 0 : 1;
+      labels[up].y = mid - 8;
+      labels[1 - up].y = mid + 8;
+    }
+    for (const l of labels) node.append(end(l.text, l.y, l.fill));
+    node.append(end(levels[last].toFixed(0), y1(levels[last]), COLORS.blue));
+  }
+
+  function renderLanes(data) {
+    const ex = data.explosive;
+    const node = document.getElementById("lanes");
+    const sessions = data.sessions;
+    const width = Math.max(320, node.clientWidth || node.parentNode.clientWidth);
+    const narrow = width < 560;
+    const row = narrow ? 22 : 24;
+    const margin = { top: 6, right: 12, bottom: 30, left: narrow ? 52 : 62 };
+    const rows = ex.rows;
+    const height = margin.top + rows.length * row + 10 + margin.bottom;
+    node.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    node.setAttribute("height", height);
+    clear(node);
+    const innerW = width - margin.left - margin.right;
+    const x = (i) => margin.left + (i / (sessions.length - 1)) * innerW;
+    const grid = svg("g", { class: "grid" });
+    for (const t of spaced(dateTicks(sessions), x, 48)) {
+      grid.append(
+        svg("line", { x1: x(t.i), x2: x(t.i), y1: margin.top, y2: height - margin.bottom + 4 }),
+        svg("text", { x: x(t.i), y: height - 6, "text-anchor": "middle", text: t.text }),
+      );
+    }
+    node.append(grid);
+
+    let offset = margin.top;
+    rows.forEach((r, k) => {
+      // A small gap sets the index apart from the names, and the names from the benchmarks.
+      if (k > 0 && r.kind !== rows[k - 1].kind) offset += 5;
+      const yMid = offset + row / 2;
+      offset += row;
+      const own = ex.episodes.filter((e) => e.ticker === r.ticker);
+      const lane = svg("g", { class: "lane" });
+      const labelClass = `lane-label${r.kind === "index" ? " index" : ""}${r.tested ? "" : " short"}`;
+      lane.append(
+        svg("text", {
+          class: labelClass,
+          x: margin.left - 8,
+          y: yMid + 5,
+          "text-anchor": "end",
+          text: r.kind === "index" ? "Index" : r.ticker,
+        }),
+      );
+      if (!r.tested) {
+        lane.append(
+          svg("text", { class: "lane-label short", x: margin.left + 4, y: yMid + 5, text: "too few sessions to test" }),
+        );
+      } else {
+        const from = x(sessionAt(sessions, r.first) + ex.window);
+        lane.append(
+          svg("line", {
+            x1: Math.min(from, x(sessions.length - 1)),
+            x2: x(sessions.length - 1),
+            y1: yMid,
+            y2: yMid,
+            stroke: COLORS.ruling,
+            "stroke-width": 1,
+          }),
+        );
+        for (const e of own) {
+          const a = x(sessionAt(sessions, e.start));
+          const b = x(sessionAt(sessions, e.end));
+          lane.append(
+            svg("rect", {
+              x: a,
+              y: yMid - row * 0.3,
+              width: Math.max(3, b - a),
+              height: row * 0.6,
+              fill: e.direction === "falling" ? COLORS.red : COLORS.blue,
+            }, [svg("title", { text: `${r.ticker === "INDEX" ? data.meta.index_name : r.name}: ${e.direction === "falling" ? "accelerating fall" : "rising"}, ${episodeText(e)}` })]),
+          );
+        }
+      }
+      if (r.tested) {
+        const label = `${r.kind === "index" ? data.meta.index_name : r.name}: ${own.length} episode${own.length === 1 ? "" : "s"}`;
+        lane.setAttribute("tabindex", "0");
+        lane.setAttribute("role", "button");
+        lane.setAttribute("aria-label", label);
+        lane.setAttribute("aria-pressed", state.lane === r.ticker ? "true" : "false");
+        lane.classList.add("pickable");
+        const pick = () => {
+          state.lane = state.lane === r.ticker ? null : r.ticker;
+          renderLanes(data);
+          const again = node.querySelector(`[data-ticker="${r.ticker}"]`);
+          if (again) again.focus();
+        };
+        lane.dataset.ticker = r.ticker;
+        lane.addEventListener("click", pick);
+        lane.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            pick();
+          }
+        });
+        // A transparent hit area so the whole row answers a tap, not only its marks.
+        lane.prepend(svg("rect", { x: 0, y: yMid - row / 2, width, height: row, fill: "transparent" }));
+      }
+      node.append(lane);
+    });
+    renderLanesNote(data);
+  }
+
+  function renderLanesNote(data) {
+    const ex = data.explosive;
+    const note = document.getElementById("lanes-note");
+    clear(note);
+    const pick = state.lane && ex.rows.find((r) => r.ticker === state.lane);
+    if (!pick) {
+      const rising = ex.episodes.filter((e) => e.direction === "rising").length;
+      const falling = ex.episodes.length - rising;
+      const names = ex.rows.filter((r) => r.kind === "constituent");
+      const tested = names.filter((r) => r.tested).length;
+      note.append(
+        `The same test on each of the ${tested} names with enough history and on three market benchmarks: `,
+        el("b", { class: "gain", text: `${rising} rising episode${rising === 1 ? "" : "s"}` }),
+        " in blue, ",
+        el("b", { class: "loss", text: `${falling} accelerating fall${falling === 1 ? "" : "s"}` }),
+        " in red. A name\u2019s line starts once it has a full window. Choose a row for its episodes.",
+      );
+      return;
+    }
+    const own = ex.episodes.filter((e) => e.ticker === pick.ticker);
+    const who = pick.kind === "index" ? data.meta.index_name : `${pick.name} (${pick.ticker})`;
+    note.append(el("b", { text: who }), ": ");
+    if (!own.length) note.append("no episode so far. ");
+    else note.append(listWords(own.map((e) => `${e.direction === "falling" ? "a fall" : "a rise"} ${episodeText(e)}`)), ". ");
+    note.append(
+      `Highest statistic ${pick.gsadf.toFixed(2).replace("-", MINUS)} against a 95% line of ${pick.gsadf_cv.toFixed(2)}; ${count(pick.flagged)} sessions above its line in all.`,
+    );
+  }
+
+  function renderStretch(data) {
+    const ex = data.explosive;
+    const breadthNow = [...ex.breadth].reverse().find((v) => v != null);
+    const stretchNow = [...ex.index_stretch].reverse().find((v) => v != null);
+    const breadthNote = document.getElementById("breadth-note");
+    clear(breadthNote);
+    breadthNote.append(
+      `The share of the index\u2019s names trading above their own ${ex.stretch_sessions}-session average. On ${fmtDate(data.meta.last)}: `,
+      el("b", { text: plainPct(breadthNow, 0) }),
+      ".",
+    );
+    smallChart(document.getElementById("breadth-chart"), data.sessions, ex.breadth, {
+      color: COLORS.ink,
+      min: 0,
+      max: 1,
+      ticks: [0, 0.25, 0.5, 0.75, 1],
+      tickFmt: (v) => `${Math.round(v * 100)}%`,
+    });
+    const stretchNote = document.getElementById("stretch-note");
+    clear(stretchNote);
+    stretchNote.append(
+      `How far the index sits from its own ${ex.stretch_sessions}-session average. On ${fmtDate(data.meta.last)}: `,
+      el("b", { class: tone(stretchNow), text: pct(stretchNow) }),
+      ".",
+    );
+    const present = ex.index_stretch.filter((v) => v != null);
+    smallChart(document.getElementById("stretch-chart"), data.sessions, ex.index_stretch, {
+      color: COLORS.blue,
+      min: Math.min(0, ...present) - 0.05,
+      max: Math.max(0, ...present) + 0.05,
+      tickFmt: (v) => (v === 0 ? "0" : `${v > 0 ? "+" : MINUS}${Math.round(Math.abs(v) * 100)}%`),
+    });
+    const key = document.getElementById("explosive-key");
+    clear(key);
+    key.append(
+      `Critical values come from ${count(ex.reps)} simulated random walks, so the 95% line rises with the number of windows searched. With ${ex.rows.filter((r) => r.tested).length} series tested, some crossings are luck: one series in twenty would cross by chance alone. An episode is not a forecast, and the test says nothing about when a run ends. The `,
+      el("a", { href: "https://github.com/Exios66/bubble-tracker/blob/main/docs/methodology.md", text: "methodology" }),
+      " gives the method and its limits.",
+    );
+  }
+
+  function renderExplosive(data) {
+    if (!data.explosive) {
+      document.getElementById("explosive").hidden = true;
+      return;
+    }
+    renderExplosiveLede(data);
+    renderExplosiveChart(data);
+    renderLanes(data);
+    renderStretch(data);
   }
 
   /* The ledger receipt */
@@ -1103,6 +1450,7 @@
     renderCompare();
     renderRing(data, true);
     renderChart(data);
+    renderExplosive(data);
     renderBook(data);
     renderRates(data);
     renderKept(data);
@@ -1112,6 +1460,11 @@
       pending = null;
       renderRing(data, false);
       renderChart(data);
+      if (data.explosive) {
+        renderExplosiveChart(data);
+        renderLanes(data);
+        renderStretch(data);
+      }
       renderRates(data);
     };
     let lastWidth = window.innerWidth;

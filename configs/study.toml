@@ -38,6 +38,22 @@ interval = "15m"
 window_days = 58
 overlap_days = 5
 
+[explosive]
+# Phillips-Shi-Yu right-tailed ADF tests on log levels from the index base. See
+# docs/methodology.md, section 5c. The shortest window is three months of sessions,
+# close to PSY's rule of 0.01 + 1.8/sqrt(T) of a sample this long.
+window_sessions = 63
+# An episode is at least this many consecutive sessions above the 95% critical
+# value: about log(T) sessions, PSY's minimum duration.
+min_episode_sessions = 7
+# Random walks simulated for critical values, and the seed, so they are reproducible.
+reps = 2000
+seed = 20221130
+# Benchmarks tested beside the index and every name.
+benchmarks = ["SPY", "QQQ", "SMH"]
+# Stretch is the level over its own trailing mean of this many sessions.
+stretch_sessions = 200
+
 [report]
 highlight_yields = ["DGS3MO", "DGS2", "DGS10", "DGS30"]
 equity_benchmarks = ["SPY", "QQQ", "IWM", "DIA", "VTI"]

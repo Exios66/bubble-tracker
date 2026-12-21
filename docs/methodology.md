@@ -221,6 +221,50 @@ session. A name missing a bar holds its last move. Its end point can differ from
 sealed one-session return by a dividend or by the closing auction, so the sealed return
 in the ring is the one to quote.
 
+## 5c. Explosive growth
+
+[`results/explosive.md`](../results/explosive.md) applies the backward sup ADF test of
+Phillips, Shi and Yu (2015, *International Economic Review* 56(4)) to the index, every
+name, and SPY, QQQ and SMH ([`src/bubble/explosive.py`](../src/bubble/explosive.py),
+[`src/bubble/gauge.py`](../src/bubble/gauge.py)). The settings are in the `[explosive]`
+table of `configs/study.toml`.
+
+- **Series.** The log of the chained level, from the index base (30 Nov 2022) or the
+  series' own first close if it lists later. The index is the published equal-weight
+  level. A series with no more than `window_sessions` (63) levels is not tested.
+- **Regression.** For a window of sessions, ordinary least squares of
+  Δy<sub>t</sub> = a + b·y<sub>t−1</sub> + e<sub>t</sub>, with no lagged differences.
+  The statistic is the t-ratio of b. A random walk gives a t-ratio near or below zero;
+  a series that grows in proportion to its own level gives a large positive one.
+- **BSADF.** On session e, the largest t-ratio over every window that ends on e and is
+  at least 63 sessions long. It is first defined on the 63rd session after the first
+  level. The 5 running sums the regression needs are computed once per end session,
+  so the full table costs O(T²) and is exact.
+- **GSADF.** The largest BSADF up to that session.
+- **Critical values.** BSADF and GSADF of `reps` (2,000) driftless Gaussian random
+  walks, drawn with `seed` (20221130), the null of Phillips, Shi and Yu. With an
+  intercept in each regression the statistics do not depend on the scale or the
+  starting level, so one table indexed by the number of sessions serves every series. The 95% quantile on session e is the line a series is held to
+  on its own e-th session. The table is cached in
+  `results/explosive_critical_values.json` and redrawn only when a longer series or a
+  new setting needs it. The line rises with e because more windows are searched.
+- **Episode.** At least `min_episode_sessions` (7) consecutive sessions with BSADF
+  above its 95% line. It is ongoing if it reaches the last session. Its return is from
+  the close before its first session to the close of its last. A rising episode has a
+  positive return. The statistic also crosses in an accelerating fall, which is
+  labelled falling and is not counted as a bubble.
+- **Stretch.** A level over its trailing `stretch_sessions` (200) session mean, minus
+  one. Breadth is the share of the names held in the index that session (weight above
+  zero) whose stretch is above zero. Both start once 200 levels exist.
+
+`results/explosive_daily.csv` holds the statistic and its 95% line for every series
+and session, and `results/explosive_episodes.csv` every episode. The site plots the
+index's statistic, every episode on one time axis, breadth and the index's stretch.
+
+About 24 series are tested at 95%, so a crossing in one of them is weak evidence by
+itself. The test is a description of the sealed path. It does not date the end of an
+episode in advance, and a series in an episode can keep rising or fall the next day.
+
 ## 6. What this does not do
 
 - It does not replace a sealed print when a vendor revises history.
@@ -229,6 +273,7 @@ in the ring is the one to quote.
 - It does not claim that a fear rating predicts the next week. The bucket table is a
   description of the sealed sample.
 - It does not publish a cap-weighted history.
+- It does not call a bubble from the test alone, or say when an episode will end.
 
 ## 7. SQL
 
@@ -254,6 +299,11 @@ The views in `sql/views.sql` are the ones a query is expected to use:
 no `intraday.csv` and loads it empty. `sql/examples/15_recent_window.sql` recovers the
 two-month returns of `results/recent.md`, and `16_intraday.sql` the realized
 volatility over every sealed intraday session.
+
+`explosive` holds the daily statistic and its 95% line, and `explosive_episodes` the
+episodes, loaded from the two CSVs in `results/` when `analyze` has written them.
+`17_explosive_episodes.sql` lists the largest rising episodes. `study` holds the
+index name and title from `configs/study.toml`.
 
 `returns` is the sealed return table. `tr_level` is the level chained from it, filled
 by the same function the report uses. `index_daily`, `index_weight`, and `sleeve_daily`
@@ -296,4 +346,7 @@ open-session drop, the regular-session window, the untraded edge bars, and the
 first-print rule. They check the pull window of a first and a later pull, the
 two-month base date, and the realized volatility. For the site they check the
 rebase and alignment, and that the last session is measured from the previous close and
-weighted like the index. A duplicate seal key is rejected by the table. `make all` is the only target that uses the network.
+weighted like the index. For the explosive test they check the closed-form t-ratio
+against a direct least-squares fit, BSADF against a brute-force loop, that a random
+walk is rarely flagged and an explosive path is, episode boundaries, the critical-value
+cache, the stretch, and that a crash is labelled falling. A duplicate seal key is rejected by the table. `make all` is the only target that uses the network.

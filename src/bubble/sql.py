@@ -70,6 +70,7 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
             _REVISION_COLUMNS,
         )
         _load_index(connection, root)
+        _load_explosive(connection, root)
         _execute_script(connection, (sql_dir() / "views.sql").read_text())
     except Exception:
         connection.close()
@@ -193,6 +194,17 @@ def _load_csv(
     )
 
 
+def _load_explosive(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
+    """The derived explosive-growth tables, if analyze has written them."""
+    results = root / "results"
+    daily = results / "explosive_daily.csv"
+    if daily.exists() and daily.stat().st_size > 0:
+        _load_csv(connection, "explosive", daily, _EXPLOSIVE, _EXPLOSIVE_COLUMNS)
+    episodes = results / "explosive_episodes.csv"
+    if episodes.exists() and episodes.stat().st_size > 0:
+        _load_csv(connection, "explosive_episodes", episodes, _EPISODES, _EPISODE_COLUMNS)
+
+
 def _load_levels(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
     """Fill tr_level with the level chained from sealed returns, as the report does."""
     ledger = root / "data" / "ledger"
@@ -266,6 +278,14 @@ _INTRADAY = """
 SELECT symbol, session, bar_time, stamp, open, high, low, close, volume::BIGINT, snapshot_id, sealed_at
 """
 
+_EXPLOSIVE = """
+SELECT series, session, bsadf, cv95
+"""
+
+_EPISODES = """
+SELECT series, "start", "end", sessions, ongoing, direction, peak_session, peak_bsadf, "return"
+"""
+
 _YIELDS = """
 SELECT series, session, value, snapshot_id, sealed_at
 """
@@ -314,6 +334,23 @@ _INTRADAY_COLUMNS = {
     "volume": "BIGINT",
     "snapshot_id": "VARCHAR",
     "sealed_at": "VARCHAR",
+}
+_EXPLOSIVE_COLUMNS = {
+    "series": "VARCHAR",
+    "session": "DATE",
+    "bsadf": "DOUBLE",
+    "cv95": "DOUBLE",
+}
+_EPISODE_COLUMNS = {
+    "series": "VARCHAR",
+    "start": "DATE",
+    "end": "DATE",
+    "sessions": "INTEGER",
+    "ongoing": "BOOLEAN",
+    "direction": "VARCHAR",
+    "peak_session": "DATE",
+    "peak_bsadf": "DOUBLE",
+    "return": "DOUBLE",
 }
 _YIELD_COLUMNS = {
     "series": "VARCHAR",

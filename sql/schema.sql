@@ -134,3 +134,27 @@ CREATE TABLE sleeve_daily (
     n_names INTEGER NOT NULL,
     PRIMARY KEY (sleeve, session)
 );
+
+-- Derived, not sealed: the explosive-growth test that bubble analyze writes to
+-- results/explosive_daily.csv and results/explosive_episodes.csv. Empty until analyze
+-- has run. Series INDEX is the index. See docs/methodology.md, section 5c.
+CREATE TABLE explosive (
+    series VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    bsadf DOUBLE,
+    cv95 DOUBLE,
+    PRIMARY KEY (series, session)
+);
+
+CREATE TABLE explosive_episodes (
+    series VARCHAR NOT NULL,
+    first_session DATE NOT NULL,
+    last_session DATE NOT NULL,
+    sessions INTEGER NOT NULL,
+    ongoing BOOLEAN NOT NULL,
+    direction VARCHAR NOT NULL,
+    peak_session DATE NOT NULL,
+    peak_bsadf DOUBLE NOT NULL,
+    ret DOUBLE,
+    PRIMARY KEY (series, first_session)
+);

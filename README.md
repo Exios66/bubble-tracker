@@ -74,6 +74,25 @@ benchmark. The vendor keeps those for about 60 days, so the first intraday pull 
 record keeps them after the vendor drops them. `results/recent.md` uses them for
 intraday realized volatility and session range.
 
+## Bubble tests
+
+[`results/explosive.md`](results/explosive.md) runs the Phillips–Shi–Yu test for
+explosive growth on the index, each name, and SPY, QQQ and SMH. The index's highest
+statistic is 2.47 against a 95% line of 2.35. It grew faster than a random walk could
+carry it three times, all before mid-2024:
+
+| Episode | Sessions | Return |
+|---|---:|---:|
+| 17 May 2023 to 19 Jul 2023 | 43 | +40.5% |
+| 2 Feb 2024 to 18 Mar 2024 | 31 | +22.2% |
+| 12 Jun 2024 to 21 Jun 2024 | 7 | +7.8% |
+
+On 18 Dec 2026 it is in no episode, 10.7% below its 200-session average, with 33% of
+its names above their own. NVDA's only flag since 2024 is a fall: −27.7% from 12 to
+20 Nov 2026. With 23 series tested, some crossings are expected by chance.
+
+![The index and its test statistic, with episodes shaded](results/figures/explosive_index.png)
+
 ## SQL
 
 The CSVs stay the receipt. `make sql` loads them into a DuckDB database at
@@ -139,8 +158,9 @@ data/snapshots/         raw vendor payloads and their sha256
 data/ledger/            sealed bars, session returns, 15-minute bars, yields, fear-and-greed,
                         revisions, manifest
 sql/                    DuckDB schema, views, and the example queries
-results/                summary.md, recent.md, exploration.md, sql.md, CSV tables, figures/
-src/bubble/             parse, seal, index, SQL load, report
+results/                summary.md, recent.md, exploration.md, explosive.md, sql.md,
+                        CSV tables, figures/, and the cached critical values
+src/bubble/             parse, seal, index, SQL load, report, explosive-growth test
 tests/                  synthetic payloads only
 ```
 
