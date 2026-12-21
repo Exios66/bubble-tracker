@@ -131,7 +131,7 @@ stamp (`AAA 2026-12-17T14:45:00Z`), so each restated bar is its own row.
 
 ## 4. The index
 
-The AI Index is equal-weight. Each constituent is one seat. Market-cap weights
+The AI Build-out Index is equal-weight. Each constituent is one seat. Market-cap weights
 are not used: the chart payload does not include a point-in-time share count, and
 painting today's shares backward would invent a history the ledger did not observe.
 SpaceX and Anthropic each have one seat, the same as every other name. Their own

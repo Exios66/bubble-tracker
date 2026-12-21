@@ -16,7 +16,7 @@ WITH bounds AS (
 
 windowed AS (
     SELECT
-        'AI Index' AS series,
+        'AI Build-out Index' AS series,
         'index' AS role,
         'index' AS group_name,
         min(i.session) AS from_session,

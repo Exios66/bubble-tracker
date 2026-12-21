@@ -16,7 +16,7 @@ The index peaked at 1242.8 on 2026-06-02. The worst drawdown from a running peak
 The first year starts on the index base. A later year runs from the
 previous year's last session to this year's last session.
 
-| Year | Last session | AI Index | SPY | SMH |
+| Year | Last session | AI Build-out Index | SPY | SMH |
 |---|---|---:|---:|---:|
 | 2022 | 2022-12-30 | -8.3% | -5.8% | -9.9% |
 | 2023 | 2023-12-29 | +163.8% | +26.2% | +73.4% |

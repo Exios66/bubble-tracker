@@ -30,7 +30,7 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
                 "return_since_anchor": 0.10,
             }
         ],
-        trailing=[{"symbol": "AI Index", "since_anchor": 0.10, "s1": 0.10, "s5": None}],
+        trailing=[{"symbol": "AI Build-out Index", "since_anchor": 0.10, "s1": 0.10, "s5": None}],
         monthly=[],
         weekly=[],
         quarterly=[],
@@ -40,7 +40,7 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
         corr_10y_n=0,
         beta_spy=None,
         beta_spy_n=0,
-        total_returns={"AI Index": 0.10, "SPY": 0.01},
+        total_returns={"AI Build-out Index": 0.10, "SPY": 0.01},
     )
     text = render_summary(
         measurement,

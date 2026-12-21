@@ -1,4 +1,4 @@
-/* AI Index Ledger. Reads data/site.json (written by `bubble analyze`) and draws the
+/* AI Build-out Ledger. Reads data/site.json (written by `bubble analyze`) and draws the
    ring, the path chart, the two-month book, rates and fear, and the ledger receipt.
    No libraries. Every number shown is a ratio of two levels in that file. */
 
