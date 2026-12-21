@@ -24,6 +24,7 @@ from datetime import date
 from pathlib import Path
 
 from bubble.config import Name
+from bubble.gauge import INDEX, Gauge
 from bubble.measure import Measurement
 from bubble.recent import Recent
 from bubble.types import IntradayBar, SealedBar, SealedFear, SealedYield
@@ -38,6 +39,7 @@ def build_site(
     study,
     result: Measurement,
     recent: Recent,
+    gauge: Gauge | None = None,
     bars: list[SealedBar],
     raw_bars: list[SealedBar],
     intraday: list[IntradayBar],
@@ -115,6 +117,7 @@ def build_site(
         "names": names,
         "benchmarks": bench,
         "recent": _recent(recent),
+        "explosive": None if gauge is None else _explosive(gauge, sessions),
         "day": _day(result, raw_bars, intraday, [row.ticker for row in constituents]),
         "rates": {
             "dgs10": _aligned(sessions, ten_year, rebase=False, digits=2),
@@ -174,6 +177,53 @@ def stamp_title(path: Path, title: str) -> None:
         if count != 1:
             raise ValueError(f"{path}: expected one match for {pattern.pattern}, found {count}")
     path.write_text(text)
+
+
+def _explosive(gauge: Gauge, sessions: list[date]) -> dict:
+    index = gauge.test(INDEX)
+    stat = {} if index is None else dict(zip(index.sessions, index.stat, strict=True))
+    cv = {} if index is None else dict(zip(index.sessions, index.cv, strict=True))
+    rows = []
+    for ticker, name, kind in gauge.names:
+        test = gauge.test(ticker)
+        rows.append(
+            {
+                "ticker": ticker,
+                "name": name,
+                "kind": kind,
+                "tested": test is not None,
+                "first": None if test is None else test.first.isoformat(),
+                "gsadf": None if test is None else _round(test.gsadf, 3),
+                "gsadf_cv": None if test is None else _round(test.gsadf_cv, 3),
+                "flagged": None if test is None else test.flagged_sessions,
+                "now": None if test is None else test.now,
+                "stretch": _round(gauge.stretch_now.get(ticker), 4),
+            }
+        )
+    return {
+        "window": gauge.window,
+        "min_sessions": gauge.min_sessions,
+        "reps": gauge.reps,
+        "stretch_sessions": gauge.stretch_sessions,
+        "index_stat": [_round(stat.get(s), 3) for s in sessions],
+        "index_cv": [_round(cv.get(s), 3) for s in sessions],
+        "breadth": [_round(b, 3) for b in gauge.breadth],
+        "index_stretch": [_round(v, 4) for v in gauge.index_stretch],
+        "rows": rows,
+        "episodes": [
+            {
+                "ticker": e.ticker,
+                "start": e.start.isoformat(),
+                "end": e.end.isoformat(),
+                "sessions": e.sessions,
+                "ongoing": e.ongoing,
+                "direction": e.direction,
+                "ret": _round(e.ret, 4),
+                "peak": e.peak_session.isoformat(),
+            }
+            for e in gauge.episodes
+        ],
+    }
 
 
 def _recent(recent: Recent) -> dict:

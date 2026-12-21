@@ -43,6 +43,12 @@ class Study:
     recent_months: int = 2
     # The report's and the site's title. Defaults to the index name.
     title: str = ""
+    explosive_window: int = 63
+    explosive_min_sessions: int = 7
+    explosive_reps: int = 2000
+    explosive_seed: int = 20221130
+    explosive_benchmarks: tuple[str, ...] = ("SPY", "QQQ", "SMH")
+    stretch_sessions: int = 200
 
 
 def load_universe(path: Path) -> tuple[list[Name], list[Name]]:
@@ -61,6 +67,7 @@ def load_study(path: Path) -> Study:
     vendors = body["vendors"]
     report = body["report"]
     intraday = body.get("intraday", {})
+    explosive = body.get("explosive", {})
     study = Study(
         history_start=date.fromisoformat(window["history_start"]),
         index_start=date.fromisoformat(window["index_start"]),
@@ -86,6 +93,12 @@ def load_study(path: Path) -> Study:
         intraday_window_days=int(intraday.get("window_days", 58)),
         intraday_overlap_days=int(intraday.get("overlap_days", 5)),
         recent_months=int(report.get("recent_months", 2)),
+        explosive_window=int(explosive.get("window_sessions", 63)),
+        explosive_min_sessions=int(explosive.get("min_episode_sessions", 7)),
+        explosive_reps=int(explosive.get("reps", 2000)),
+        explosive_seed=int(explosive.get("seed", 20221130)),
+        explosive_benchmarks=tuple(explosive.get("benchmarks", ["SPY", "QQQ", "SMH"])),
+        stretch_sessions=int(explosive.get("stretch_sessions", 200)),
     )
     if study.intraday_window_days >= 60:
         raise ValueError("the vendor serves intraday bars for under 60 days; window_days must be below 60")

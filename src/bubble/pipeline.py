@@ -14,7 +14,14 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from bubble.config import load_study, load_universe
-from bubble.figures import write_fear_figure, write_figures, write_recent_figures, write_yield_figure
+from bubble.figures import (
+    write_explosive_figure,
+    write_fear_figure,
+    write_figures,
+    write_recent_figures,
+    write_yield_figure,
+)
+from bubble.gauge import build_gauge, daily_rows, episode_rows, render_gauge
 from bubble.ledger import (
     read_revisions,
     read_table,
@@ -372,6 +379,7 @@ def analyze(root: Path) -> None:
     (results / "summary.md").write_text(text)
     print(f"wrote {results / 'summary.md'}")
     recent = write_recent(root, study, result, bars, constituents, benchmarks)
+    gauge = write_gauge(root, study, result, bars, constituents, benchmarks)
     intraday = read_table(ledger / "intraday.csv", SealedIntradayBar)
     by_field: dict[str, int] = {}
     for row in revisions:
@@ -381,6 +389,7 @@ def analyze(root: Path) -> None:
         study=study,
         result=result,
         recent=recent,
+        gauge=gauge,
         bars=bars,
         raw_bars=sealed_bars,
         intraday=intraday,
@@ -441,6 +450,37 @@ def write_recent(root: Path, study, result, bars, constituents, benchmarks):
     (results / "recent.md").write_text(render_recent(recent))
     print(f"wrote {results / 'recent.md'}")
     return recent
+
+
+def write_gauge(root: Path, study, result, bars, constituents, benchmarks):
+    """results/explosive.md, its two CSVs and figure, and the cached critical values."""
+    levels: dict[str, list[tuple[date, float]]] = {}
+    for bar in sorted(bars, key=lambda bar: (bar.symbol, bar.session)):
+        levels.setdefault(bar.symbol, []).append((bar.session, bar.adj_close))
+    results = root / "results"
+    gauge = build_gauge(
+        study, result, levels, constituents, benchmarks, results / "explosive_critical_values.json"
+    )
+    _write_rows(results / "explosive_daily.csv", ["series", "session", "bsadf", "cv95"], daily_rows(gauge))
+    _write_rows(
+        results / "explosive_episodes.csv",
+        [
+            "series",
+            "start",
+            "end",
+            "sessions",
+            "ongoing",
+            "direction",
+            "peak_session",
+            "peak_bsadf",
+            "return",
+        ],
+        episode_rows(gauge),
+    )
+    write_explosive_figure(gauge, results / "figures" / "explosive_index.png")
+    (results / "explosive.md").write_text(render_gauge(gauge))
+    print(f"wrote {results / 'explosive.md'}")
+    return gauge
 
 
 def _pulled_at(value: str) -> datetime:

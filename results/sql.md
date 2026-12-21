@@ -697,3 +697,40 @@ ORDER BY realized_vol_pct DESC, ticker;
 | AGG | 2026-10-23 | 2026-12-18 | 40 | 1029 | 2.9 |
 | HYG | 2026-10-23 | 2026-12-18 | 40 | 1028 | 2.9 |
 | SHY | 2026-10-23 | 2026-12-18 | 40 | 1029 | 1.1 |
+
+## Rising explosive episodes of the index and its names, longest first. Derived from results/explosive_episodes.csv: a run of at least the configured number of sessions with the BSADF above its 95% critical value.
+
+```sql
+-- Rising explosive episodes of the index and its names, longest first.
+-- Derived from results/explosive_episodes.csv: a run of at least the configured
+-- number of sessions with the BSADF above its 95% critical value.
+SELECT
+    CASE e.series
+        WHEN 'INDEX' THEN (SELECT value FROM study WHERE key = 'index_name')
+        ELSE e.series
+    END AS series,
+    e.first_session,
+    e.last_session,
+    e.sessions,
+    round(100 * e.ret, 1) AS return_pct,
+    round(e.peak_bsadf, 2) AS peak_bsadf
+FROM explosive_episodes AS e
+LEFT JOIN names AS n ON n.ticker = e.series
+WHERE e.direction = 'rising'
+    AND (e.series = 'INDEX' OR n.role = 'constituent')
+ORDER BY e.sessions DESC, e.first_session, e.series
+LIMIT 10;
+```
+
+| series | first_session | last_session | sessions | return_pct | peak_bsadf |
+|---|---|---|---|---|---|
+| IREN | 2025-08-28 | 2025-11-12 | 54 | 149.2 | 2.25 |
+| NVDA | 2024-01-19 | 2024-04-03 | 52 | 55.8 | 2.2 |
+| AI Build-out Index | 2023-05-17 | 2023-07-19 | 43 | 40.5 | 2.47 |
+| VRT | 2023-08-01 | 2023-09-19 | 35 | 46.3 | 1.43 |
+| SMCI | 2024-01-29 | 2024-03-18 | 35 | 111.0 | 3.4 |
+| VRT | 2023-06-07 | 2023-07-25 | 33 | 29.9 | 1.0 |
+| ASML | 2024-01-24 | 2024-03-08 | 32 | 28.0 | 1.44 |
+| AI Build-out Index | 2024-02-02 | 2024-03-18 | 31 | 22.2 | 2.07 |
+| GOOGL | 2025-12-22 | 2026-02-05 | 31 | 7.8 | 0.94 |
+| SMCI | 2023-06-27 | 2023-08-08 | 30 | 60.5 | 1.11 |

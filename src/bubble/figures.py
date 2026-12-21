@@ -302,3 +302,23 @@ def _recent_constituents(recent, path: Path) -> Path:
     ax.set_xlabel("Return")
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
     return _save(fig, path)
+
+
+def write_explosive_figure(gauge, path: Path) -> Path:
+    """The index on a log scale with its explosive episodes shaded, over its BSADF and critical value."""
+    test = gauge.test("INDEX")
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(10, 7), sharex=True, height_ratios=[3, 2])
+    if test is not None:
+        top.plot(test.sessions, test.levels, color="#111111", linewidth=1.4, label=gauge.index_name)
+        top.set_yscale("log")
+        for episode in test.episodes:
+            for ax in (top, bottom):
+                ax.axvspan(episode.start, episode.end, color="#d62728", alpha=0.15, linewidth=0)
+        bottom.plot(test.sessions, test.stat, color="#1f4e79", linewidth=1.0, label="BSADF")
+        bottom.plot(test.sessions, test.cv, color="#d62728", linewidth=1.0, label="95% critical value")
+    top.set_title(f"{gauge.index_name}: explosive episodes shaded")
+    top.set_ylabel("Level (log scale)")
+    bottom.set_ylabel("Statistic")
+    bottom.legend(frameon=False, loc="upper left")
+    fig.autofmt_xdate()
+    return _save(fig, path)
