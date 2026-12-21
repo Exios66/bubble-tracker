@@ -84,7 +84,7 @@ WITH bounds AS (
 
 compared AS (
     SELECT
-        'AI Index' AS series,
+        'AI Build-out Index' AS series,
         0 AS sort_key,
         last_level / first_level - 1 AS total_return
     FROM bounds
@@ -112,7 +112,7 @@ ORDER BY sort_key, return_pct DESC;
 
 | series | return_pct |
 |---|---|
-| AI Index | 780.9 |
+| AI Build-out Index | 780.9 |
 | SMH | 323.7 |
 | XLK | 154.6 |
 | QQQ | 136.6 |
@@ -157,10 +157,10 @@ ORDER BY series;
 | DGS30 | 3.80 | 5.37 | 157 |
 | DGS3MO | 4.37 | 4.42 | 5 |
 
-## Mean AI Index return over the five sessions after a sealed Fear & Greed rating.
+## Mean AI Build-out Index return over the five sessions after a sealed Fear & Greed rating.
 
 ```sql
--- Mean AI Index return over the five sessions after a sealed Fear & Greed rating.
+-- Mean AI Build-out Index return over the five sessions after a sealed Fear & Greed rating.
 SELECT
     rating,
     count(*) AS sessions,
@@ -568,7 +568,7 @@ WITH bounds AS (
 
 windowed AS (
     SELECT
-        'AI Index' AS series,
+        'AI Build-out Index' AS series,
         'index' AS role,
         'index' AS group_name,
         min(i.session) AS from_session,
@@ -602,7 +602,7 @@ ORDER BY
 
 | series | role | group_name | from_session | return_pct |
 |---|---|---|---|---|
-| AI Index | index | index | 2026-10-16 | -9.3 |
+| AI Build-out Index | index | index | 2026-10-16 | -9.3 |
 | IEF | benchmark | bond_etf | 2026-10-16 | 1.6 |
 | TLT | benchmark | bond_etf | 2026-10-16 | 1.6 |
 | AGG | benchmark | bond_etf | 2026-10-16 | 1.3 |

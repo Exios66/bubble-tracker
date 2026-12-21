@@ -22,7 +22,7 @@ ledger observed as a completed print rather than as backfill.
 
 | | Sealed result |
 |---|---|
-| **AI Index** | **+780.9%** (level 880.9, from 100 on 30 Nov 2022) |
+| **AI Build-out Index** | **+780.9%** (level 880.9, from 100 on 30 Nov 2022) |
 | S&P 500 (`SPY`) | +88.5% |
 | Nasdaq-100 (`QQQ`) | +136.6% |
 | Semiconductors (`SMH`) | +323.7% |
@@ -35,7 +35,7 @@ ledger observed as a completed print rather than as backfill.
 | Anthropic (`ANT`) | First close 19 Nov 2026. In the index from 1 Dec 2026. **+59.6%** from that first close to 18 Dec |
 | Peak | Level 1,242.8 on 2 Jun 2026. On 18 Dec 2026 the index was **29.1%** below that peak |
 
-![AI Index against SPY, QQQ, and IWM](results/figures/index_vs_market.png)
+![AI Build-out Index against SPY, QQQ, and IWM](results/figures/index_vs_market.png)
 
 The index gives every name one seat, rebalanced at the last session of each month.
 That is a choice, not a market-cap portfolio: the vendor chart does not include a
@@ -48,7 +48,7 @@ Full tables, the other charts, and the constituent path for every name:
 [`results/summary.md`](results/summary.md). The year-by-year path, the June 2026 peak,
 and the correlation with SPY and SMH are in [`results/exploration.md`](results/exploration.md).
 
-![Calendar-year returns of the AI Index, SPY, and SMH](results/figures/calendar_years.png)
+![Calendar-year returns of the AI Build-out Index, SPY, and SMH](results/figures/calendar_years.png)
 
 ## The last two months
 
@@ -57,7 +57,7 @@ index, all 13 benchmarks, and all 20 names from the close on 16 Oct 2026 to 18 D
 
 | | Return | Worst drawdown | Volatility |
 |---|---:|---:|---:|
-| **AI Index** | **−9.3%** | −27.8% | 70.2% |
+| **AI Build-out Index** | **−9.3%** | −27.8% | 70.2% |
 | SPY | −4.4% | −10.9% | 25.8% |
 | QQQ | −4.5% | −16.1% | 38.8% |
 | SMH | −12.8% | −29.5% | 77.1% |
