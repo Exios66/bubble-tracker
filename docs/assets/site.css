@@ -1,6 +1,8 @@
 /* The ledger site. Accountant's ledger paper: green ruling, blue ink for gains and the
    index, red ink for losses and the margin rule. Literata for prose, Barlow Semi
-   Condensed for every figure. Body rhythm is 28px, the ruling interval. */
+   Condensed for every figure. As in a real ledger the heading is unruled and the entries
+   below it are ruled, 28px apart, with every line of prose standing on a rule: site.js
+   pads each chart and table so that the text after it lands back on the lines. */
 
 @font-face {
   font-family: "Literata";
@@ -59,6 +61,7 @@
 }
 
 html {
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -67,8 +70,6 @@ body {
   margin: 0;
   color: var(--ink);
   background-color: var(--paper);
-  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), rgb(197 211 192 / 0.55) 0);
-  background-size: 100% var(--line);
   font-family: var(--serif);
   font-size: 18px;
   line-height: var(--line);
@@ -78,6 +79,7 @@ body {
 
 .sheet {
   position: relative;
+  isolation: isolate;
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 32px 0 var(--margin);
@@ -92,6 +94,33 @@ body {
   left: calc(var(--margin) - 28px);
   border-left: 3px double rgb(180 35 24 / 0.42);
   pointer-events: none;
+}
+
+/* The ruled part of the page, edge to edge, each rule just under a baseline. It is painted
+   as a border image because an image drawn outside its box never widens the page. */
+.ruled {
+  padding-top: calc(var(--line) * 2);
+  border-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--line) - 5px),
+      rgb(197 211 192 / 0.7) calc(var(--line) - 5px) calc(var(--line) - 4px),
+      transparent calc(var(--line) - 4px) var(--line)
+    )
+    fill 0 / 0 / 0 100vw;
+}
+
+.skip {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  padding: 8px 14px;
+  background: var(--sheet);
+  border: 1px solid var(--ink);
+  transform: translateY(-80px);
+}
+.skip:focus {
+  transform: none;
 }
 
 a {
@@ -138,11 +167,14 @@ a:hover {
 }
 .masthead nav {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 0 22px;
   font-family: var(--figures);
-  font-size: 16px;
+  font-size: 17px;
 }
 .masthead nav a {
+  padding: 4px 0;
+  white-space: nowrap;
   color: var(--ink);
   text-decoration: none;
 }
@@ -155,9 +187,9 @@ a:hover {
 .lede {
   display: grid;
   grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
-  gap: var(--line) 48px;
-  align-items: start;
-  margin-bottom: calc(var(--line) * 3);
+  gap: var(--line) 56px;
+  align-items: center;
+  margin-bottom: calc(var(--line) * 2);
 }
 
 .lede h1 {
@@ -178,8 +210,10 @@ a:hover {
   max-width: var(--measure);
   margin: 0 0 var(--line);
   color: var(--ink);
+  text-wrap: pretty;
 }
 .lede .deck + .deck {
+  margin-bottom: 0;
   color: var(--graphite);
 }
 
@@ -190,7 +224,7 @@ a:hover {
 .periods {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 22px;
+  gap: 0 22px;
   margin: 0 0 8px;
   padding: 0;
   border: 0;
@@ -199,14 +233,14 @@ a:hover {
 }
 .periods legend {
   float: left;
-  margin-right: 6px;
-  padding: 0;
+  margin-right: 0;
+  padding: 8px 0;
   color: var(--graphite);
 }
 .periods label {
   position: relative;
   cursor: pointer;
-  padding: 2px 0;
+  padding: 8px 0;
   color: var(--graphite);
 }
 .periods input {
@@ -235,6 +269,9 @@ a:hover {
   height: auto;
   margin: 0 auto;
   overflow: visible;
+}
+#ring .hit {
+  fill: transparent;
 }
 #ring .track {
   fill: none;
@@ -303,10 +340,11 @@ a:hover {
 
 .ring-figure figcaption {
   max-width: var(--measure);
-  margin: 4px auto 0;
+  margin: 12px 0 0;
   font-size: 16px;
+  line-height: 24px;
   color: var(--graphite);
-  text-align: center;
+  text-wrap: pretty;
 }
 
 .gain {
@@ -321,12 +359,15 @@ a:hover {
 /* Sections */
 
 .section {
-  margin-bottom: calc(var(--line) * 3);
+  display: flow-root; /* its last child's margin stays inside, so the ruling holds */
+  margin-bottom: calc(var(--line) * 2);
 }
 .section > h2 {
   margin: 0 0 var(--line);
+  position: relative;
+  top: -6px; /* larger type has a lower baseline: lift it back onto the rule */
   font-size: 30px;
-  line-height: calc(var(--line) * 1.5);
+  line-height: var(--line);
   font-weight: 520;
   letter-spacing: -0.008em;
 }
@@ -334,6 +375,7 @@ a:hover {
 .section .prose p {
   max-width: var(--measure);
   margin: 0 0 var(--line);
+  text-wrap: pretty;
 }
 .note {
   color: var(--graphite);
@@ -351,7 +393,7 @@ a:hover {
 .compare {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 0 20px;
   margin: 0 0 12px;
   padding: 0;
   border: 0;
@@ -360,11 +402,11 @@ a:hover {
 }
 .compare legend {
   float: left;
-  margin-right: 6px;
-  padding: 0;
+  padding: 6px 0;
   color: var(--graphite);
 }
 .compare label {
+  padding: 6px 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -372,8 +414,8 @@ a:hover {
 }
 .compare input {
   accent-color: var(--ink);
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
   margin: 0;
 }
 
@@ -441,20 +483,46 @@ a:hover {
 
 /* Bubble tests */
 
+table.entries {
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 0 var(--line);
+  border-collapse: collapse;
+  font-family: var(--figures);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: var(--line);
+}
+.entries th,
+.entries td {
+  padding: 0 0 0 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.entries th {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--graphite);
+}
+.entries th:nth-child(-n + 2),
+.entries td:nth-child(-n + 2) {
+  padding-left: 0;
+  text-align: left;
+}
+.entries td:last-child {
+  font-weight: 600;
+}
+
+.section > h3.sub,
+.kept h3 {
+  position: relative;
+  top: -3px;
+}
 .section > h3.sub {
-  margin: calc(var(--line) * 1.5) 0 0;
+  margin: 0;
+  padding-top: var(--line);
   font-size: 21px;
   line-height: var(--line);
   font-weight: 520;
-}
-.section > h3.sub + .note {
-  margin-bottom: 12px;
-}
-.stretch-pair {
-  margin-top: var(--line);
-}
-.stretch-pair + .note {
-  margin-top: var(--line);
 }
 #lanes .lane-label {
   font-weight: 600;
@@ -566,6 +634,20 @@ table.book {
   min-width: 3.6em;
   font-weight: 600;
 }
+.book button.ticker {
+  margin: -6px 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.book .see {
+  margin-left: 14px;
+}
 .book .name {
   color: var(--graphite);
 }
@@ -576,12 +658,14 @@ table.book {
 .book tr.pickable:hover th {
   background: rgb(197 211 192 / 0.35);
 }
-.book tr[aria-selected="true"] td,
-.book tr[aria-selected="true"] th {
-  background: rgb(35 67 154 / 0.08);
+.book tr.picked td,
+.book tr.picked th {
+  background: #e3e8ec;
 }
-.book tr[aria-selected="true"] .ticker {
-  box-shadow: inset 0 -2px 0 var(--ink);
+.book tr.picked .ticker {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 .book tr.index-row th,
 .book tr.index-row td {
@@ -597,7 +681,7 @@ table.book {
   margin-left: 4px;
 }
 .book .none {
-  color: var(--ruling);
+  color: var(--graphite);
 }
 
 /* Rates and fear */
@@ -605,7 +689,17 @@ table.book {
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 0 24px;
+}
+/* Heading, words, chart and table line up across the two panels. */
+.pair .panel {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.stretch-pair .panel {
+  grid-row: span 3;
 }
 .pair h3 {
   margin: 0 0 4px;
@@ -617,6 +711,7 @@ table.book {
   margin: 0 0 12px;
   font-size: 16px;
   line-height: 24px;
+  text-wrap: pretty;
 }
 .pair .bands text.band {
   font-family: var(--serif);
@@ -625,6 +720,7 @@ table.book {
 }
 
 table.followed {
+  align-self: start;
   width: 100%;
   margin-top: 12px;
   border-collapse: collapse;
@@ -637,6 +733,13 @@ table.followed {
   padding: 4px 8px;
   border-bottom: 1px solid var(--ruling);
   text-align: right;
+}
+.followed td {
+  white-space: nowrap;
+}
+.followed th:last-child,
+.followed td:last-child {
+  padding-right: 0;
 }
 .followed th:first-child,
 .followed td:first-child {
@@ -682,6 +785,12 @@ table.followed {
 }
 .hashes {
   margin: 0 0 var(--line);
+  padding: 4px 16px 8px;
+  background: var(--sheet);
+  border: 1px solid var(--ruling);
+}
+.hashes > div:last-child {
+  border-bottom: 0;
 }
 .hashes > div {
   display: grid;
@@ -720,8 +829,8 @@ code.num {
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: 0 56px;
-  padding: var(--line) 0 calc(var(--line) * 2);
-  border-top: 1px solid var(--ink);
+  padding: calc(var(--line) * 1.5) 0 calc(var(--line) * 2);
+  border-image: linear-gradient(to bottom, var(--ink) 1px, transparent 0) fill 0 / 0 / 0 100vw;
   font-size: 16px;
   color: var(--graphite);
 }
@@ -749,6 +858,9 @@ code.num {
 
 /* The ring inks itself once, round the circle, on first load. */
 @media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
   #ring.inking .node circle.dot {
     animation: ink-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     animation-delay: calc(var(--i) * 38ms);
@@ -783,14 +895,40 @@ code.num {
   .sheet::before {
     left: 16px;
   }
+  .masthead {
+    margin-bottom: calc(var(--line) * 1.5);
+  }
   .pair {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pair .panel {
+    display: block;
+  }
+  .pair .panel + .panel {
+    margin-top: 24px;
+  }
+  .followed th,
+  .followed td {
+    padding: 4px 5px;
   }
   .panel {
     padding: 16px 14px 12px;
   }
   .section > h2 {
-    font-size: 26px;
+    top: -4px;
+    font-size: 24px;
+  }
+  table.entries {
+    font-size: 16px;
+  }
+  .entries th,
+  .entries td {
+    padding-left: 8px;
+  }
+  .book .see {
+    display: block;
+    margin: 0;
+    font-size: 15px;
   }
   table.book {
     min-width: 720px;

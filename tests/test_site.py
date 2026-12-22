@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bubble.site import _aligned, _day, stamp_title, write_site
+from bubble.site import _aligned, _day, stamp_headline, stamp_title, write_site
 from bubble.types import IntradayBar, SealedBar
 
 D1, D2, D3 = date(2026, 12, 16), date(2026, 12, 17), date(2026, 12, 18)
@@ -85,3 +85,24 @@ def test_the_configured_title_is_written_into_the_page(tmp_path):
     page.write_text("<title>No masthead: here</title>")
     with pytest.raises(ValueError):
         stamp_title(page, "New")
+
+
+def test_the_opening_figures_are_written_into_the_page(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(
+        '<h1 id="headline">old\nfigure</h1>\n<p class="deck" id="deck">old</p>\n<p class="deck">kept</p>\n'
+    )
+    site = {
+        "meta": {"index_name": "R&D Index", "anchor": "2022-11-30", "last": "2026-12-01"},
+        "index": [100.0, 1234.5],
+        "benchmarks": [{"ticker": "SPY", "levels": [None, 50.0, 75.0]}],
+    }
+    stamp_headline(page, site)
+    text = page.read_text()
+    assert "$100 put into the R&amp;D Index on 30 Nov 2022 was worth" in text
+    assert '<span class="figure">$1,234.50</span> at the close on 1 Dec 2026.</h1>' in text
+    assert '<span class="figure">$150.00</span>.</p>' in text
+    assert "old" not in text and '<p class="deck">kept</p>' in text
+    page.write_text('<h1 id="headline">no deck</h1>')
+    with pytest.raises(ValueError):
+        stamp_headline(page, site)

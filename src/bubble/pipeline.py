@@ -42,7 +42,7 @@ from bubble.parse import parse_fear_greed, parse_treasury_csv, parse_yahoo_chart
 from bubble.recent import build_recent, render_recent
 from bubble.report import render_summary
 from bubble.returns import chain_levels, payload_returns
-from bubble.site import build_site, stamp_title, write_site
+from bubble.site import build_site, stamp_headline, stamp_title, write_site
 from bubble.snapshot import (
     CNN_HEADERS,
     TREASURY_HEADERS,
@@ -407,11 +407,13 @@ def analyze(root: Path) -> None:
             "intraday": len(intraday),
             "yields": len(yields),
             "fear": len(fear),
+            "components": sum(1 for _ in open(ledger / "fear_components.csv")) - 1,
         },
     )
     write_site(root / "docs" / "data" / "site.json", site)
     if (root / "docs" / "index.html").exists():
         stamp_title(root / "docs" / "index.html", study.title)
+        stamp_headline(root / "docs" / "index.html", site)
     publish(root)
 
 

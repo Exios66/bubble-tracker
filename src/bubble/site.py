@@ -138,8 +138,11 @@ def build_site(
             "score": _aligned(sessions, scores, rebase=False, digits=1),
             "last": None
             if last_fear is None
-            else {"session": last_fear.session.isoformat(), "score": round(last_fear.score, 1),
-                  "rating": last_fear.rating},
+            else {
+                "session": last_fear.session.isoformat(),
+                "score": round(last_fear.score, 1),
+                "rating": last_fear.rating,
+            },
             "buckets": [
                 {
                     "rating": row["rating"],
@@ -176,6 +179,44 @@ def stamp_title(path: Path, title: str) -> None:
         text, count = pattern.subn(lambda match: match.group(1) + escaped + match.group(2), text)
         if count != 1:
             raise ValueError(f"{path}: expected one match for {pattern.pattern}, found {count}")
+    path.write_text(text)
+
+
+def _on(iso: str) -> str:
+    day = date.fromisoformat(iso)
+    return f"{day.day} {day:%b %Y}"
+
+
+def stamp_headline(path: Path, site: dict) -> None:
+    """Write the opening figures into the page, worded as assets/site.js words them.
+
+    The script redraws both sentences from site.json. Writing them here too means the page
+    never opens on an older figure, and a reader without JavaScript sees the current one.
+    """
+    meta = site["meta"]
+    spy = next(row["levels"] for row in site["benchmarks"] if row["ticker"] == "SPY")
+    spy = [level for level in spy if level is not None]
+    name = html.escape(meta["index_name"])
+    sentences = {
+        r'(<h1 id="headline">).*?(</h1>)': (
+            f"$100 put into the {name} on {_on(meta['anchor'])} was worth "
+            f'<span class="figure">${site["index"][-1]:,.2f}</span> at the close on {_on(meta["last"])}.'
+        ),
+        r'(<p class="deck" id="deck">).*?(</p>)': (
+            "The same $100 in the S&amp;P 500 was worth "
+            f'<span class="figure">${100 * spy[-1] / spy[0]:,.2f}</span>.'
+        ),
+    }
+    text = path.read_text()
+    for pattern, sentence in sentences.items():
+        text, count = re.subn(
+            pattern,
+            lambda match, body=sentence: match.group(1) + body + match.group(2),
+            text,
+            flags=re.DOTALL,
+        )
+        if count != 1:
+            raise ValueError(f"{path}: expected one match for {pattern}, found {count}")
     path.write_text(text)
 
 

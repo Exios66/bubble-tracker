@@ -14,7 +14,7 @@ every daily close sealed the first time it is seen.**
 ![Ledger](https://img.shields.io/badge/ledger-SHA--256%20verified-B42318?style=flat-square)
 ![Licence](https://img.shields.io/badge/licence-MIT-5B6470?style=flat-square)
 
-[![The AI Build-out Ledger site: $100 spread evenly across 20 AI companies on 30 Nov 2022 was worth $880.93 on 18 Dec 2026](.github/readme/hero.png)](https://exios66.github.io/bubble-tracker/)
+[![The AI Build-out Ledger site: what $100 put into the index on 30 Nov 2022 is worth now, beside a ring of its 20 companies](.github/readme/hero.png)](https://exios66.github.io/bubble-tracker/)
 
 </div>
 
@@ -169,7 +169,7 @@ flowchart LR
    the checks, rebuilds the site in `docs/`, and pushes to `main`, where GitHub Pages
    serves it.
 
-[![How a print is kept: pulls so far and the ledger's hashes](.github/readme/kept.png)](https://exios66.github.io/bubble-tracker/#kept)
+[![How a close is kept: the latest pulls and the ledger's hashes](.github/readme/kept.png)](https://exios66.github.io/bubble-tracker/#kept)
 
 <details>
 <summary><b>Every risk to the record, and its guard</b></summary>

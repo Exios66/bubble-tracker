@@ -196,14 +196,14 @@
     const h1 = document.getElementById("headline");
     clear(h1);
     h1.append(
-      `$100 spread evenly across the AI financing circle on ${fmtDate(data.meta.anchor)} was worth `,
+      `$100 put into the ${data.meta.index_name} on ${fmtDate(data.meta.anchor)} was worth `,
       figure(money(last)),
       ` at the close on ${fmtDate(data.meta.last)}.`,
     );
     const deck = document.getElementById("deck");
     clear(deck);
     deck.append(
-      "Re-spread evenly at every month\u2019s end. The same $100 in the S&P 500 was worth ",
+      "The same $100 in the S&P 500 was worth ",
       figure(money(100 * (1 + spyRet))),
       ".",
     );
@@ -237,9 +237,12 @@
     clear(ring);
     // On a narrow screen the 640-unit drawing is shown at about half size, so its
     // type is set larger in drawing units to stay readable.
-    const compact = (ring.clientWidth || 640) < 480;
+    const shown = ring.clientWidth || 640;
+    const compact = shown < 480;
+    ring.setAttribute("viewBox", compact ? "10 44 620 556" : "24 60 592 542");
+    const px = (n) => (n * 620) / shown; // n screen pixels, in drawing units
     const size = compact
-      ? { ticker: 26, step: 0, label: 25, compare: 24 }
+      ? { ticker: Math.max(26, px(12.5)), step: 0, label: Math.max(25, px(12.5)), compare: Math.max(24, px(12)) }
       : { ticker: 16, value: 15, step: 18, label: 17, compare: 16 };
     const cx = 320;
     const cy = 320;
@@ -286,18 +289,22 @@
         svg("path", { class: "sleeve-arc", d: `M${x0},${y0} A${arcRadius},${arcRadius} 0 ${large} 1 ${x1},${y1}` }),
       );
       // Text runs along a slightly smaller arc, reversed on the lower half so it reads upright.
-      const tr = lower ? arcRadius - 8 : arcRadius - 12;
-      const [tx0, ty0] = at(lower ? a1 : a0, tr);
-      const [tx1, ty1] = at(lower ? a0 : a1, tr);
+      const type = compact ? Math.max(22, px(12)) : 14;
+      const tr = lower ? arcRadius - 7 : arcRadius - 5 - type * 0.75;
+      // The text path runs past the arc at both ends, so a long name on a short arc is not cut.
+      const slack = Math.min(0.3, (Math.PI * 1.9 - (a1 - a0)) / 2);
+      const [tx0, ty0] = at(lower ? a1 + slack : a0 - slack, tr);
+      const [tx1, ty1] = at(lower ? a0 - slack : a1 + slack, tr);
+      const wide = a1 - a0 + 2 * slack > Math.PI ? 1 : 0;
       const id = `sleeve-${s}`;
       ring.append(
         svg("path", {
           id,
-          d: `M${tx0},${ty0} A${tr},${tr} 0 ${large} ${lower ? 0 : 1} ${tx1},${ty1}`,
+          d: `M${tx0},${ty0} A${tr},${tr} 0 ${wide} ${lower ? 0 : 1} ${tx1},${ty1}`,
           fill: "none",
         }),
       );
-      const text = svg("text", { class: "sleeve-name", dy: lower ? "0.9em" : "0", "font-size": compact ? 22 : 14 });
+      const text = svg("text", { class: "sleeve-name", "font-size": type });
       text.append(svg("textPath", { href: `#${id}`, startOffset: "50%", "text-anchor": "middle", text: SLEEVES[sleeve.key] || sleeve.key }));
       ring.append(text);
     });
@@ -333,12 +340,13 @@
         style: `--i:${i}`,
       });
       node.append(
+        svg("circle", { class: "hit", cx: x, cy: y, r: 28 }),
         svg("circle", { class: "halo", cx: x, cy: y, r: 21 }),
         svg("circle", { class: "dot", cx: x, cy: y, r: 15, fill: ink.fill, stroke: ink.stroke }),
       );
       const cos = Math.cos(angle);
       const anchor = cos > 0.12 ? "start" : cos < -0.12 ? "end" : "middle";
-      const [lx, ly] = at(angle, radius + 28);
+      const [lx, ly] = at(angle, radius + 30);
       const vertical = Math.sin(angle);
       const lines = compact ? 1 : 2;
       const block = size.ticker + size.step * (lines - 1);
@@ -396,9 +404,7 @@
     const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest("#ring .node");
     renderRing(data, false);
     if (focused) document.querySelector(`#ring .node[data-ticker="${ticker}"]`)?.focus();
-    for (const row of document.querySelectorAll("#book tr.pickable")) {
-      row.setAttribute("aria-selected", String(row.dataset.ticker === state.selected));
-    }
+    for (const row of document.querySelectorAll("#book tr.pickable")) markRow(row);
     renderChart(data);
   }
 
@@ -536,11 +542,13 @@
 
   function renderChart(data) {
     const chart = document.getElementById("chart");
-    const width = Math.max(320, chart.clientWidth || chart.parentNode.clientWidth);
+    const width = Math.max(200, chart.clientWidth || chart.parentNode.clientWidth);
     const narrow = width < 560;
     const height = narrow ? 300 : 420;
     const { lines, xs, when, log, ticks } = chartLines(data);
     const endText = (line) => {
+      // On the narrowest phones the line carries its name only; the figures are in the readout.
+      if (width < 300) return line.label;
       const v = [...line.values].reverse().find((value) => value != null);
       return `${line.label} ${pct(v / 100 - 1, narrow ? 0 : 1)}`;
     };
@@ -735,7 +743,7 @@
       recent.months === 2 ? "The last two months" : `The last ${recent.months} months`;
     document.getElementById("recent-note").textContent =
       `From the close on ${fmtDate(recent.base)} to the close on ${fmtDate(recent.last)}: ${recent.sessions} sessions. ` +
-      "A company that listed inside the window is measured from its first close. Pick a row to add its line to the chart above.";
+      "A company that listed inside the window is measured from its first close. Pick a company to add its line to the chart above.";
     const table = document.getElementById("book");
     for (const old of table.querySelectorAll("thead, tbody")) old.remove();
 
@@ -794,12 +802,13 @@
     const tr = el("tr", {
       class: [isName ? "pickable" : "", row.kind === "index" ? "index-row" : ""].join(" ").trim() || null,
       "data-ticker": row.ticker,
-      "aria-selected": isName ? String(state.selected === row.ticker) : null,
     });
     const label = row.kind === "index" ? data.meta.index_name : row.name;
     tr.append(
       el("th", { scope: "row" }, [
-        el("span", { class: "ticker", text: row.kind === "index" ? "Index" : row.ticker }),
+        isName
+          ? el("button", { type: "button", class: "ticker", text: row.ticker, "aria-label": `${row.ticker}, ${label}` })
+          : el("span", { class: "ticker", text: row.kind === "index" ? "Index" : row.ticker }),
         row.kind === "index" ? null : el("span", { class: "name", text: label }),
       ]),
     );
@@ -820,16 +829,22 @@
       tr.append(td);
     }
     if (isName) {
-      tr.tabIndex = 0;
-      tr.addEventListener("click", () => select(row.ticker));
-      tr.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          select(row.ticker);
-        }
+      // The button is the control; a click anywhere else on the row does the same.
+      tr.addEventListener("click", (event) => {
+        if (!event.target.closest("a")) select(row.ticker);
       });
+      markRow(tr);
     }
     return tr;
+  }
+
+  // The chart a pick changes is a long way up the page, so the picked row links to it.
+  function markRow(tr) {
+    const picked = tr.dataset.ticker === state.selected;
+    tr.classList.toggle("picked", picked);
+    tr.querySelector("button.ticker").setAttribute("aria-pressed", String(picked));
+    tr.querySelector(".see")?.remove();
+    if (picked) tr.querySelector("th").append(el("a", { class: "see", href: "#path", text: "See its path" }));
   }
 
   function spark(levels, ret) {
@@ -863,17 +878,19 @@
   /* Rates and fear */
 
   function smallChart(node, sessions, values, opts) {
-    const width = Math.max(280, node.clientWidth || node.parentNode.clientWidth - 48);
+    const width = Math.max(200, node.clientWidth || node.parentNode.clientWidth - 48);
     const height = 220;
-    const margin = { top: 10, right: opts.right || 12, bottom: 26, left: 36 };
     node.setAttribute("viewBox", `0 0 ${width} ${height}`);
     node.setAttribute("height", height);
     clear(node);
-    const innerW = width - margin.left - margin.right;
-    const innerH = height - margin.top - margin.bottom;
     const present = values.filter((v) => v != null);
     const min = opts.min ?? Math.min(...present) - 0.2;
     const max = opts.max ?? Math.max(...present) + 0.2;
+    const marks = (opts.ticks || niceTicks(min, max, false)).map((v) => ({ v, text: opts.tickFmt ? opts.tickFmt(v) : String(v) }));
+    const longest = Math.max(...marks.map((m) => m.text.length));
+    const margin = { top: 10, right: opts.right || 12, bottom: 26, left: 10 + longest * 7.5 };
+    const innerW = width - margin.left - margin.right;
+    const innerH = height - margin.top - margin.bottom;
     const x = (i) => margin.left + (i / (sessions.length - 1)) * innerW;
     const y = (v) => margin.top + (1 - (v - min) / (max - min)) * innerH;
     const grid = svg("g", { class: "grid" });
@@ -897,10 +914,10 @@
         );
       }
     }
-    for (const v of opts.ticks || niceTicks(min, max, false)) {
+    for (const { v, text } of marks) {
       grid.append(
         svg("line", { x1: margin.left, x2: width - margin.right, y1: y(v), y2: y(v) }),
-        svg("text", { x: margin.left - 6, y: y(v) + 5, "text-anchor": "end", text: opts.tickFmt ? opts.tickFmt(v) : String(v) }),
+        svg("text", { x: margin.left - 6, y: y(v) + 5, "text-anchor": "end", text }),
       );
     }
     for (const t of spaced(dateTicks(sessions), x, 48)) {
@@ -933,8 +950,10 @@
       );
     }
     if (meta.corr_10y != null) {
+      const c = meta.corr_10y;
+      const how = Math.abs(c) < 0.1 ? "barely moved with it" : c > 0 ? "tended to rise with it" : "tended to fall as it rose";
       note.append(
-        `The index barely moved with it: the correlation of its daily return with the daily change in the yield was ${meta.corr_10y.toFixed(2).replace("-", MINUS)} over ${count(meta.corr_10y_n)} sessions.`,
+        `The index ${how}: the correlation of its daily return with the daily change in the yield was ${c.toFixed(2).replace("-", MINUS)} over ${count(meta.corr_10y_n)} sessions.`,
       );
     }
     smallChart(document.getElementById("yield-chart"), data.sessions, dgs10, {
@@ -1054,6 +1073,34 @@
     return `${items.slice(0, -1).join("; ")} and ${items[items.length - 1]}`;
   }
 
+  const WORDS = ["no times", "once", "twice", "three times", "four times", "five times", "six times"];
+
+  // The index's own episodes, entered on the ruled lines.
+  function renderEpisodes(data, own) {
+    const table = document.getElementById("explosive-episodes");
+    clear(table);
+    table.hidden = !own.length;
+    if (!own.length) return;
+    table.append(
+      el("caption", { class: "visually-hidden", text: `Episodes of the ${data.meta.index_name}` }),
+      el("thead", {}, [
+        el("tr", {}, ["From", "To", "Sessions", "Return"].map((text) => el("th", { scope: "col", text }))),
+      ]),
+      el(
+        "tbody",
+        {},
+        own.map((e) =>
+          el("tr", {}, [
+            el("td", { text: fmtDate(e.start) }),
+            el("td", { text: e.ongoing ? "now" : fmtDate(e.end) }),
+            el("td", { text: count(e.sessions) }),
+            el("td", {}, [el("span", { class: tone(e.ret), text: pct(e.ret) })]),
+          ]),
+        ),
+      ),
+    );
+  }
+
   function renderExplosiveLede(data) {
     const ex = data.explosive;
     const meta = data.meta;
@@ -1063,6 +1110,7 @@
     const own = ex.episodes.filter((e) => e.ticker === "INDEX");
     const rising = own.filter((e) => e.direction === "rising");
     const falling = own.filter((e) => e.direction === "falling");
+    renderEpisodes(data, own);
     node.append(
       `A bubble, in the sense of Phillips, Shi and Yu, is a stretch where prices grow faster than a random walk could carry them. At each session the test fits every window of at least ${ex.window} sessions that ends there and keeps the most explosive. `,
     );
@@ -1072,9 +1120,7 @@
     }
     if (rising.length) {
       node.append(
-        `The ${meta.index_name} crossed the 95% line and stayed above it for ${ex.min_sessions} sessions or more ${rising.length === 1 ? "once" : `${rising.length} times`}: `,
-        el("b", { text: listWords(rising.map(episodeText)) }),
-        ". ",
+        `The ${meta.index_name} crossed the 95% line and stayed above it for at least ${ex.min_sessions} sessions ${WORDS[rising.length] || `${rising.length} times`}. `,
       );
     } else {
       node.append(`The ${meta.index_name} has not crossed the 95% line for ${ex.min_sessions} sessions running. `);
@@ -1094,7 +1140,7 @@
     const ex = data.explosive;
     const node = document.getElementById("explosive-chart");
     const sessions = data.sessions;
-    const width = Math.max(320, node.clientWidth || node.parentNode.clientWidth);
+    const width = Math.max(200, node.clientWidth || node.parentNode.clientWidth);
     const narrow = width < 560;
     const top = narrow ? 190 : 250;
     const gap = 34;
@@ -1141,7 +1187,7 @@
     for (const v of niceTicks(lmin, lmax, true)) {
       grid.append(
         svg("line", { x1: margin.left, x2: width - margin.right, y1: y1(v), y2: y1(v) }),
-        svg("text", { x: margin.left - 6, y: y1(v) + 5, "text-anchor": "end", text: String(v) }),
+        svg("text", { x: margin.left - 6, y: y1(v) + 5, "text-anchor": "end", text: count(v) }),
       );
     }
     for (const v of niceTicks(smin, smax, false)) {
@@ -1174,7 +1220,7 @@
     };
     node.append(
       svg("path", { class: "series", d: line(levels, y1), stroke: COLORS.blue, "stroke-width": 2 }),
-      svg("path", { class: "series", d: line(ex.index_cv, y2), stroke: COLORS.red, "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
+      svg("path", { class: "series", d: line(ex.index_cv, y2), stroke: COLORS.graphite, "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
       svg("path", { class: "series", d: line(ex.index_stat, y2), stroke: COLORS.ink, "stroke-width": 1.5 }),
     );
     const last = sessions.length - 1;
@@ -1184,7 +1230,7 @@
     const cv = ex.index_cv[last];
     const labels = [];
     if (stat != null) labels.push({ y: y2(stat), text: "statistic", fill: COLORS.ink });
-    if (cv != null) labels.push({ y: y2(cv), text: "95% line", fill: COLORS.red });
+    if (cv != null) labels.push({ y: y2(cv), text: "95% line", fill: COLORS.graphite });
     if (labels.length === 2 && Math.abs(labels[0].y - labels[1].y) < 16) {
       const mid = (labels[0].y + labels[1].y) / 2;
       const up = labels[0].y < labels[1].y ? 0 : 1;
@@ -1192,14 +1238,14 @@
       labels[1 - up].y = mid + 8;
     }
     for (const l of labels) node.append(end(l.text, l.y, l.fill));
-    node.append(end(levels[last].toFixed(0), y1(levels[last]), COLORS.blue));
+    node.append(end(count(Math.round(levels[last])), y1(levels[last]), COLORS.blue));
   }
 
   function renderLanes(data) {
     const ex = data.explosive;
     const node = document.getElementById("lanes");
     const sessions = data.sessions;
-    const width = Math.max(320, node.clientWidth || node.parentNode.clientWidth);
+    const width = Math.max(200, node.clientWidth || node.parentNode.clientWidth);
     const narrow = width < 560;
     const row = narrow ? 22 : 24;
     const margin = { top: 6, right: 12, bottom: 30, left: narrow ? 52 : 62 };
@@ -1239,7 +1285,7 @@
       );
       if (!r.tested) {
         lane.append(
-          svg("text", { class: "lane-label short", x: margin.left + 4, y: yMid + 5, text: "too few sessions to test" }),
+          svg("text", { class: "lane-label short", x: margin.left + 4, y: yMid + 5, text: "too few sessions to test", "paint-order": "stroke", stroke: COLORS.sheet, "stroke-width": 6 }),
         );
       } else {
         const from = x(sessionAt(sessions, r.first) + ex.window);
@@ -1383,17 +1429,30 @@
     const meta = data.meta;
     const pulls = document.getElementById("pulls");
     clear(pulls);
-    meta.snapshots.forEach((id, i) => {
+    // Newest first, and only the latest few: the list grows by one every trading day.
+    const all = meta.snapshots.map((id, i) => ({ id, i })).reverse();
+    all.slice(0, 6).forEach(({ id, i }) => {
       pulls.append(
         el("li", {}, [el("span", { class: "n", text: `${i + 1}.` }), el("span", { class: "when", text: snapshotWhen(id) })]),
       );
     });
+    if (all.length > 6) {
+      pulls.append(
+        el("li", { class: "earlier" }, [
+          el("a", {
+            href: "https://github.com/Exios66/bubble-tracker/tree/main/data/snapshots",
+            text: `${count(all.length - 6)} earlier ${all.length === 7 ? "pull" : "pulls"}`,
+          }),
+        ]),
+      );
+    }
     const rows = {
       "bars.csv": [meta.counts.bars, "daily bars"],
       "returns.csv": [meta.counts.returns, "daily returns"],
       "intraday.csv": [meta.counts.intraday, "15-minute bars"],
       "yields.csv": [meta.counts.yields, "yield points"],
       "fear.csv": [meta.counts.fear, "Fear & Greed days"],
+      "fear_components.csv": [meta.counts.components, "component readings"],
       "revisions.csv": [meta.revisions, "revisions"],
     };
     const hashes = document.getElementById("hashes");
@@ -1411,19 +1470,40 @@
     const revisions = document.getElementById("revisions-note");
     if (meta.revisions === 0) revisions.textContent = "No sealed value has been restated so far.";
     else {
-      const kinds = by.map(([key, n]) => `${count(n)} ${describeRevision(key)}`).join(", ");
+      const kinds = by.map(([key, n]) => describeRevision(key, n));
+      const list = kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds[kinds.length - 1]}` : kinds[0];
+      const untouched = by.every(([key]) => key.endsWith(" volume") || /^(fear|component) /.test(key));
       revisions.textContent =
-        `So far ${count(meta.revisions)} sealed ${meta.revisions === 1 ? "value has" : "values have"} been restated by a later pull: ${kinds}.` +
-        (by.every(([key]) => key.endsWith("volume")) ? " No price, return, yield or Fear & Greed reading has been." : "");
+        `So far a later pull has disagreed with ${count(meta.revisions)} sealed ${meta.revisions === 1 ? "value" : "values"}: ${list}.` +
+        (untouched ? " No price, return or yield has been restated." : "");
     }
     document.getElementById("build-note").textContent =
       `Sealed through ${fmtDate(meta.last)}. Last pull ${snapshotWhen(meta.snapshot_id)}. The ledger is refreshed after each US market close.`;
   }
-  function describeRevision(key) {
+  function describeRevision(key, n) {
     const [kind, field] = key.split(" ");
-    if (kind === "return") return "daily return restatements";
-    const what = { bar: "daily", intraday: "15-minute", yield: "yield", fear: "Fear & Greed" }[kind] || kind;
-    return `${what} ${field} restatements`;
+    const known = {
+      "bar volume": "daily volume",
+      "intraday volume": "15-minute volume",
+      "fear score": "Fear & Greed score",
+      "component value": "Fear & Greed component reading",
+    };
+    const what = known[key] || (kind === "return" ? "daily return" : `${{ bar: "daily", intraday: "15-minute" }[kind] || kind} ${field}`);
+    const small = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    return `${small[n] || count(n)} ${what}${n === 1 ? "" : "s"}`;
+  }
+
+  /* The ruling. Prose is set on a 28px line; a chart or table can be any height, so
+     each one is followed by enough space to bring the next line back onto the ruling. */
+
+  function keepToTheLine() {
+    const LINE = 28;
+    const settle = (node) => {
+      const height = node.getBoundingClientRect().height;
+      node.style.marginBottom = `${Math.ceil((height + 20) / LINE) * LINE - height}px`;
+    };
+    const watch = new ResizeObserver((entries) => entries.forEach((entry) => settle(entry.target)));
+    for (const node of document.querySelectorAll(".ruled .section > :is(.panel, .pair, .table-wrap)")) watch.observe(node);
   }
 
   /* Start */
@@ -1454,6 +1534,7 @@
     renderBook(data);
     renderRates(data);
     renderKept(data);
+    keepToTheLine();
 
     let pending = null;
     const redraw = () => {

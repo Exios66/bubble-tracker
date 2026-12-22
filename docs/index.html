@@ -8,20 +8,28 @@
 <meta property="og:title" content="AI Build-out Ledger">
 <meta property="og:description" content="Twenty AI companies in one equal-weight index, sealed close by close since 30 Nov 2022.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://exios66.github.io/bubble-tracker/">
+<meta property="og:image" content="https://exios66.github.io/bubble-tracker/assets/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A ring of twenty marks on ledger paper, one for each AI company in the index">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://exios66.github.io/bubble-tracker/">
 <meta name="theme-color" content="#eef2ea">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/literata-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/barlow-semi-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css">
-<script src="assets/site.js" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=2">
+<script src="assets/site.js?v=2" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the figures</a>
 <div class="sheet">
 
 <header class="masthead">
   <p class="mark"><a href="./">AI Build-out Ledger</a></p>
   <nav aria-label="Sections">
-    <a href="#path">Path</a>
+    <a href="#path">The market</a>
     <a href="#explosive">Bubble tests</a>
     <a href="#recent">Two months</a>
     <a href="#rates">Rates and fear</a>
@@ -29,13 +37,13 @@
   </nav>
 </header>
 
-<main>
+<main id="main">
 
 <section class="lede" aria-labelledby="headline">
   <div>
-    <h1 id="headline">$100 spread evenly across the AI financing circle on 30 Nov 2022 was worth <span class="figure">$880.93</span> at the close on 18 Dec 2026.</h1>
-    <p class="deck" id="deck">Re-spread evenly at every month&rsquo;s end. The same $100 in the S&amp;P 500 was worth <span class="figure">$188.53</span>.</p>
-    <p class="deck">Twenty companies that build, finance and buy each other&rsquo;s AI capacity, each given one equal seat. Every close is written into a ledger the first time it is seen, and a later disagreement is logged beside it rather than written over it.</p>
+    <h1 id="headline">$100 put into the AI Build-out Index on 30 Nov 2022 was worth <span class="figure">$875.89</span> at the close on 21 Dec 2026.</h1>
+    <p class="deck" id="deck">The same $100 in the S&amp;P 500 was worth <span class="figure">$189.59</span>.</p>
+    <p class="deck">The index is twenty companies that build, finance and buy each other&rsquo;s AI capacity, held in equal shares and evened out at each month&rsquo;s end. Every close is written into a ledger the first time it is seen, and a later disagreement is logged beside it rather than written over it.</p>
     <noscript><p class="noscript">This page draws its charts and tables with JavaScript. The same figures are in the <a href="https://github.com/Exios66/bubble-tracker/tree/main/results">results folder</a> of the repository.</p></noscript>
   </div>
 
@@ -47,6 +55,8 @@
     <figcaption id="ring-caption">Each mark is one company, inked blue for a gain and red for a loss, darker for a larger move. Pick one to follow its path below.</figcaption>
   </figure>
 </section>
+
+<div class="ruled">
 
 <section class="section" id="path" aria-labelledby="path-title">
   <h2 id="path-title">The index against the market</h2>
@@ -63,13 +73,14 @@
 <section class="section" id="explosive" aria-labelledby="explosive-title">
   <h2 id="explosive-title">Faster than a random walk</h2>
   <p id="explosive-lede"></p>
+  <table class="entries" id="explosive-episodes"></table>
   <div class="panel">
     <svg class="chart" id="explosive-chart" role="img" aria-labelledby="explosive-lede"></svg>
   </div>
   <h3 class="sub" id="lanes-title">Every series, every episode</h3>
   <p class="note" id="lanes-note"></p>
   <div class="panel">
-    <svg class="chart" id="lanes" role="img" aria-labelledby="lanes-title lanes-note"></svg>
+    <svg class="chart" id="lanes" role="group" aria-labelledby="lanes-title lanes-note"></svg>
   </div>
   <div class="pair stretch-pair">
     <div class="panel">
@@ -88,7 +99,7 @@
 
 <section class="section" id="recent" aria-labelledby="recent-title">
   <h2 id="recent-title">The last two months</h2>
-  <p id="recent-note">From the close on 16 Oct 2026 to the close on 18 Dec 2026.</p>
+  <p id="recent-note"></p>
   <div class="table-wrap">
     <table class="book" id="book">
       <caption class="visually-hidden">Returns, volatility, deepest fall, best and worst session, and typical intraday range over the last two months</caption>
@@ -116,7 +127,7 @@
 </section>
 
 <section class="section" id="kept" aria-labelledby="kept-title">
-  <h2 id="kept-title">How a print is kept</h2>
+  <h2 id="kept-title">How a close is kept</h2>
   <div class="kept">
     <div class="prose">
       <p>Each pull saves the vendors&rsquo; raw responses untouched, with a SHA&#8209;256 hash of each, before anything is parsed. A session&rsquo;s close is sealed into the ledger the first time a pull sees it completed, and from then on that row does not change.</p>
@@ -126,13 +137,15 @@
       <p>The full method, with every choice and its reason, is in the <a href="https://github.com/Exios66/bubble-tracker/blob/main/docs/methodology.md">methodology</a>. Anyone can rebuild every figure on this page from the ledger with one command, and check the hashes listed here with <code class="num">make verify</code>.</p>
     </div>
     <div>
-      <h3>Pulls so far</h3>
+      <h3>Latest pulls</h3>
       <ol class="pulls" id="pulls"></ol>
       <h3>The ledger as of the last pull</h3>
       <dl class="hashes" id="hashes"></dl>
     </div>
   </div>
 </section>
+
+</div>
 
 </main>
 
@@ -144,6 +157,7 @@
   <div>
     <p><a href="https://github.com/Exios66/bubble-tracker">Source code and sealed ledger on GitHub</a></p>
     <p><a href="https://github.com/Exios66/bubble-tracker/blob/main/docs/methodology.md">Methodology</a></p>
+    <p>Part of <a href="https://exios66.github.io/resume/">Jack J. Burleson&rsquo;s portfolio</a></p>
     <p>Set in Literata and Barlow Semi Condensed.</p>
   </div>
 </footer>
