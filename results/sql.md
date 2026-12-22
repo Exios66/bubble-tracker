@@ -23,12 +23,12 @@ ORDER BY relation;
 
 | relation | rows |
 |---|---|
-| bars | 30987 |
-| fear | 1037 |
-| fear_components | 9327 |
+| bars | 31020 |
+| fear | 1038 |
+| fear_components | 9336 |
 | names | 33 |
-| revisions | 27 |
-| yields | 16381 |
+| revisions | 50 |
+| yields | 16395 |
 
 ## Return of each constituent's chained level, from its first sealed print to its last.
 
@@ -47,26 +47,26 @@ ORDER BY total_return DESC;
 
 | ticker | sleeve | first_session | last_session | return_pct |
 |---|---|---|---|---|
-| VRT | capacity | 2022-11-01 | 2026-12-18 | 1199.2 |
-| NVDA | circle | 2022-11-01 | 2026-12-18 | 948.2 |
-| AVGO | circle | 2022-11-01 | 2026-12-18 | 786.3 |
-| AMD | circle | 2022-11-01 | 2026-12-18 | 759.6 |
-| META | circle | 2022-11-01 | 2026-12-18 | 656.1 |
-| ANET | capacity | 2022-11-01 | 2026-12-18 | 608.5 |
-| TSM | fabrication | 2022-11-01 | 2026-12-18 | 514.3 |
-| APLD | capacity | 2022-11-01 | 2026-12-18 | 435.8 |
-| NBIS | capacity | 2024-10-21 | 2026-12-18 | 430.8 |
-| IREN | capacity | 2022-11-01 | 2026-12-18 | 318.3 |
-| SMCI | capacity | 2022-11-01 | 2026-12-18 | 262.6 |
-| GOOGL | circle | 2022-11-01 | 2026-12-18 | 215.5 |
-| ASML | fabrication | 2022-11-01 | 2026-12-18 | 213.0 |
-| ARM | fabrication | 2023-09-14 | 2026-12-18 | 207.0 |
-| AMZN | circle | 2022-11-01 | 2026-12-18 | 173.1 |
-| MSFT | circle | 2022-11-01 | 2026-12-18 | 105.2 |
-| ORCL | circle | 2022-11-01 | 2026-12-18 | 64.3 |
-| ANT | circle | 2026-11-19 | 2026-12-18 | 59.6 |
-| CRWV | circle | 2025-03-28 | 2026-12-18 | 38.8 |
-| SPCX | named | 2026-06-12 | 2026-12-18 | -4.3 |
+| VRT | capacity | 2022-11-01 | 2026-12-21 | 1221.4 |
+| NVDA | circle | 2022-11-01 | 2026-12-21 | 949.8 |
+| AVGO | circle | 2022-11-01 | 2026-12-21 | 806.1 |
+| AMD | circle | 2022-11-01 | 2026-12-21 | 746.4 |
+| META | circle | 2022-11-01 | 2026-12-21 | 666.8 |
+| ANET | capacity | 2022-11-01 | 2026-12-21 | 622.5 |
+| TSM | fabrication | 2022-11-01 | 2026-12-21 | 519.4 |
+| APLD | capacity | 2022-11-01 | 2026-12-21 | 396.9 |
+| NBIS | capacity | 2024-10-21 | 2026-12-21 | 396.9 |
+| IREN | capacity | 2022-11-01 | 2026-12-21 | 298.2 |
+| SMCI | capacity | 2022-11-01 | 2026-12-21 | 268.1 |
+| GOOGL | circle | 2022-11-01 | 2026-12-21 | 224.0 |
+| ARM | fabrication | 2023-09-14 | 2026-12-21 | 210.1 |
+| ASML | fabrication | 2022-11-01 | 2026-12-21 | 207.3 |
+| AMZN | circle | 2022-11-01 | 2026-12-21 | 178.6 |
+| MSFT | circle | 2022-11-01 | 2026-12-21 | 108.2 |
+| ORCL | circle | 2022-11-01 | 2026-12-21 | 65.0 |
+| ANT | circle | 2026-11-19 | 2026-12-21 | 52.8 |
+| CRWV | circle | 2025-03-28 | 2026-12-21 | 37.2 |
+| SPCX | named | 2026-06-12 | 2026-12-21 | -5.7 |
 
 ## Index return against the equity and bond ETFs, from each series' first print inside the index window to its last.
 
@@ -112,20 +112,20 @@ ORDER BY sort_key, return_pct DESC;
 
 | series | return_pct |
 |---|---|
-| AI Build-out Index | 780.9 |
-| SMH | 323.7 |
-| XLK | 154.6 |
+| AI Build-out Index | 775.9 |
+| SMH | 319.5 |
+| XLK | 155.1 |
 | QQQ | 136.6 |
-| SPY | 88.5 |
-| VTI | 86.2 |
-| DIA | 53.3 |
-| IWM | 50.2 |
-| HYG | 28.7 |
-| SHY | 15.5 |
-| LQD | 15.1 |
-| AGG | 13.4 |
-| IEF | 7.9 |
-| TLT | -7.4 |
+| SPY | 89.6 |
+| VTI | 87.3 |
+| DIA | 53.9 |
+| IWM | 50.6 |
+| HYG | 28.9 |
+| SHY | 15.4 |
+| LQD | 14.9 |
+| AGG | 13.1 |
+| IEF | 7.7 |
+| TLT | -7.8 |
 
 ## Treasury par yields, in percent, from the first print in the index window to the last, and the change in basis points.
 
@@ -152,10 +152,10 @@ ORDER BY series;
 
 | series | first_yield | last_yield | change_bp |
 |---|---|---|---|
-| DGS10 | 3.68 | 4.98 | 130 |
-| DGS2 | 4.38 | 4.81 | 43 |
-| DGS30 | 3.80 | 5.37 | 157 |
-| DGS3MO | 4.37 | 4.42 | 5 |
+| DGS10 | 3.68 | 5.02 | 134 |
+| DGS2 | 4.38 | 4.86 | 48 |
+| DGS30 | 3.80 | 5.41 | 161 |
+| DGS3MO | 4.37 | 4.45 | 8 |
 
 ## Mean index return over the five sessions after a sealed Fear & Greed rating.
 
@@ -174,7 +174,7 @@ ORDER BY rating;
 |---|---|---|
 | extreme fear | 109 | 1.6 |
 | extreme greed | 75 | 1.0 |
-| fear | 303 | 0.2 |
+| fear | 304 | 0.2 |
 | greed | 365 | 2.2 |
 | neutral | 159 | 0.8 |
 
@@ -207,8 +207,8 @@ ORDER BY n.ticker;
 
 | ticker | name | first_session | last_session | in_index_from | return_pct |
 |---|---|---|---|---|---|
-| ANT | Anthropic | 2026-11-19 | 2026-12-18 | 2026-12-01 | 59.6 |
-| SPCX | SpaceX | 2026-06-12 | 2026-12-18 | 2026-07-01 | -4.3 |
+| ANT | Anthropic | 2026-11-19 | 2026-12-21 | 2026-12-01 | 52.8 |
+| SPCX | SpaceX | 2026-06-12 | 2026-12-21 | 2026-07-01 | -5.7 |
 
 ## Correlation of the daily index return with the change in the 10-year yield from the previous index session. A session missing either yield is left out.
 
@@ -233,7 +233,7 @@ WHERE ret IS NOT NULL
 
 | corr_index_d10 | sessions |
 |---|---|
-| 0.03 | 1002 |
+| 0.03 | 1003 |
 
 ## Calendar-year returns. The first year starts at the index base, not on 1 January. A later year runs from the previous year's last session to this year's last session.
 
@@ -313,7 +313,7 @@ ORDER BY i.y;
 | 2023 | 2023-12-29 | 163.8 | 26.2 | 73.4 |
 | 2024 | 2024-12-31 | 75.3 | 24.9 | 39.1 |
 | 2025 | 2025-12-31 | 74.4 | 17.7 | 49.2 |
-| 2026 | 2026-12-18 | 19.1 | 7.9 | 30.7 |
+| 2026 | 2026-12-21 | 18.4 | 8.5 | 29.4 |
 
 ## Peak level, the worst drawdown from a running peak, and where the last session sits relative to that peak. A drawdown that has not recovered stays open.
 
@@ -339,7 +339,7 @@ FROM path;
 
 | peak_session | peak_level | trough_session | max_drawdown_pct | last_from_peak_pct |
 |---|---|---|---|---|
-| 2026-06-02 | 1242.8 | 2026-11-20 | -41.0 | -29.1 |
+| 2026-06-02 | 1242.8 | 2026-11-20 | -41.0 | -29.5 |
 
 ## Monthly index returns. top5_log_share is the five strongest months' share of the summed log return. It is a concentration of the path, not a forecast.
 
@@ -382,7 +382,7 @@ SELECT
 
 | months | up_months | top5_log_share |
 |---|---|---|
-| 49 | 31 | 0.563 |
+| 49 | 31 | 0.565 |
 
 ## Correlation of the daily index return with SPY and with SMH, by calendar year. Both benchmark returns are the sealed daily returns of that ticker.
 
@@ -418,7 +418,7 @@ ORDER BY 1;
 | 2023 | 250 | 0.72 | 0.8 |
 | 2024 | 252 | 0.79 | 0.84 |
 | 2025 | 250 | 0.75 | 0.86 |
-| 2026 | 243 | 0.81 | 0.89 |
+| 2026 | 244 | 0.81 | 0.89 |
 
 ## Correlation over the latest 63 sessions, and the range of that window across the sealed sample. A window needs 63 paired sessions.
 
@@ -475,7 +475,7 @@ WHERE n >= 63;
 
 | windows | median_spy | min_spy | max_spy | median_smh | latest_spy | latest_smh |
 |---|---|---|---|---|---|---|
-| 954 | 0.77 | 0.49 | 0.88 | 0.84 | 0.86 | 0.95 |
+| 955 | 0.77 | 0.49 | 0.88 | 0.84 | 0.86 | 0.95 |
 
 ## Largest single weight between rebalances, and the highest concentration. Equal weight on n names is 1/n. A drifted weight above that is the path between month-end resets, not a different index rule.
 
@@ -534,18 +534,18 @@ ORDER BY sleeve, y;
 | capacity | 2023 | 355.1 |
 | capacity | 2024 | 108.9 |
 | capacity | 2025 | 126.2 |
-| capacity | 2026 | 1.7 |
+| capacity | 2026 | -0.3 |
 | circle | 2022 | -7.4 |
 | circle | 2023 | 107.1 |
 | circle | 2024 | 56.3 |
 | circle | 2025 | 52.6 |
-| circle | 2026 | 13.3 |
+| circle | 2026 | 13.4 |
 | fabrication | 2022 | -9.9 |
 | fabrication | 2023 | 47.5 |
 | fabrication | 2024 | 53.2 |
 | fabrication | 2025 | 33.8 |
 | fabrication | 2026 | 51.1 |
-| named | 2026 | -4.3 |
+| named | 2026 | -5.7 |
 
 ## The last two months: every name and benchmark from the base close to the last. The base is the last index session on or before the same day two months earlier. A name that lists inside the window is measured from its first close. results/recent.md uses the same rule (report.recent_months in study.toml).
 
@@ -602,40 +602,40 @@ ORDER BY
 
 | series | role | group_name | from_session | return_pct |
 |---|---|---|---|---|
-| AI Build-out Index | index | index | 2026-10-16 | -9.3 |
-| IEF | benchmark | bond_etf | 2026-10-16 | 1.6 |
-| TLT | benchmark | bond_etf | 2026-10-16 | 1.6 |
-| AGG | benchmark | bond_etf | 2026-10-16 | 1.3 |
-| LQD | benchmark | bond_etf | 2026-10-16 | 1.1 |
-| SHY | benchmark | bond_etf | 2026-10-16 | 0.6 |
-| HYG | benchmark | bond_etf | 2026-10-16 | 0.5 |
-| IWM | benchmark | us_equity | 2026-10-16 | -0.9 |
-| VTI | benchmark | us_equity | 2026-10-16 | -3.8 |
-| DIA | benchmark | us_equity | 2026-10-16 | -4.2 |
-| SPY | benchmark | us_equity | 2026-10-16 | -4.4 |
-| QQQ | benchmark | us_equity | 2026-10-16 | -4.5 |
-| XLK | benchmark | sector | 2026-10-16 | -8.3 |
-| SMH | benchmark | sector | 2026-10-16 | -12.8 |
-| ANT | constituent | circle | 2026-11-19 | 59.6 |
-| ANET | constituent | capacity | 2026-10-16 | 27.8 |
-| AVGO | constituent | circle | 2026-10-16 | 19.0 |
-| AMZN | constituent | circle | 2026-10-16 | 5.8 |
-| SPCX | constituent | named | 2026-10-16 | 5.5 |
-| META | constituent | circle | 2026-10-16 | 0.5 |
-| AMD | constituent | circle | 2026-10-16 | -3.0 |
-| ORCL | constituent | circle | 2026-10-16 | -6.1 |
-| VRT | constituent | capacity | 2026-10-16 | -7.0 |
-| CRWV | constituent | circle | 2026-10-16 | -9.6 |
-| ASML | constituent | fabrication | 2026-10-16 | -12.5 |
-| TSM | constituent | fabrication | 2026-10-16 | -13.7 |
-| ARM | constituent | fabrication | 2026-10-16 | -14.3 |
-| MSFT | constituent | circle | 2026-10-16 | -14.4 |
-| GOOGL | constituent | circle | 2026-10-16 | -17.0 |
-| SMCI | constituent | capacity | 2026-10-16 | -17.6 |
-| APLD | constituent | capacity | 2026-10-16 | -32.0 |
-| NVDA | constituent | circle | 2026-10-16 | -33.9 |
-| NBIS | constituent | capacity | 2026-10-16 | -35.8 |
-| IREN | constituent | capacity | 2026-10-16 | -47.5 |
+| AI Build-out Index | index | index | 2026-10-21 | -13.0 |
+| IEF | benchmark | bond_etf | 2026-10-21 | 1.6 |
+| AGG | benchmark | bond_etf | 2026-10-21 | 1.1 |
+| LQD | benchmark | bond_etf | 2026-10-21 | 1.0 |
+| TLT | benchmark | bond_etf | 2026-10-21 | 0.9 |
+| SHY | benchmark | bond_etf | 2026-10-21 | 0.7 |
+| HYG | benchmark | bond_etf | 2026-10-21 | 0.5 |
+| IWM | benchmark | us_equity | 2026-10-21 | -2.8 |
+| VTI | benchmark | us_equity | 2026-10-21 | -4.5 |
+| SPY | benchmark | us_equity | 2026-10-21 | -5.1 |
+| DIA | benchmark | us_equity | 2026-10-21 | -5.4 |
+| QQQ | benchmark | us_equity | 2026-10-21 | -6.5 |
+| XLK | benchmark | sector | 2026-10-21 | -10.6 |
+| SMH | benchmark | sector | 2026-10-21 | -16.3 |
+| ANT | constituent | circle | 2026-11-19 | 52.8 |
+| ANET | constituent | capacity | 2026-10-21 | 25.1 |
+| AVGO | constituent | circle | 2026-10-21 | 18.4 |
+| META | constituent | circle | 2026-10-21 | 3.7 |
+| AMZN | constituent | circle | 2026-10-21 | 2.8 |
+| SPCX | constituent | named | 2026-10-21 | -4.7 |
+| ORCL | constituent | circle | 2026-10-21 | -6.3 |
+| VRT | constituent | capacity | 2026-10-21 | -8.0 |
+| AMD | constituent | circle | 2026-10-21 | -8.6 |
+| CRWV | constituent | circle | 2026-10-21 | -11.3 |
+| ARM | constituent | fabrication | 2026-10-21 | -13.0 |
+| GOOGL | constituent | circle | 2026-10-21 | -13.3 |
+| MSFT | constituent | circle | 2026-10-21 | -13.8 |
+| ASML | constituent | fabrication | 2026-10-21 | -15.9 |
+| TSM | constituent | fabrication | 2026-10-21 | -16.8 |
+| SMCI | constituent | capacity | 2026-10-21 | -25.6 |
+| NVDA | constituent | circle | 2026-10-21 | -36.2 |
+| NBIS | constituent | capacity | 2026-10-21 | -42.1 |
+| APLD | constituent | capacity | 2026-10-21 | -45.8 |
+| IREN | constituent | capacity | 2026-10-21 | -51.5 |
 
 ## Every sealed 15-minute session, by ticker. Realized volatility is the root mean of each session's sum of squared 15-minute log returns, times sqrt(252). The overnight gap is not in it.
 
@@ -664,39 +664,39 @@ ORDER BY realized_vol_pct DESC, ticker;
 
 | ticker | first_session | last_session | sessions | bars | realized_vol_pct |
 |---|---|---|---|---|---|
-| ANT | 2026-11-19 | 2026-12-18 | 21 | 525 | 86.6 |
-| IREN | 2026-10-23 | 2026-12-18 | 40 | 1028 | 85.0 |
-| NBIS | 2026-10-23 | 2026-12-18 | 40 | 1028 | 78.3 |
-| CRWV | 2026-10-23 | 2026-12-18 | 40 | 1028 | 77.3 |
-| APLD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 77.1 |
-| AMD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 60.1 |
-| SMCI | 2026-10-23 | 2026-12-18 | 40 | 1028 | 59.6 |
-| ARM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 56.4 |
-| ORCL | 2026-10-23 | 2026-12-18 | 40 | 1028 | 51.1 |
-| VRT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 50.6 |
-| ANET | 2026-10-23 | 2026-12-18 | 40 | 1029 | 42.9 |
-| NVDA | 2026-10-23 | 2026-12-18 | 40 | 1028 | 42.1 |
-| SPCX | 2026-10-23 | 2026-12-18 | 40 | 1028 | 41.9 |
-| AVGO | 2026-10-23 | 2026-12-18 | 40 | 1028 | 40.4 |
-| SMH | 2026-10-23 | 2026-12-18 | 40 | 1028 | 37.9 |
-| TSM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 33.4 |
-| ASML | 2026-10-23 | 2026-12-18 | 40 | 1028 | 30.9 |
-| META | 2026-10-23 | 2026-12-18 | 40 | 1028 | 29.9 |
-| XLK | 2026-10-23 | 2026-12-18 | 40 | 1028 | 26.1 |
-| AMZN | 2026-10-23 | 2026-12-18 | 40 | 1028 | 25.6 |
-| GOOGL | 2026-10-23 | 2026-12-18 | 40 | 1028 | 25.2 |
-| MSFT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 23.0 |
-| QQQ | 2026-10-23 | 2026-12-18 | 40 | 1028 | 20.7 |
-| IWM | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.8 |
-| SPY | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.2 |
-| VTI | 2026-10-23 | 2026-12-18 | 40 | 1028 | 14.1 |
-| DIA | 2026-10-23 | 2026-12-18 | 40 | 1028 | 11.7 |
-| TLT | 2026-10-23 | 2026-12-18 | 40 | 1028 | 6.8 |
-| IEF | 2026-10-23 | 2026-12-18 | 40 | 1028 | 3.9 |
-| LQD | 2026-10-23 | 2026-12-18 | 40 | 1028 | 3.9 |
-| AGG | 2026-10-23 | 2026-12-18 | 40 | 1029 | 2.9 |
-| HYG | 2026-10-23 | 2026-12-18 | 40 | 1028 | 2.9 |
-| SHY | 2026-10-23 | 2026-12-18 | 40 | 1029 | 1.1 |
+| ANT | 2026-11-19 | 2026-12-21 | 22 | 551 | 86.0 |
+| IREN | 2026-10-23 | 2026-12-21 | 41 | 1054 | 84.5 |
+| NBIS | 2026-10-23 | 2026-12-21 | 41 | 1054 | 77.6 |
+| APLD | 2026-10-23 | 2026-12-21 | 41 | 1054 | 76.8 |
+| CRWV | 2026-10-23 | 2026-12-21 | 41 | 1054 | 76.7 |
+| AMD | 2026-10-23 | 2026-12-21 | 41 | 1054 | 59.7 |
+| SMCI | 2026-10-23 | 2026-12-21 | 41 | 1054 | 59.0 |
+| ARM | 2026-10-23 | 2026-12-21 | 41 | 1054 | 56.0 |
+| ORCL | 2026-10-23 | 2026-12-21 | 41 | 1054 | 50.6 |
+| VRT | 2026-10-23 | 2026-12-21 | 41 | 1054 | 50.2 |
+| ANET | 2026-10-23 | 2026-12-21 | 41 | 1055 | 42.5 |
+| NVDA | 2026-10-23 | 2026-12-21 | 41 | 1054 | 41.8 |
+| SPCX | 2026-10-23 | 2026-12-21 | 41 | 1054 | 41.5 |
+| AVGO | 2026-10-23 | 2026-12-21 | 41 | 1054 | 40.2 |
+| SMH | 2026-10-23 | 2026-12-21 | 41 | 1054 | 37.6 |
+| TSM | 2026-10-23 | 2026-12-21 | 41 | 1054 | 33.1 |
+| ASML | 2026-10-23 | 2026-12-21 | 41 | 1054 | 30.7 |
+| META | 2026-10-23 | 2026-12-21 | 41 | 1054 | 29.7 |
+| XLK | 2026-10-23 | 2026-12-21 | 41 | 1054 | 25.9 |
+| AMZN | 2026-10-23 | 2026-12-21 | 41 | 1054 | 25.4 |
+| GOOGL | 2026-10-23 | 2026-12-21 | 41 | 1054 | 25.2 |
+| MSFT | 2026-10-23 | 2026-12-21 | 41 | 1054 | 22.9 |
+| QQQ | 2026-10-23 | 2026-12-21 | 41 | 1054 | 20.5 |
+| IWM | 2026-10-23 | 2026-12-21 | 41 | 1054 | 14.7 |
+| SPY | 2026-10-23 | 2026-12-21 | 41 | 1054 | 14.1 |
+| VTI | 2026-10-23 | 2026-12-21 | 41 | 1054 | 14.0 |
+| DIA | 2026-10-23 | 2026-12-21 | 41 | 1054 | 11.6 |
+| TLT | 2026-10-23 | 2026-12-21 | 41 | 1054 | 6.8 |
+| LQD | 2026-10-23 | 2026-12-21 | 41 | 1054 | 3.9 |
+| IEF | 2026-10-23 | 2026-12-21 | 41 | 1054 | 3.8 |
+| AGG | 2026-10-23 | 2026-12-21 | 41 | 1055 | 2.9 |
+| HYG | 2026-10-23 | 2026-12-21 | 41 | 1054 | 2.9 |
+| SHY | 2026-10-23 | 2026-12-21 | 41 | 1055 | 1.1 |
 
 ## Rising explosive episodes of the index and its names, longest first. Derived from results/explosive_episodes.csv: a run of at least the configured number of sessions with the BSADF above its 95% critical value.
 
