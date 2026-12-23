@@ -10,7 +10,7 @@ every daily close sealed the first time it is seen.**
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-23439A?style=flat-square&logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/SQL-DuckDB-23439A?style=flat-square&logo=duckdb&logoColor=white)
 ![Vanilla JS](https://img.shields.io/badge/Site-vanilla%20JS%20%2B%20SVG-1C2433?style=flat-square&logo=javascript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-65%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-66%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
 ![Ledger](https://img.shields.io/badge/ledger-SHA--256%20verified-B42318?style=flat-square)
 ![Licence](https://img.shields.io/badge/licence-MIT-5B6470?style=flat-square)
 
@@ -30,7 +30,7 @@ model labs themselves. This project asks a plain question about that group:
 > **If you had put $100 into these companies on the day ChatGPT launched, spread evenly,
 > what would it be worth now, and how does that compare with the rest of the market?**
 
-**The answer on 21 Dec 2026: $875.89.** The same $100 in the S&P 500 was worth $189.59.
+**The answer on 22 Dec 2026: $845.38.** The same $100 in the S&P 500 was worth $188.87.
 
 That figure is only useful if it can be trusted, so the project is built like an
 accountant's ledger:
@@ -53,31 +53,31 @@ reports, and a website that updates after each US market close.
 
 ## What it found
 
-*Figures as of the close on 21 Dec 2026. The [live site](https://exios66.github.io/bubble-tracker/)
+*Figures as of the close on 22 Dec 2026. The [live site](https://exios66.github.io/bubble-tracker/)
 carries the latest sealed session.*
 
 | | Result |
 |---|---|
-| **AI Build-out Index** | **+775.9%** (level 875.9, from 100 on 30 Nov 2022) |
-| S&P 500 (`SPY`) | +89.6% |
-| Nasdaq-100 (`QQQ`) | +136.6% |
-| Semiconductors (`SMH`) | +319.5% |
+| **AI Build-out Index** | **+745.4%** (level 845.4, from 100 on 30 Nov 2022) |
+| S&P 500 (`SPY`) | +88.9% |
+| Nasdaq-100 (`QQQ`) | +133.6% |
+| Semiconductors (`SMH`) | +299.6% |
 | US aggregate bonds (`AGG`) | +13.1% |
-| Long Treasuries (`TLT`) | −7.8% |
+| Long Treasuries (`TLT`) | −7.9% |
 | Worst fall from a peak | −41.0%. Annualized volatility 41.3%. It moved about **2×** as much as the S&P 500 (beta 2.03) |
-| Peak | 1,242.8 on 2 Jun 2026. On 21 Dec 2026 the index was **29.5% below** it |
+| Peak | 1,242.8 on 2 Jun 2026. On 22 Dec 2026 the index was **32.0% below** it |
 | 10-year Treasury yield | 3.68% → 5.02% (**+134 bp**). Daily correlation with the index: **0.03**, close to none |
-| CNN Fear & Greed | **40.1, "fear"** on 21 Dec 2026 |
-| SpaceX (`SPCX`) | Listed 12 Jun 2026. **−5.7%** from its first close |
-| Anthropic (`ANT`) | Listed 19 Nov 2026. **+52.8%** from its first close |
+| CNN Fear & Greed | **44.1, "fear"** on 22 Dec 2026 |
+| SpaceX (`SPCX`) | Listed 12 Jun 2026. **−6.6%** from its first close |
+| Anthropic (`ANT`) | Listed 19 Nov 2026. **+41.9%** from its first close |
 
 [![The index against the S&P 500 and semiconductors, log scale](.github/readme/path.png)](https://exios66.github.io/bubble-tracker/#path)
 
 **Three readings of the numbers**
 
 1. **The run was large and uneven.** The capacity builders (servers, networking, power,
-   cooling, neoclouds) returned +1,851%. The financing circle (the chip and cloud giants
-   and the model labs) returned +419%.
+   cooling, neoclouds) returned +1,753%. The financing circle (the chip and cloud giants
+   and the model labs) returned +405%.
 2. **It was not a rates story.** Long yields rose 134 basis points over the period, and
    the index barely moved with them day to day.
 3. **It has grown at a "bubble" pace, but not lately.** See below.
@@ -99,7 +99,7 @@ mid-2024:
 | 2 Feb 2024 to 18 Mar 2024 | 31 | +22.2% |
 | 12 Jun 2024 to 21 Jun 2024 | 7 | +7.8% |
 
-On 21 Dec 2026 it is in no episode. It sits 11.3% below its 200-day average, and only
+On 22 Dec 2026 it is in no episode. It sits 14.4% below its 200-day average, and only
 33% of its companies are above their own. The test also flags accelerating crashes, so
 each episode is labelled by direction. NVIDIA's only flag since 2024 is a fall: −27.7%
 from 12 to 20 Nov 2026. With 23 series tested, some crossings are expected by chance.
@@ -157,9 +157,11 @@ flowchart LR
    each, before anything is parsed.
 2. **Seal.** A session's close is written to the ledger the first time a run sees it
    completed (after 4 PM New York time), and that row never changes. A later run that
-   disagrees adds a line to `revisions.csv` instead. So far 50 values have been restated:
-   28 trading volumes and 22 Fear & Greed readings that CNN adjusted. No price, return or
-   yield has been.
+   disagrees adds a line to `revisions.csv` instead. So far 473 values have been restated:
+   402 trading volumes, 42 opening, high or low prices, 25 Fear & Greed readings that CNN
+   adjusted, and 4 daily returns. Those four (`AVGO`, `QQQ`, `XLK`, `SMH`) moved because
+   the vendor posted a 21 Dec dividend a day late; the first sealed return stays, so the
+   index does not include AVGO's. No closing price or yield has been restated.
 3. **Chain.** Each day's return is taken from two adjusted closes in the same response,
    so a dividend or split applied later cannot mix two price bases. The index is chained
    from those sealed returns.

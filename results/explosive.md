@@ -1,6 +1,6 @@
 # Explosive growth
 
-Through 2026-12-21. Each series is tested for explosive growth with the backward sup ADF test of Phillips, Shi and Yu (2015) on its log level, from the index base or its own first close. The shortest window is 63 sessions. Critical values come from 2,000 simulated random walks (seed 20221130). An episode is at least 7 consecutive sessions above the 95% critical value.
+Through 2026-12-22. Each series is tested for explosive growth with the backward sup ADF test of Phillips, Shi and Yu (2015) on its log level, from the index base or its own first close. The shortest window is 63 sessions. Critical values come from 2,000 simulated random walks (seed 20221130). An episode is at least 7 consecutive sessions above the 95% critical value.
 
 A flagged session means the series was moving away from where it started faster than a random walk would, at that confidence, over some window ending that day. The test flags an accelerating fall as well as an accelerating rise, so each episode is labelled by the direction of the move over it: a rising episode is the bubble-like one. It does not say why, or what comes next. With this many series tested at 95%, some episodes are expected by chance.
 
@@ -8,30 +8,30 @@ A flagged session means the series was moving away from where it started faster 
 
 | Series | Tested from | Sessions | GSADF | 95% critical value | Sessions flagged | Rising episodes | Falling episodes | Now |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| AI Build-out Index | 2022-11-30 | 1018 | 2.47 | 2.35 | 113 | 3 | 0 |  |
-| NVDA | 2022-11-30 | 1018 | 3.53 | 2.35 | 99 | 3 | 1 |  |
-| MSFT | 2022-11-30 | 1018 | 1.12 | 2.35 | 5 | 0 | 0 |  |
-| AMZN | 2022-11-30 | 1018 | 0.87 | 2.35 | 3 | 0 | 0 |  |
-| GOOGL | 2022-11-30 | 1018 | 1.50 | 2.35 | 97 | 5 | 0 |  |
-| META | 2022-11-30 | 1018 | 1.68 | 2.35 | 26 | 1 | 0 |  |
-| ORCL | 2022-11-30 | 1018 | 2.70 | 2.35 | 32 | 1 | 0 |  |
-| CRWV | 2025-03-28 | 436 | 0.68 | 2.05 | 1 | 0 | 0 |  |
-| AMD | 2022-11-30 | 1018 | 2.02 | 2.35 | 66 | 4 | 0 |  |
-| AVGO | 2022-11-30 | 1018 | 2.56 | 2.35 | 48 | 1 | 0 |  |
+| AI Build-out Index | 2022-11-30 | 1019 | 2.47 | 2.35 | 113 | 3 | 0 |  |
+| NVDA | 2022-11-30 | 1019 | 3.53 | 2.35 | 99 | 3 | 1 |  |
+| MSFT | 2022-11-30 | 1019 | 1.12 | 2.35 | 5 | 0 | 0 |  |
+| AMZN | 2022-11-30 | 1019 | 0.87 | 2.35 | 3 | 0 | 0 |  |
+| GOOGL | 2022-11-30 | 1019 | 1.50 | 2.35 | 97 | 5 | 0 |  |
+| META | 2022-11-30 | 1019 | 1.68 | 2.35 | 26 | 1 | 0 |  |
+| ORCL | 2022-11-30 | 1019 | 2.70 | 2.35 | 32 | 1 | 0 |  |
+| CRWV | 2025-03-28 | 437 | 0.68 | 2.05 | 1 | 0 | 0 |  |
+| AMD | 2022-11-30 | 1019 | 2.02 | 2.35 | 66 | 4 | 0 |  |
+| AVGO | 2022-11-30 | 1019 | 2.56 | 2.35 | 48 | 1 | 0 |  |
 | ANT | too short to test | | | | | | | |
-| SMCI | 2022-11-30 | 1018 | 3.40 | 2.35 | 91 | 3 | 0 |  |
-| NBIS | 2024-10-21 | 544 | 1.37 | 2.14 | 9 | 0 | 0 |  |
-| IREN | 2022-11-30 | 1018 | 2.25 | 2.35 | 102 | 3 | 0 |  |
-| APLD | 2022-11-30 | 1018 | 1.49 | 2.35 | 24 | 2 | 0 |  |
-| VRT | 2022-11-30 | 1018 | 1.43 | 2.35 | 97 | 3 | 0 |  |
-| ANET | 2022-11-30 | 1018 | 0.99 | 2.35 | 14 | 1 | 0 |  |
-| TSM | 2022-11-30 | 1018 | 1.71 | 2.35 | 49 | 4 | 0 |  |
-| ARM | 2023-09-14 | 821 | 2.71 | 2.29 | 41 | 2 | 0 |  |
-| ASML | 2022-11-30 | 1018 | 1.44 | 2.35 | 51 | 2 | 0 |  |
-| SPCX | 2026-06-12 | 133 | -1.06 | 1.42 | 0 | 0 | 0 |  |
-| SPY | 2022-11-30 | 1018 | 1.54 | 2.35 | 17 | 0 | 0 |  |
-| QQQ | 2022-11-30 | 1018 | 1.17 | 2.35 | 32 | 1 | 0 |  |
-| SMH | 2022-11-30 | 1018 | 1.64 | 2.35 | 82 | 6 | 0 |  |
+| SMCI | 2022-11-30 | 1019 | 3.40 | 2.35 | 91 | 3 | 0 |  |
+| NBIS | 2024-10-21 | 545 | 1.37 | 2.14 | 9 | 0 | 0 |  |
+| IREN | 2022-11-30 | 1019 | 2.25 | 2.35 | 102 | 3 | 0 |  |
+| APLD | 2022-11-30 | 1019 | 1.49 | 2.35 | 24 | 2 | 0 |  |
+| VRT | 2022-11-30 | 1019 | 1.43 | 2.35 | 97 | 3 | 0 |  |
+| ANET | 2022-11-30 | 1019 | 0.99 | 2.35 | 14 | 1 | 0 |  |
+| TSM | 2022-11-30 | 1019 | 1.71 | 2.35 | 49 | 4 | 0 |  |
+| ARM | 2023-09-14 | 822 | 2.71 | 2.29 | 41 | 2 | 0 |  |
+| ASML | 2022-11-30 | 1019 | 1.44 | 2.35 | 51 | 2 | 0 |  |
+| SPCX | 2026-06-12 | 134 | -1.06 | 1.42 | 0 | 0 | 0 |  |
+| SPY | 2022-11-30 | 1019 | 1.54 | 2.35 | 17 | 0 | 0 |  |
+| QQQ | 2022-11-30 | 1019 | 1.17 | 2.35 | 32 | 1 | 0 |  |
+| SMH | 2022-11-30 | 1019 | 1.64 | 2.35 | 82 | 6 | 0 |  |
 
 ## Episodes
 
@@ -92,29 +92,29 @@ Stretch is the last level over the mean of the last 200 levels, minus one. Bread
 
 | Series | Stretch |
 |---|---:|
-| AI Build-out Index | -11.3% |
-| NVDA | -28.6% |
-| MSFT | +2.4% |
-| AMZN | +7.9% |
-| GOOGL | -13.0% |
-| META | +15.1% |
-| ORCL | -18.2% |
-| CRWV | -34.5% |
-| AMD | +11.2% |
-| AVGO | +8.7% |
+| AI Build-out Index | -14.4% |
+| NVDA | -31.9% |
+| MSFT | +2.3% |
+| AMZN | +9.0% |
+| GOOGL | -13.1% |
+| META | +16.6% |
+| ORCL | -20.1% |
+| CRWV | -37.5% |
+| AMD | +4.5% |
+| AVGO | +5.7% |
 | ANT | — |
-| SMCI | -16.2% |
-| NBIS | -44.7% |
-| IREN | -65.3% |
-| APLD | -59.3% |
-| VRT | -26.6% |
-| ANET | +32.2% |
-| TSM | -10.4% |
-| ARM | -17.5% |
-| ASML | -11.3% |
+| SMCI | -17.6% |
+| NBIS | -48.2% |
+| IREN | -68.2% |
+| APLD | -61.7% |
+| VRT | -31.5% |
+| ANET | +29.4% |
+| TSM | -13.2% |
+| ARM | -21.8% |
+| ASML | -15.0% |
 | SPCX | — |
-| SPY | -0.1% |
-| QQQ | -1.3% |
-| SMH | -11.9% |
+| SPY | -0.5% |
+| QQQ | -2.6% |
+| SMH | -16.1% |
 
-Breadth on 2026-12-21 was 33%. Its low was 0% on 2025-04-03 and its high 100% on 2023-08-18.
+Breadth on 2026-12-22 was 33%. Its low was 0% on 2025-04-03 and its high 100% on 2023-08-18.
