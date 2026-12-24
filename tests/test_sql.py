@@ -214,3 +214,19 @@ def test_a_ledger_without_intraday_still_builds(tmp_path: Path):
     connection = build_database(tmp_path)
     assert connection.execute("SELECT count(*) FROM intraday").fetchone() == (0,)
     connection.close()
+
+
+def test_a_sealed_return_over_two_sessions_is_not_read_as_a_daily_one(tmp_path: Path):
+    _ledger(tmp_path)
+    ledger = tmp_path / "data" / "ledger"
+    with (ledger / "bars.csv").open("a") as handle:
+        handle.write("SPY,2026-02-02,102,102,102,102,102,1,s,t\n")
+    with (ledger / "returns.csv").open("a") as handle:
+        # 2% from the 29th, the vendor having left the 30th empty. The 30th was sealed at 1%.
+        handle.write("SPY,2026-02-02,2026-01-29,0.02,s,t\n")
+    connection = build_database(tmp_path)
+    [(day,)] = connection.execute(
+        "SELECT ret FROM daily_return WHERE ticker = 'SPY' AND session = DATE '2026-02-02'"
+    ).fetchall()
+    connection.close()
+    assert float(day) == pytest.approx(1.02 / 1.01 - 1)

@@ -2,20 +2,20 @@
 
 Sealed through 2026-12-23. Snapshot `20261224T000558Z`. The AI Build-out Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
 
-From 2022-11-30 to 2026-12-23 the AI Build-out Index returned 769.5%. SPY returned 90.4% over its own sealed prints from the same rebase.
+From 2022-11-30 to 2026-12-23 the AI Build-out Index returned 769.6%. SPY returned 90.4% over its own sealed prints from the same rebase.
 
 ## Index and benchmarks
 
 | Series | Return from its rebase |
 |---|---:|
-| AI Build-out Index | 769.5% |
+| AI Build-out Index | 769.6% |
 | SPY | 90.4% |
-| QQQ | 136.4% |
+| QQQ | 136.8% |
 | IWM | 50.1% |
 | DIA | 54.8% |
 | VTI | 87.4% |
-| XLK | 152.4% |
-| SMH | 306.7% |
+| XLK | 152.8% |
+| SMH | 307.7% |
 | AGG | 13.2% |
 | TLT | -7.9% |
 | IEF | 7.7% |
@@ -31,14 +31,14 @@ A window is N sealed prints of that series, ending on its last print, not N cale
 
 | Series | Since rebase | 1 session | 5 sessions | 21 sessions | 63 sessions | 252 sessions |
 |---|---:|---:|---:|---:|---:|---:|
-| AI Build-out Index | 769.5% | 2.8% | 8.9% | 6.9% | -23.7% | 14.0% |
+| AI Build-out Index | 769.6% | 2.8% | 8.9% | 6.9% | -23.7% | 14.0% |
 | SPY | 90.4% | 0.8% | 5.8% | 2.0% | -4.0% | 8.4% |
-| QQQ | 136.4% | 1.2% | 6.0% | 4.0% | -8.6% | 9.7% |
+| QQQ | 136.8% | 1.2% | 6.2% | 4.2% | -8.5% | 9.9% |
 | IWM | 50.1% | 0.4% | 3.2% | 0.8% | -4.9% | 6.3% |
 | DIA | 54.8% | 0.6% | 4.6% | 1.1% | -2.1% | 5.0% |
 | VTI | 87.4% | 0.8% | 5.3% | 1.9% | -4.0% | 8.2% |
-| XLK | 152.4% | 1.3% | 6.6% | 2.7% | -14.3% | 15.3% |
-| SMH | 306.7% | 1.8% | 4.5% | -1.8% | -24.8% | 25.6% |
+| XLK | 152.8% | 1.3% | 6.7% | 2.9% | -14.2% | 15.5% |
+| SMH | 307.7% | 1.8% | 4.8% | -1.6% | -24.6% | 25.9% |
 | AGG | 13.2% | 0.1% | -0.5% | -0.2% | 1.9% | -0.4% |
 | TLT | -7.9% | 0.0% | -1.7% | -1.4% | 2.2% | -4.2% |
 | IEF | 7.7% | -0.0% | -0.8% | -0.3% | 2.6% | -1.7% |
@@ -50,14 +50,14 @@ A window is N sealed prints of that series, ending on its last print, not N cale
 
 | Sleeve | Return | Names at the last session |
 |---|---:|---:|
-| circle | 419.3% | 10 |
+| circle | 419.4% | 10 |
 | capacity | 1825.0% | 6 |
 | fabrication | 297.2% | 3 |
 | named | -3.8% | 1 |
 
 ## Constituents
 
-Return is the level on the last sealed session divided by the level on the first sealed session, minus one. The level is chained from each session's sealed return, so a dividend paid between two pulls stays in it. `Since anchor` uses the first sealed print on or after the index base date, so a listing that begins later is measured from its own first close. `In the index from` is the first session whose return used a non-zero weight. SpaceX (SPCX) and Anthropic (ANT) are in this table.
+Return is the level on the last sealed session divided by the level on the first sealed session, minus one. The level is chained from each session's sealed return, so a dividend paid between two pulls stays in it, and one the vendor posts late is added on its ex-date. `Since anchor` uses the first sealed print on or after the index base date, so a listing that begins later is measured from its own first close. `In the index from` is the first session whose return used a non-zero weight. SpaceX (SPCX) and Anthropic (ANT) are in this table.
 
 | Symbol | Sleeve | First close | In the index from | Sealed return | Since anchor |
 |---|---|---|---|---:|---:|
@@ -69,7 +69,7 @@ Return is the level on the last sealed session divided by the level on the first
 | ORCL | circle | 2022-11-01 | 2022-12-01 | 60.7% | 49.2% |
 | CRWV | circle | 2025-03-28 | 2025-04-01 | 39.4% | 39.4% |
 | AMD | circle | 2022-11-01 | 2022-12-01 | 717.3% | 528.1% |
-| AVGO | circle | 2022-11-01 | 2022-12-01 | 805.8% | 669.1% |
+| AVGO | circle | 2022-11-01 | 2022-12-01 | 807.4% | 670.5% |
 | ANT | circle | 2026-11-19 | 2026-12-01 | 57.4% | 57.4% |
 | SMCI | capacity | 2022-11-01 | 2022-12-01 | 281.3% | 203.7% |
 | NBIS | capacity | 2024-10-21 | 2024-11-01 | 376.5% | 376.5% |

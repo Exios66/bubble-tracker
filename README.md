@@ -10,7 +10,7 @@ every daily close sealed the first time it is seen.**
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-23439A?style=flat-square&logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/SQL-DuckDB-23439A?style=flat-square&logo=duckdb&logoColor=white)
 ![Vanilla JS](https://img.shields.io/badge/Site-vanilla%20JS%20%2B%20SVG-1C2433?style=flat-square&logo=javascript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-66%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-84%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
 ![Ledger](https://img.shields.io/badge/ledger-SHA--256%20verified-B42318?style=flat-square)
 ![Licence](https://img.shields.io/badge/licence-MIT-5B6470?style=flat-square)
 
@@ -30,7 +30,11 @@ model labs themselves. This project asks a plain question about that group:
 > **If you had put $100 into these companies on the day ChatGPT launched, spread evenly,
 > what would it be worth now, and how does that compare with the rest of the market?**
 
-**The answer on 23 Dec 2026: $869.47.** The same $100 in the S&P 500 was worth $190.36.
+**The answer on 23 Dec 2026: $869.56.** The same $100 in the S&P 500 was worth $190.36.
+
+One caution comes with it: the 20 companies were picked in December 2026, when it was
+already clear who had done well. The figure records how this group did. It is not a return
+someone choosing in 2022 could have expected.
 
 That figure is only useful if it can be trusted, so the project is built like an
 accountant's ledger:
@@ -58,16 +62,16 @@ carries the latest sealed session.*
 
 | | Result |
 |---|---|
-| **AI Build-out Index** | **+769.5%** (level 869.5, from 100 on 30 Nov 2022) |
+| **AI Build-out Index** | **+769.6%** (level 869.6, from 100 on 30 Nov 2022) |
 | S&P 500 (`SPY`) | +90.4% |
-| Nasdaq-100 (`QQQ`) | +136.4% |
-| Semiconductors (`SMH`) | +306.7% |
+| Nasdaq-100 (`QQQ`) | +136.8% |
+| Semiconductors (`SMH`) | +307.7% |
 | US aggregate bonds (`AGG`) | +13.2% |
 | Long Treasuries (`TLT`) | −7.9% |
 | Worst fall from a peak | −41.0%. Annualized volatility 41.3%. It moved about **2×** as much as the S&P 500 (beta 2.03) |
 | Peak | 1,242.8 on 2 Jun 2026. On 23 Dec 2026 the index was **30.0% below** it |
 | 10-year Treasury yield | 3.68% → 5.03% (**+135 bp**). Daily correlation with the index: **0.03**, close to none |
-| CNN Fear & Greed | **48.7, "neutral"** on 23 Dec 2026 |
+| CNN Fear & Greed | **48.7, "neutral"** on 23 Dec 2026, as first read that evening |
 | SpaceX (`SPCX`) | Listed 12 Jun 2026. **−3.8%** from its first close |
 | Anthropic (`ANT`) | Listed 19 Nov 2026. **+57.4%** from its first close |
 
@@ -161,11 +165,12 @@ flowchart LR
    692 trading volumes, 42 opening, high or low prices, 28 Fear & Greed values that CNN
    adjusted (22 Dec moved from "fear" to "neutral"; the ledger keeps "fear"), and 4 daily
    returns. Those four (`AVGO`, `QQQ`, `XLK`, `SMH`) moved because
-   the vendor posted a 21 Dec dividend a day late; the first sealed return stays, so the
-   index does not include AVGO's. No closing price or yield has been restated.
+   the vendor posted a 21 Dec dividend a day late. The first sealed return stays as it
+   was; the dividend is sealed in its own file and added when the index is chained. No
+   closing price or yield has been restated.
 3. **Chain.** Each day's return is taken from two adjusted closes in the same response,
    so a dividend or split applied later cannot mix two price bases. The index is chained
-   from those sealed returns.
+   from those sealed returns and any dividend the vendor posted late.
 4. **Analyze.** One command rebuilds the reports, the charts, the DuckDB database, the
    bubble tests and the data file the website reads, all from the ledger.
 5. **Publish.** A scheduled job runs after each weekday close: it seals the session, runs
@@ -181,6 +186,11 @@ flowchart LR
 |---|---|
 | A vendor rewrites an old close | The first sealed print wins. A different later value is appended to `data/ledger/revisions.csv` and does not change the row. |
 | A dividend or split rescales adjusted history | The return of each session is sealed from two adjusted closes in the same pull, in `data/ledger/returns.csv`, and the index chains those returns. A close from one pull is never divided by a close from another. |
+| A dividend posted after the return was sealed | It is sealed in `data/ledger/dividends.csv` when it appears and added to the level on its ex-date. The sealed return does not change. |
+| A session the vendor leaves empty, or a symbol that lags | A pull in which any symbol lacks the newest session is refused. An older gap is reported, and daily returns come from consecutive index levels, so a two-day return is never read as one day. |
+| A Fear & Greed reading that is not final | A day is sealed only once CNN has a later one (from 24 Dec 2026). The four days sealed before that rule keep their first reading. |
+| The ledger and its hashes edited together | `make replay` rebuilds the ledger from the raw vendor files and compares every byte. |
+| Choosing winners after the fact | Not guarded: the list was drawn up in December 2026 and carried back to 2022. Only sessions from 18 Dec 2026 on came after it. |
 | A vendor that keeps intraday bars for 60 days | 15-minute bars are sealed in `data/ledger/intraday.csv` as they come, and kept. |
 | An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the first download and was dropped. It was sealed from the 19 Dec pull. |
 | A new listing taking over the index | Equal weight. `SPCX` and `ANT` join on the session after the first month-end they have a close. |
@@ -237,7 +247,7 @@ index takes one line.
 | **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 2,000 Monte Carlo random walks, cached and reused across all 24 series. |
 | **SQL** | A DuckDB schema with primary keys on each seal, seven views, and 17 example queries whose totals match the Python report. |
 | **Front end and data visualization** | A responsive, accessible single page with hand-built SVG charts and a typographic system, and no dependencies. |
-| **Testing and reproducibility** | 65 tests on synthetic payloads, including brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
+| **Testing and reproducibility** | 84 tests on synthetic payloads, including brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
 | **Writing** | A [methodology](docs/methodology.md) that states each rule at the level needed to audit a number, and reports in plain language. |
 
 **Stack:** Python 3.12 · uv · NumPy · DuckDB · matplotlib · pytest · ruff · HTML/CSS/JavaScript (SVG) · GitHub Pages
@@ -287,6 +297,7 @@ git clone https://github.com/Exios66/bubble-tracker.git && cd bubble-tracker
 uv sync --locked
 make check          # ruff and the tests; no network
 make verify         # check the sealed ledger against its SHA-256 hashes
+make replay         # also rebuild the ledger from the raw vendor files and compare
 make analyze        # rebuild results/, the DuckDB database and the site's data
 make sql            # rebuild the database and results/sql.md only
 uv run bubble seal --all   # replay every snapshot into the ledger, oldest first
@@ -301,7 +312,7 @@ To preview the site, run `python3 -m http.server -d docs` and open <http://local
 configs/universe.toml   the 20 companies, why each is in, and the benchmark ETFs
 configs/study.toml      index name, window, rules, vendor URLs, test settings
 data/snapshots/         raw vendor payloads and their SHA-256
-data/ledger/            sealed daily bars, returns, 15-minute bars, yields,
+data/ledger/            sealed daily bars, returns, dividends, 15-minute bars, yields,
                         Fear & Greed, revisions, manifest
 src/bubble/             parse, seal, index, reports, SQL load, bubble test, site data
 sql/                    DuckDB schema, views, and the example queries

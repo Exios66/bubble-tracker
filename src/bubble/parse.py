@@ -8,7 +8,7 @@ import json
 from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
-from bubble.types import Bar, ComponentPoint, FearPoint, IntradayBar, YieldPoint
+from bubble.types import Bar, ComponentPoint, Dividend, FearPoint, IntradayBar, YieldPoint
 
 NY = ZoneInfo("America/New_York")
 CLOSE = time(16, 0)
@@ -74,6 +74,27 @@ def parse_yahoo_chart(payload: bytes, *, as_of: datetime) -> list[Bar]:
         if row is not None:
             by_session[session] = row
     return [by_session[key] for key in sorted(by_session)]
+
+
+def parse_yahoo_dividends(payload: bytes, *, as_of: datetime) -> list[Dividend]:
+    """Dividends the payload lists, on their ex-dividend sessions. The open session is left out."""
+    block = json.loads(payload)["chart"]["result"][0]
+    symbol = str(block["meta"]["symbol"])
+    out = []
+    for event in ((block.get("events") or {}).get("dividends") or {}).values():
+        session = datetime.fromtimestamp(int(event["date"]), tz=NY).date()
+        if session_is_complete(session, as_of):
+            out.append(Dividend(symbol, session, float(event["amount"])))
+    return sorted(out, key=lambda row: row.session)
+
+
+def empty_sessions(payload: bytes, *, as_of: datetime) -> list[date]:
+    """Completed sessions the payload lists without prices. The vendor does this for a past day at times."""
+    block = json.loads(payload)["chart"]["result"][0]
+    kept = {bar.session for bar in parse_yahoo_chart(payload, as_of=as_of)}
+    stamps = [int(stamp) for stamp in block.get("timestamp") or [] if stamp is not None]
+    listed = {datetime.fromtimestamp(stamp, tz=NY).date() for stamp in stamps}
+    return sorted(day for day in listed - kept if session_is_complete(day, as_of))
 
 
 OPEN = time(9, 30)
@@ -218,6 +239,18 @@ def parse_fear_greed(payload: bytes, *, as_of: datetime) -> tuple[list[FearPoint
         components.extend(_collapse_component(name, block["data"], as_of))
     components.sort(key=lambda row: (row.component, row.session))
     return fear, components
+
+
+def settled(rows: list) -> list:
+    """The rows without the newest session of the payload.
+
+    CNN keeps moving a day's reading until the next session has data: the readings taken on the
+    evenings of 18, 21 and 22 Dec 2026 were 3 to 5 points from the ones shown a session later.
+    """
+    if not rows:
+        return []
+    newest = max(row.session for row in rows)
+    return [row for row in rows if row.session < newest]
 
 
 def cnn_session(milliseconds: float) -> tuple[date, datetime]:

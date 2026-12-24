@@ -59,7 +59,8 @@ def render_summary(
         (
             "Return is the level on the last sealed session divided by the level on the first sealed "
             "session, minus one. The level is chained from each session's sealed return, so a "
-            "dividend paid between two pulls stays in it. `Since anchor` uses the first sealed print on "
+            "dividend paid between two pulls stays in it, and one the vendor posts late is added on its "
+            "ex-date. `Since anchor` uses the first sealed print on "
             "or after the index base date, so a listing that begins later is measured from its own "
             "first close. `In the index from` is the first session whose return used a non-zero weight. "
             "SpaceX (SPCX) and Anthropic (ANT) are in this table."

@@ -1,3 +1,5 @@
+import math
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -72,9 +74,22 @@ def test_intraday_realized_volatility_uses_bars_inside_each_session_only():
     assert row["sessions"] == 2
     assert row["bars"] == 4
     # Each session moves about 1%. The jump from 101 to 200 overnight is not intraday.
-    import math
-
+    # The first bars open where they close, so they add nothing here.
     per_session = (math.log(1.01) ** 2 + math.log(1.01) ** 2) / 2
     assert row["realized_vol"] == pytest.approx(math.sqrt(per_session * 252))
     text = render_recent(recent)
     assert "SPY" in text and "Intraday" in text
+
+
+def test_the_first_bar_counts_from_its_open():
+    day = date(2026, 10, 2)
+    bars = [replace(_bar(day, 0, 102.0), open=100.0), _bar(day, 15, 102.0)]
+    recent = build_recent(
+        _days(date(2026, 10, 1), [100, 101]),
+        {"SPY": _days(date(2026, 10, 1), [1, 1])},
+        [("SPY", "SPDR S&P 500", "benchmark", "us_equity")],
+        bars,
+        months=2,
+        index_name="Test Index",
+    )
+    assert recent.intraday[0]["realized_vol"] == pytest.approx(abs(math.log(1.02)) * math.sqrt(252))

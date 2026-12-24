@@ -32,9 +32,11 @@ def _daily(symbol: str, session: date, close: float) -> SealedBar:
 def test_the_last_session_is_measured_from_the_previous_close_and_weighted_like_the_index():
     raw = [
         _daily("AAA", D1, 90.0),
-        _daily("AAA", D2, 100.0),
+        _daily("AAA", D2, 200.0),
         _daily("BBB", D2, 50.0),
         _daily("SPY", D2, 400.0),
+        # AAA split 2:1 before the last session: 200 the day before is 100 on the new basis.
+        _daily("AAA", D3, 104.0),
     ]
     bars = [
         _intraday("AAA", "09:30", 102.0),
@@ -49,7 +51,11 @@ def test_the_last_session_is_measured_from_the_previous_close_and_weighted_like_
     result = SimpleNamespace(
         headline=[SimpleNamespace(session=D3, weights=(("AAA", 0.75), ("BBB", 0.25)))],
     )
-    day = _day(result, raw, bars, ["AAA", "BBB"])
+    levels = [
+        replace(_daily("AAA", D2, 0.0), adj_close=50.0),
+        replace(_daily("AAA", D3, 0.0), adj_close=52.0),
+    ]
+    day = _day(result, levels, raw, bars, ["AAA", "BBB"])
     assert day["session"] == "2026-12-18"
     assert day["stamps"] == ["09:30", "09:45"]
     assert day["series"]["AAA"] == [pytest.approx(0.02), pytest.approx(0.04)]
@@ -59,7 +65,7 @@ def test_the_last_session_is_measured_from_the_previous_close_and_weighted_like_
 
 
 def test_no_intraday_bars_means_no_day():
-    assert _day(SimpleNamespace(headline=[]), [], [], []) is None
+    assert _day(SimpleNamespace(headline=[]), [], [], [], []) is None
 
 
 def test_site_json_is_strict_json(tmp_path):

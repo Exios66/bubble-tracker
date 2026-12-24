@@ -1449,6 +1449,7 @@
     const rows = {
       "bars.csv": [meta.counts.bars, "daily bars"],
       "returns.csv": [meta.counts.returns, "daily returns"],
+      "dividends.csv": [meta.counts.dividends, "dividends"],
       "intraday.csv": [meta.counts.intraday, "15-minute bars"],
       "yields.csv": [meta.counts.yields, "yield points"],
       "fear.csv": [meta.counts.fear, "Fear & Greed days"],

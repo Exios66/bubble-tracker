@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
@@ -36,7 +37,7 @@ def fetch_bytes(
     pause=time.sleep,
     opener=None,
 ) -> bytes:
-    """GET `url`. 429 and 5xx are retried. Other HTTP errors raise immediately."""
+    """GET `url`. 429, 5xx, timeouts and dropped connections are retried. Other HTTP errors raise."""
     last: Exception | None = None
     for attempt in range(retries + 1):
         try:
@@ -50,7 +51,8 @@ def fetch_bytes(
             if exc.code not in RETRYABLE or attempt == retries:
                 raise
             pause(2**attempt)
-        except urllib.error.URLError as exc:
+        except (OSError, http.client.HTTPException) as exc:
+            # URLError is an OSError, and so are a timeout and a reset while the body is read.
             last = exc
             if attempt == retries:
                 raise

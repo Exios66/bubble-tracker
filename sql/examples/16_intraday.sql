@@ -1,6 +1,6 @@
 -- Every sealed 15-minute session, by ticker. Realized volatility is the root mean
 -- of each session's sum of squared 15-minute log returns, times sqrt(252). The
--- overnight gap is not in it.
+-- first bar counts from its open; the overnight gap is not in it.
 WITH per_session AS (
     SELECT ticker, session, coalesce(sum(log_ret * log_ret), 0) AS realized_var
     FROM intraday_return

@@ -101,7 +101,7 @@ Stretch is the last level over the mean of the last 200 levels, minus one. Bread
 | ORCL | -20.1% |
 | CRWV | -33.3% |
 | AMD | +6.8% |
-| AVGO | +8.5% |
+| AVGO | +8.7% |
 | ANT | — |
 | SMCI | -13.1% |
 | NBIS | -47.0% |
@@ -114,7 +114,7 @@ Stretch is the last level over the mean of the last 200 levels, minus one. Bread
 | ASML | -14.1% |
 | SPCX | — |
 | SPY | +0.3% |
-| QQQ | -1.5% |
-| SMH | -14.6% |
+| QQQ | -1.3% |
+| SMH | -14.4% |
 
 Breadth on 2026-12-23 was 33%. Its low was 0% on 2025-04-03 and its high 100% on 2023-08-18.

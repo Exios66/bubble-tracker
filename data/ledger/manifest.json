@@ -1,6 +1,7 @@
 {
   "files": {
     "bars.csv": "eb56de57b4bddbcd1f2951e848c5274a4eea87f843ae385cbc30b2047953da5f",
+    "dividends.csv": "e2a9517b7dfc1692730f1dbdc288be5472dc2d8397fb16da9e90840df1540542",
     "fear.csv": "0fe681fa70916607536a0b118957c1276ad707d1274e2f622b0fc33bc0b7ab0e",
     "fear_components.csv": "1e6fa3da2d124ae0cc1b34385da2beefad7f315d3cdbd7d6cd05ef223337ed36",
     "intraday.csv": "705b46e71ce60c1c6534b003da7e94c946fd016762a9d1e5499411d56c82e80f",

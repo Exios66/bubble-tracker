@@ -68,6 +68,21 @@ class SealedReturn(ReturnPoint):
 
 
 @dataclass(frozen=True)
+class Dividend:
+    """A cash dividend per share, on its ex-dividend session."""
+
+    symbol: str
+    session: date
+    amount: float
+
+
+@dataclass(frozen=True)
+class SealedDividend(Dividend):
+    snapshot_id: str
+    sealed_at: str
+
+
+@dataclass(frozen=True)
 class YieldPoint:
     series: str
     session: date

@@ -44,6 +44,18 @@ CREATE TABLE returns (
     PRIMARY KEY (ticker, session)
 );
 
+-- Cash dividends per share by ex-dividend session, from the pull that first listed
+-- each. When that pull is later than the one that sealed the return, the return lacks
+-- the dividend and tr_level adds it.
+CREATE TABLE dividends (
+    ticker VARCHAR NOT NULL,
+    session DATE NOT NULL,
+    amount DOUBLE NOT NULL,
+    snapshot_id VARCHAR NOT NULL,
+    sealed_at VARCHAR NOT NULL,
+    PRIMARY KEY (ticker, session)
+);
+
 -- Level chained from the sealed returns, anchored at each ticker's first
 -- sealed adjusted close. Filled by the same function the report uses.
 CREATE TABLE tr_level (

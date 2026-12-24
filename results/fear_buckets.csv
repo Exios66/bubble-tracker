@@ -1,6 +1,6 @@
 rating,sessions,mean_forward_return
-extreme fear,110,0.01715326
+extreme fear,110,0.01715433
 extreme greed,75,0.01003190
-fear,305,0.00238488
+fear,305,0.00238566
 greed,365,0.02153979
 neutral,159,0.00829783

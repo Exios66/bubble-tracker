@@ -49,7 +49,7 @@ ORDER BY total_return DESC;
 |---|---|---|---|---|
 | VRT | capacity | 2022-11-01 | 2026-12-23 | 1166.4 |
 | NVDA | circle | 2022-11-01 | 2026-12-23 | 945.1 |
-| AVGO | circle | 2022-11-01 | 2026-12-23 | 805.8 |
+| AVGO | circle | 2022-11-01 | 2026-12-23 | 807.4 |
 | AMD | circle | 2022-11-01 | 2026-12-23 | 717.3 |
 | META | circle | 2022-11-01 | 2026-12-23 | 675.0 |
 | ANET | capacity | 2022-11-01 | 2026-12-23 | 626.1 |
@@ -112,10 +112,10 @@ ORDER BY sort_key, return_pct DESC;
 
 | series | return_pct |
 |---|---|
-| AI Build-out Index | 769.5 |
-| SMH | 306.7 |
-| XLK | 152.4 |
-| QQQ | 136.4 |
+| AI Build-out Index | 769.6 |
+| SMH | 307.7 |
+| XLK | 152.8 |
+| QQQ | 136.8 |
 | SPY | 90.4 |
 | VTI | 87.4 |
 | DIA | 54.8 |
@@ -313,7 +313,7 @@ ORDER BY i.y;
 | 2023 | 2023-12-29 | 163.8 | 26.2 | 73.4 |
 | 2024 | 2024-12-31 | 75.3 | 24.9 | 39.1 |
 | 2025 | 2025-12-31 | 74.4 | 17.7 | 49.2 |
-| 2026 | 2026-12-23 | 17.5 | 8.9 | 25.4 |
+| 2026 | 2026-12-23 | 17.5 | 8.9 | 25.8 |
 
 ## Peak level, the worst drawdown from a running peak, and where the last session sits relative to that peak. A drawdown that has not recovered stays open.
 
@@ -418,7 +418,7 @@ ORDER BY 1;
 | 2023 | 250 | 0.72 | 0.8 |
 | 2024 | 252 | 0.79 | 0.84 |
 | 2025 | 250 | 0.75 | 0.86 |
-| 2026 | 246 | 0.81 | 0.88 |
+| 2026 | 246 | 0.81 | 0.89 |
 
 ## Correlation over the latest 63 sessions, and the range of that window across the sealed sample. A window needs 63 paired sessions.
 
@@ -475,7 +475,7 @@ WHERE n >= 63;
 
 | windows | median_spy | min_spy | max_spy | median_smh | latest_spy | latest_smh |
 |---|---|---|---|---|---|---|
-| 957 | 0.77 | 0.49 | 0.88 | 0.84 | 0.85 | 0.94 |
+| 957 | 0.77 | 0.49 | 0.88 | 0.84 | 0.85 | 0.95 |
 
 ## Largest single weight between rebalances, and the highest concentration. Equal weight on n names is 1/n. A drifted weight above that is the path between month-end resets, not a different index rule.
 
@@ -539,7 +539,7 @@ ORDER BY sleeve, y;
 | circle | 2023 | 107.1 |
 | circle | 2024 | 56.3 |
 | circle | 2025 | 52.6 |
-| circle | 2026 | 13.5 |
+| circle | 2026 | 13.6 |
 | fabrication | 2022 | -9.9 |
 | fabrication | 2023 | 47.5 |
 | fabrication | 2024 | 53.2 |
@@ -602,7 +602,7 @@ ORDER BY
 
 | series | role | group_name | from_session | return_pct |
 |---|---|---|---|---|
-| AI Build-out Index | index | index | 2026-10-23 | -7.7 |
+| AI Build-out Index | index | index | 2026-10-23 | -7.6 |
 | IEF | benchmark | bond_etf | 2026-10-23 | 0.7 |
 | AGG | benchmark | bond_etf | 2026-10-23 | 0.5 |
 | HYG | benchmark | bond_etf | 2026-10-23 | 0.5 |
@@ -613,12 +613,12 @@ ORDER BY
 | VTI | benchmark | us_equity | 2026-10-23 | -2.9 |
 | SPY | benchmark | us_equity | 2026-10-23 | -3.0 |
 | DIA | benchmark | us_equity | 2026-10-23 | -3.7 |
-| QQQ | benchmark | us_equity | 2026-10-23 | -3.9 |
-| XLK | benchmark | sector | 2026-10-23 | -9.0 |
-| SMH | benchmark | sector | 2026-10-23 | -14.3 |
+| QQQ | benchmark | us_equity | 2026-10-23 | -3.7 |
+| XLK | benchmark | sector | 2026-10-23 | -8.8 |
+| SMH | benchmark | sector | 2026-10-23 | -14.1 |
 | ANT | constituent | circle | 2026-11-19 | 57.4 |
 | ANET | constituent | capacity | 2026-10-23 | 34.5 |
-| AVGO | constituent | circle | 2026-10-23 | 24.2 |
+| AVGO | constituent | circle | 2026-10-23 | 24.5 |
 | META | constituent | circle | 2026-10-23 | 13.7 |
 | AMZN | constituent | circle | 2026-10-23 | 10.2 |
 | SPCX | constituent | named | 2026-10-23 | 5.0 |
@@ -637,12 +637,12 @@ ORDER BY
 | NBIS | constituent | capacity | 2026-10-23 | -40.0 |
 | IREN | constituent | capacity | 2026-10-23 | -49.2 |
 
-## Every sealed 15-minute session, by ticker. Realized volatility is the root mean of each session's sum of squared 15-minute log returns, times sqrt(252). The overnight gap is not in it.
+## Every sealed 15-minute session, by ticker. Realized volatility is the root mean of each session's sum of squared 15-minute log returns, times sqrt(252). The first bar counts from its open; the overnight gap is not in it.
 
 ```sql
 -- Every sealed 15-minute session, by ticker. Realized volatility is the root mean
 -- of each session's sum of squared 15-minute log returns, times sqrt(252). The
--- overnight gap is not in it.
+-- first bar counts from its open; the overnight gap is not in it.
 WITH per_session AS (
     SELECT ticker, session, coalesce(sum(log_ret * log_ret), 0) AS realized_var
     FROM intraday_return
@@ -664,39 +664,39 @@ ORDER BY realized_vol_pct DESC, ticker;
 
 | ticker | first_session | last_session | sessions | bars | realized_vol_pct |
 |---|---|---|---|---|---|
-| ANT | 2026-11-19 | 2026-12-23 | 24 | 603 | 83.6 |
-| IREN | 2026-10-23 | 2026-12-23 | 43 | 1106 | 83.2 |
-| NBIS | 2026-10-23 | 2026-12-23 | 43 | 1106 | 76.2 |
-| APLD | 2026-10-23 | 2026-12-23 | 43 | 1106 | 76.1 |
-| CRWV | 2026-10-23 | 2026-12-23 | 43 | 1106 | 75.9 |
-| AMD | 2026-10-23 | 2026-12-23 | 43 | 1106 | 58.8 |
-| SMCI | 2026-10-23 | 2026-12-23 | 43 | 1106 | 58.3 |
-| ARM | 2026-10-23 | 2026-12-23 | 43 | 1106 | 55.0 |
-| ORCL | 2026-10-23 | 2026-12-23 | 43 | 1106 | 49.7 |
-| VRT | 2026-10-23 | 2026-12-23 | 43 | 1106 | 49.5 |
-| ANET | 2026-10-23 | 2026-12-23 | 43 | 1107 | 41.9 |
-| NVDA | 2026-10-23 | 2026-12-23 | 43 | 1106 | 41.3 |
-| SPCX | 2026-10-23 | 2026-12-23 | 43 | 1106 | 41.3 |
-| AVGO | 2026-10-23 | 2026-12-23 | 43 | 1106 | 39.5 |
-| SMH | 2026-10-23 | 2026-12-23 | 43 | 1106 | 37.0 |
-| TSM | 2026-10-23 | 2026-12-23 | 43 | 1106 | 32.5 |
-| ASML | 2026-10-23 | 2026-12-23 | 43 | 1106 | 30.2 |
-| META | 2026-10-23 | 2026-12-23 | 43 | 1106 | 29.2 |
-| XLK | 2026-10-23 | 2026-12-23 | 43 | 1106 | 25.5 |
-| AMZN | 2026-10-23 | 2026-12-23 | 43 | 1106 | 24.9 |
-| GOOGL | 2026-10-23 | 2026-12-23 | 43 | 1106 | 24.8 |
-| MSFT | 2026-10-23 | 2026-12-23 | 43 | 1106 | 22.6 |
-| QQQ | 2026-10-23 | 2026-12-23 | 43 | 1106 | 20.2 |
-| IWM | 2026-10-23 | 2026-12-23 | 43 | 1106 | 14.4 |
-| SPY | 2026-10-23 | 2026-12-23 | 43 | 1106 | 13.8 |
-| VTI | 2026-10-23 | 2026-12-23 | 43 | 1106 | 13.7 |
-| DIA | 2026-10-23 | 2026-12-23 | 43 | 1106 | 11.4 |
-| TLT | 2026-10-23 | 2026-12-23 | 43 | 1106 | 6.7 |
-| LQD | 2026-10-23 | 2026-12-23 | 43 | 1106 | 3.9 |
-| IEF | 2026-10-23 | 2026-12-23 | 43 | 1106 | 3.8 |
-| AGG | 2026-10-23 | 2026-12-23 | 43 | 1107 | 2.9 |
-| HYG | 2026-10-23 | 2026-12-23 | 43 | 1106 | 2.8 |
-| SHY | 2026-10-23 | 2026-12-23 | 43 | 1107 | 1.1 |
+| IREN | 2026-10-23 | 2026-12-23 | 43 | 1106 | 104.0 |
+| CRWV | 2026-10-23 | 2026-12-23 | 43 | 1106 | 102.6 |
+| NBIS | 2026-10-23 | 2026-12-23 | 43 | 1106 | 101.6 |
+| ANT | 2026-11-19 | 2026-12-23 | 24 | 603 | 94.9 |
+| APLD | 2026-10-23 | 2026-12-23 | 43 | 1106 | 93.2 |
+| AMD | 2026-10-23 | 2026-12-23 | 43 | 1106 | 67.4 |
+| SMCI | 2026-10-23 | 2026-12-23 | 43 | 1106 | 66.2 |
+| ARM | 2026-10-23 | 2026-12-23 | 43 | 1106 | 65.9 |
+| VRT | 2026-10-23 | 2026-12-23 | 43 | 1106 | 63.9 |
+| ORCL | 2026-10-23 | 2026-12-23 | 43 | 1106 | 60.0 |
+| ANET | 2026-10-23 | 2026-12-23 | 43 | 1107 | 53.5 |
+| NVDA | 2026-10-23 | 2026-12-23 | 43 | 1106 | 51.8 |
+| SPCX | 2026-10-23 | 2026-12-23 | 43 | 1106 | 49.5 |
+| AVGO | 2026-10-23 | 2026-12-23 | 43 | 1106 | 46.7 |
+| SMH | 2026-10-23 | 2026-12-23 | 43 | 1106 | 42.5 |
+| TSM | 2026-10-23 | 2026-12-23 | 43 | 1106 | 38.6 |
+| ASML | 2026-10-23 | 2026-12-23 | 43 | 1106 | 33.8 |
+| META | 2026-10-23 | 2026-12-23 | 43 | 1106 | 33.0 |
+| AMZN | 2026-10-23 | 2026-12-23 | 43 | 1106 | 30.2 |
+| XLK | 2026-10-23 | 2026-12-23 | 43 | 1106 | 29.5 |
+| GOOGL | 2026-10-23 | 2026-12-23 | 43 | 1106 | 29.2 |
+| MSFT | 2026-10-23 | 2026-12-23 | 43 | 1106 | 25.5 |
+| QQQ | 2026-10-23 | 2026-12-23 | 43 | 1106 | 22.9 |
+| IWM | 2026-10-23 | 2026-12-23 | 43 | 1106 | 15.8 |
+| SPY | 2026-10-23 | 2026-12-23 | 43 | 1106 | 15.1 |
+| VTI | 2026-10-23 | 2026-12-23 | 43 | 1106 | 15.1 |
+| DIA | 2026-10-23 | 2026-12-23 | 43 | 1106 | 12.5 |
+| TLT | 2026-10-23 | 2026-12-23 | 43 | 1106 | 7.2 |
+| LQD | 2026-10-23 | 2026-12-23 | 43 | 1106 | 4.1 |
+| IEF | 2026-10-23 | 2026-12-23 | 43 | 1106 | 4.0 |
+| AGG | 2026-10-23 | 2026-12-23 | 43 | 1107 | 3.1 |
+| HYG | 2026-10-23 | 2026-12-23 | 43 | 1106 | 3.1 |
+| SHY | 2026-10-23 | 2026-12-23 | 43 | 1107 | 1.2 |
 
 ## Rising explosive episodes of the index and its names, longest first. Derived from results/explosive_episodes.csv: a run of at least the configured number of sessions with the BSADF above its 95% critical value.
 

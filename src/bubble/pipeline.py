@@ -6,7 +6,9 @@ import csv
 import json
 import shutil
 import sys
+import tempfile
 import time
+import urllib.error
 import urllib.parse
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -27,6 +29,7 @@ from bubble.ledger import (
     read_table,
     seal_bars,
     seal_components,
+    seal_dividends,
     seal_fear,
     seal_intraday,
     seal_returns,
@@ -38,10 +41,18 @@ from bubble.ledger import (
     write_table,
 )
 from bubble.measure import measure
-from bubble.parse import parse_fear_greed, parse_treasury_csv, parse_yahoo_chart, parse_yahoo_intraday
+from bubble.parse import (
+    empty_sessions,
+    parse_fear_greed,
+    parse_treasury_csv,
+    parse_yahoo_chart,
+    parse_yahoo_dividends,
+    parse_yahoo_intraday,
+    settled,
+)
 from bubble.recent import build_recent, render_recent
 from bubble.report import render_summary
-from bubble.returns import chain_levels, payload_returns
+from bubble.returns import chain_levels, match_spans, payload_returns
 from bubble.site import build_site, stamp_headline, stamp_title, write_site
 from bubble.snapshot import (
     CNN_HEADERS,
@@ -55,6 +66,7 @@ from bubble.sql import publish
 from bubble.types import (
     SealedBar,
     SealedComponent,
+    SealedDividend,
     SealedFear,
     SealedIntradayBar,
     SealedReturn,
@@ -62,6 +74,10 @@ from bubble.types import (
 )
 
 NY = ZoneInfo("America/New_York")
+
+# Pulls from this moment on seal a CNN day only once a later day has data (see `settled`).
+# Earlier pulls sealed the newest day too, and a replay must give the ledger they wrote.
+FEAR_SETTLED_FROM = datetime(2026, 12, 24, 12, tzinfo=UTC)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -80,6 +96,8 @@ def main(argv: list[str] | None = None) -> None:
     elif command == "verify":
         verify_ledger(root / "data" / "ledger")
         print("ledger hashes match")
+        if "--replay" in args[1:]:
+            print(f"{verify_replay(root)} snapshots replay to the same ledger")
     elif command == "sql":
         publish(root)
     elif command == "all":
@@ -171,6 +189,8 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
         print(f"yahoo {symbol} ({index + 1}/{len(symbols)}) from {plan.daily[symbol]}")
         files.append((f"raw/yahoo/{symbol}.json", url, fetch_bytes(url, headers=YAHOO_HEADERS)))
         pause(0.5)
+    for notice in check_daily([payload for _, _, payload in files], pulled_at):
+        print(notice)
     if study.yahoo_intraday:
         for index, symbol in enumerate(symbols):
             url = study.yahoo_intraday.format(
@@ -195,7 +215,15 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
     for year in plan.treasury_years:
         url = study.treasury.format(year=year)
         print(f"treasury {year}")
-        files.append((f"raw/treasury/{year}.csv", url, fetch_bytes(url, headers=TREASURY_HEADERS)))
+        try:
+            payload = fetch_bytes(url, headers=TREASURY_HEADERS)
+        except urllib.error.HTTPError as exc:
+            # In the first days of January the new year's file may not exist yet.
+            if exc.code != 404 or year == plan.treasury_years[0]:
+                raise
+            print(f"treasury {year} is not published yet")
+            continue
+        files.append((f"raw/treasury/{year}.csv", url, payload))
     fear_url = study.fear_greed.format(start=plan.fear.isoformat())
     print(f"fear and greed from {plan.fear}")
     files.append(
@@ -221,6 +249,30 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
     return dest
 
 
+def check_daily(payloads: list[bytes], as_of: datetime) -> list[str]:
+    """Refuse a pull in which a symbol lacks the newest session. Name any older empty session.
+
+    The index would drop such a symbol for the day and spread its weight over the others,
+    and nothing downstream would say so. Raising here leaves no snapshot behind.
+    """
+    newest: dict[str, date] = {}
+    empty: dict[date, list[str]] = {}
+    for payload in payloads:
+        symbol = str(json.loads(payload)["chart"]["result"][0]["meta"]["symbol"])
+        bars = parse_yahoo_chart(payload, as_of=as_of)
+        newest[symbol] = max((bar.session for bar in bars), default=date.min)
+        for day in empty_sessions(payload, as_of=as_of):
+            empty.setdefault(day, []).append(symbol)
+    last = max([*newest.values(), *empty])
+    behind = sorted(symbol for symbol, day in newest.items() if day < last)
+    if behind:
+        raise ValueError(f"no {last} bar yet for {', '.join(behind)}; nothing was kept, pull again later")
+    return [
+        f"yahoo left {day} empty for {len(names)} of {len(newest)} symbols; it is not compared in this pull"
+        for day, names in sorted(empty.items())
+    ]
+
+
 def seal_latest(root: Path) -> None:
     snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
     if not snapshots:
@@ -241,7 +293,28 @@ def seal_all(root: Path) -> None:
         seal_snapshot(manifest.parent, root / "data" / "ledger")
 
 
-def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | None = None) -> None:
+def verify_replay(root: Path) -> int:
+    """Seal every snapshot into an empty ledger and compare it with the kept one.
+
+    The manifest beside the ledger only shows that the files agree with each other. This shows
+    that every row and revision follows from the raw payloads.
+    """
+    ledger = root / "data" / "ledger"
+    snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
+    with tempfile.TemporaryDirectory() as scratch:
+        for manifest in snapshots:
+            seal_snapshot(manifest.parent, Path(scratch), quiet=True)
+        names = json.loads((ledger / "manifest.json").read_text())["files"]
+        rebuilt = json.loads((Path(scratch) / "manifest.json").read_text())["files"]
+    differ = sorted(name for name in names.keys() | rebuilt.keys() if names.get(name) != rebuilt.get(name))
+    if differ:
+        raise ValueError("the snapshots do not replay to the ledger: " + ", ".join(differ))
+    return len(snapshots)
+
+
+def seal_snapshot(
+    snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | None = None, quiet: bool = False
+) -> None:
     manifest = json.loads((snapshot_dir / "manifest.json").read_text())
     sid = manifest["snapshot_id"]
     sealed_at = manifest["pulled_at"]
@@ -250,6 +323,7 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     bars_in = []
     intraday_in = []
     returns_in = []
+    dividends_in = []
     yields_in = []
     fear_in = []
     components_in = []
@@ -267,23 +341,27 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
             bars_in.extend(rows)
             # Both adjusted closes of a return come from this one payload.
             returns_in.extend(payload_returns(rows))
+            dividends_in.extend(parse_yahoo_dividends(payload, as_of=moment))
         elif path.startswith("raw/yahoo_"):
             rows = parse_yahoo_intraday(payload, as_of=moment)
             if not rows:
                 raise ValueError(f"no completed intraday bars in {path}")
             intraday_in.extend(rows)
         elif path.startswith("raw/treasury/"):
-            points, skipped = parse_treasury_csv(payload)
-            if not points:
-                raise ValueError(f"no yields in {path}")
+            # A new year's file can be blank or a bare header until its first business day ends.
+            points, skipped = parse_treasury_csv(payload) if payload.strip() else ([], [])
             unknown_headers.extend(skipped)
             yields_in.extend(points)
         elif path.startswith("raw/cnn/"):
             fear, components = parse_fear_greed(payload, as_of=moment)
             if not fear:
                 raise ValueError(f"no fear-and-greed rows in {path}")
+            if moment >= FEAR_SETTLED_FROM:
+                fear, components = settled(fear), settled(components)
             fear_in.extend(fear)
             components_in.extend(components)
+    if not yields_in and any(entry["path"].startswith("raw/treasury/") for entry in manifest["files"]):
+        raise ValueError("no yields in the treasury files")
     if unknown_headers:
         names = ", ".join(sorted(set(unknown_headers)))
         raise ValueError(f"treasury column is not in the yield map: {names}")
@@ -293,8 +371,10 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     intraday, intraday_revs = seal_intraday(
         read_table(ledger_dir / "intraday.csv", SealedIntradayBar), intraday_in, sid, sealed_at
     )
-    rets, ret_revs = seal_returns(
-        read_table(ledger_dir / "returns.csv", SealedReturn), returns_in, sid, sealed_at
+    sealed_returns = read_table(ledger_dir / "returns.csv", SealedReturn)
+    rets, ret_revs = seal_returns(sealed_returns, match_spans(returns_in, sealed_returns), sid, sealed_at)
+    dividends, dividend_revs = seal_dividends(
+        read_table(ledger_dir / "dividends.csv", SealedDividend), dividends_in, sid, sealed_at
     )
     yld, yld_revs = seal_yields(read_table(ledger_dir / "yields.csv", SealedYield), yields_in, sid, sealed_at)
     fear_rows, fear_revs = seal_fear(read_table(ledger_dir / "fear.csv", SealedFear), fear_in, sid, sealed_at)
@@ -309,13 +389,16 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
     # pull (or a replay of the same one) that shows the same value again adds
     # nothing. A new vendor value for the same key is a new revision.
     logged = {_revision_value(row) for row in revisions}
-    for revision in bar_revs + ret_revs + intraday_revs + yld_revs + fear_revs + component_revs:
+    for revision in (
+        bar_revs + ret_revs + dividend_revs + intraday_revs + yld_revs + fear_revs + component_revs
+    ):
         if _revision_value(revision) not in logged:
             logged.add(_revision_value(revision))
             revisions.append(revision)
     hashes = {
         "bars.csv": write_table(ledger_dir / "bars.csv", bars, SealedBar),
         "returns.csv": write_table(ledger_dir / "returns.csv", rets, SealedReturn),
+        "dividends.csv": write_table(ledger_dir / "dividends.csv", dividends, SealedDividend),
         "intraday.csv": write_table(ledger_dir / "intraday.csv", intraday, SealedIntradayBar),
         "yields.csv": write_table(ledger_dir / "yields.csv", yld, SealedYield),
         "fear.csv": write_table(ledger_dir / "fear.csv", fear_rows, SealedFear),
@@ -323,8 +406,11 @@ def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | Non
         "revisions.csv": write_revisions(ledger_dir / "revisions.csv", revisions),
     }
     write_manifest(ledger_dir / "manifest.json", hashes, snapshot_id=sid, sealed_at=sealed_at)
+    if quiet:
+        return
     print(
-        f"sealed {sid}: {len(bars)} bars, {len(rets)} returns, {len(intraday)} intraday bars, "
+        f"sealed {sid}: {len(bars)} bars, {len(rets)} returns, {len(dividends)} dividends, "
+        f"{len(intraday)} intraday bars, "
         f"{len(yld)} yields, "
         f"{len(fear_rows)} fear days, {len(revisions)} revisions"
     )
@@ -338,7 +424,11 @@ def analyze(root: Path) -> None:
     sealed_bars = read_table(ledger / "bars.csv", SealedBar)
     # Measurement reads the level chained from sealed returns, not the raw
     # adjusted-close prints, which may sit on different adjustment bases.
-    bars = chain_levels(sealed_bars, read_table(ledger / "returns.csv", SealedReturn))
+    bars = chain_levels(
+        sealed_bars,
+        read_table(ledger / "returns.csv", SealedReturn),
+        read_table(ledger / "dividends.csv", SealedDividend),
+    )
     yields = read_table(ledger / "yields.csv", SealedYield)
     fear = read_table(ledger / "fear.csv", SealedFear)
     revisions = read_revisions(ledger / "revisions.csv")
@@ -404,6 +494,7 @@ def analyze(root: Path) -> None:
         counts={
             "bars": len(sealed_bars),
             "returns": sum(1 for _ in open(ledger / "returns.csv")) - 1,
+            "dividends": sum(1 for _ in open(ledger / "dividends.csv")) - 1,
             "intraday": len(intraday),
             "yields": len(yields),
             "fear": len(fear),

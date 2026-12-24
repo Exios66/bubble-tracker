@@ -167,10 +167,12 @@ def _intraday(bars: list[IntradayBar], base: date, last: date, order: list[str])
             day_bars.sort(key=lambda bar: bar.stamp)
             count += len(day_bars)
             closes = [bar.close for bar in day_bars if bar.close > 0]
-            variances.append(
-                sum(math.log(after / before) ** 2 for before, after in zip(closes, closes[1:], strict=False))
-            )
             opening = day_bars[0].open
+            # The first bar's own move, open to close, is part of the session.
+            path = [opening, *closes] if opening > 0 else closes
+            variances.append(
+                sum(math.log(after / before) ** 2 for before, after in zip(path, path[1:], strict=False))
+            )
             if opening > 0:
                 ranges.append(
                     (max(bar.high for bar in day_bars) - min(bar.low for bar in day_bars)) / opening
@@ -244,9 +246,9 @@ def render_recent(recent: Recent) -> str:
                     f"From the sealed 15-minute bars, regular session only, from {first}. The vendor "
                     "keeps these bars for about 60 days, so this ledger seals them as they come and keeps "
                     "them after the vendor drops them. Realized volatility is the root mean of each "
-                    "session's sum of squared 15-minute log returns, times the square root of 252. It "
-                    "leaves out the overnight gap. Range is the session high minus the session low, over "
-                    "the session open."
+                    "session's sum of squared 15-minute log returns, from the open, times the square root "
+                    "of 252. It leaves out the overnight gap. Range is the session high minus the "
+                    "session low, over the session open."
                 ),
                 "",
                 "| Symbol | Sessions | Bars | Realized volatility | Mean session range |",

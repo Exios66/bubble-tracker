@@ -5,6 +5,12 @@ list of public companies in the AI financing circle, the US equity and bond benc
 next to that list, the Treasury par curve, and CNN's Fear & Greed index. The question
 it can answer is what those series did. It does not test a forecast.
 
+The list was drawn up in December 2026, when the run was already known, and carried back
+to November 2022. Companies that did well are more likely to be on such a list, so the
+index's return before December 2026 overstates what a list chosen in 2022 would have
+earned. It is the record of this group, not the result of a strategy. Only sessions
+sealed from 18 Dec 2026 on were observed after the list was fixed.
+
 The settings live in [`configs/study.toml`](../configs/study.toml). The names live in
 [`configs/universe.toml`](../configs/universe.toml).
 
@@ -23,7 +29,7 @@ one. The manifest records `mode` (`full` or `incremental`), and each file's URL
 records the exact window asked for.
 
 The seal rule is first print wins. The key for a bar is `(symbol, session)`, and so
-is the key for a session return (section 3). The key for a yield is `(series, session)`. The key for the fear score is the session. The key
+is the key for a session return and for a dividend (section 3). The key for a yield is `(series, session)`. The key for the fear score is the session. The key
 for a fear component is `(component, session)`. The key for an intraday bar is
 `(symbol, stamp)` (section 3a). If the key is already sealed, the row is left as it
 was. If the new payload differs, the difference is appended to `revisions.csv` and
@@ -37,7 +43,10 @@ of each key is then the one from the oldest snapshot that holds it, which is wha
 sealing each snapshot as it was pulled would have kept. Running it again appends nothing.
 
 `bubble verify` recomputes the sha256 of each ledger file and compares it with
-`manifest.json`.
+`manifest.json`. That shows the files agree with each other, but both could be edited
+together. `bubble verify --replay` (`make replay`) also seals every snapshot into an
+empty ledger and compares the result, so each row and each revision is shown to follow
+from the raw payloads.
 
 Rows dated before the first snapshot were not seen by this ledger on those days. They
 are what the vendor published at the time of the pull. That is the backfill, and it is
@@ -56,6 +65,14 @@ applied to CNN when the timestamp is an instant rather than a date stamp.
 CNN's completed days are stamped at 00:00:00 UTC. That instant is the UTC date, not the
 previous evening in New York. Any other CNN timestamp uses the New York date and the
 16:00 rule.
+
+CNN keeps moving a day's reading until the next session has data. The readings taken on
+the evenings of 18, 21 and 22 Dec 2026 were 4.1, 3.1 and 4.8 points below the ones CNN
+showed a session later, and once a later session exists a reading has moved by 0.15 at
+most. So from the pull of 24 Dec 2026 on, the
+newest CNN day in a payload is not sealed; it is sealed from the next pull that has a
+later day. The four rows sealed earlier (18, 21, 22 and 23 Dec) keep their first
+reading, and CNN's later value is in `revisions.csv`.
 
 Treasury par yields are published as completed business days. The file does not contain
 an intraday print. A blank cell is a missing day. It is not stored as zero, and it is
@@ -85,6 +102,22 @@ adjusted close, then each later level is the level on `prev_session` times one p
 the return. On a ledger sealed from one snapshot this is the vendor's adjusted close,
 to about 1e-8. The raw `adj_close` print stays in `bars.csv` as the receipt.
 
+The vendor can post a dividend after the evening of its ex-date. On 21 Dec 2026 it did so
+for AVGO, QQQ, XLK and SMH, and the returns sealed that evening lack 15 to 26 bp each. A
+sealed return is not changed. The dividend is sealed in `dividends.csv` when a pull
+first lists it, and when that pull is later than the one that sealed the return, the
+level is also multiplied by `C / (C - D)`, where `C` is the raw close before the ex-date
+and `D` the dividend. That is the vendor's own adjustment, so the level agrees with the
+restated return in `revisions.csv`. A dividend the sealed return already holds adds
+nothing.
+
+The vendor can also list a past session with no prices. In the pull of 23 Dec 2026 it did
+so for 22 Dec and every symbol, so the returns sealed for 23 Dec run from 21 Dec, as their
+`prev_session` says. The level is right either way, because it is chained from
+`prev_session`. A daily return is always taken from two consecutive levels, never read
+from `returns.csv`. When a later pull has the session again, its one-session return is
+compounded onto the sealed span before the two are compared.
+
 The adjusted close is not compared for revisions, because a different level is
 expected after every dividend. The sealed return is compared instead. Two pulls of
 the same session return differ by about 1e-6 (the vendor recomputes its adjusted
@@ -93,13 +126,16 @@ difference is more than 1e-5, a tenth of a basis point. The raw open, high, low,
 close, and volume are compared as before.
 
 A null open, high, low, close, or adjusted close drops that bar. The pull fails if a
-requested symbol comes back with no completed bar, so a bad ticker is not skipped.
+requested symbol comes back with no completed bar, so a bad ticker is not skipped. It also
+fails, and leaves no snapshot, if any symbol lacks the newest session that the others
+have. An older session left empty is printed and does not stop the pull.
 
 Yields come from the Treasury's daily par yield curve, in percent. `DGS10` of 4.99 is
 4.99 percent, not the CBOE index that is quoted as ten times the yield. The columns
 this code accepts are listed in `parse.YIELD_COLUMNS`. A column that is not on that
 list stops the seal. The curve's "1.5 Month" tenor is mapped, so the current file
-passes.
+passes. In the first days of January the new year's file can be missing or empty. It is
+skipped as long as the previous year's file was read.
 
 Fear & Greed comes from CNN's public graph endpoint. The score and the vendor's rating
 are sealed. The component series (including the VIX level CNN publishes) are sealed in
@@ -196,8 +232,8 @@ best and worst day. Weeks are ISO weeks.
 
 The intraday table uses the sealed 15-minute bars of sessions after the base. Realized
 volatility is the square root of the mean over sessions of the sum of squared
-15-minute log returns, times the square root of 252. The first bar of a session has no
-return, so the overnight gap is not in it. Mean session range is the session high
+15-minute log returns, times the square root of 252. The first bar of a session counts
+from its own open, so the opening move is in it and the overnight gap is not. Mean session range is the session high
 minus the session low, over the session open. `results/recent_daily.csv` holds every
 series rebased to 100 at its first close in the window.
 
@@ -215,10 +251,10 @@ and "Year" are the last 1, 5, 21, 63 and 252 sessions, as in the trailing table.
 that lists inside a period is measured from its first close, and is marked.
 
 The "Day" chart is the last session that has 15-minute bars. Each line is that bar's
-close over the same symbol's previous sealed close (the raw close, since the bars are
-raw prints). The index line weights those moves with the index's weights for that
+close over the same symbol's previous close, put on the last session's basis with the
+sealed return so that a split or a dividend that day is not read as a move. The index line weights those moves with the index's weights for that
 session. A name missing a bar holds its last move. Its end point can differ from the
-sealed one-session return by a dividend or by the closing auction, so the sealed return
+sealed one-session return by the closing auction, so the sealed return
 in the ring is the one to quote.
 
 ## 5c. Explosive growth
@@ -287,13 +323,13 @@ The views in `sql/views.sql` are the ones a query is expected to use:
 
 | View | What it holds |
 |---|---|
-| `daily_return` | The sealed return of one ticker on one session, with its chained level. |
+| `daily_return` | The return of one ticker over its previous session, from the chained level, with that level. |
 | `name_return` | First and last chained level, and the total return of each name. |
 | `curve` | 3-month, 2-year, 10-year, and 30-year par yields on one row per session. |
 | `index_vs_market` | Index level and return, SPY, QQQ, the fear score, and the change in the 10-year yield. |
 | `fear_forward` | The index return over the five sessions after a sealed fear rating. |
 | `intraday_session` | One row per ticker and session of the 15-minute bars: bar count, first open, last close, high, low, volume. |
-| `intraday_return` | The log return from one 15-minute close to the next inside one session. |
+| `intraday_return` | The log return from one 15-minute close to the next inside one session. The first bar counts from its open. |
 
 `intraday` is the sealed 15-minute table. A ledger sealed before intraday capture has
 no `intraday.csv` and loads it empty. `sql/examples/15_recent_window.sql` recovers the
@@ -305,7 +341,9 @@ episodes, loaded from the two CSVs in `results/` when `analyze` has written them
 `17_explosive_episodes.sql` lists the largest rising episodes. `study` holds the
 index name and title from `configs/study.toml`.
 
-`returns` is the sealed return table. `tr_level` is the level chained from it, filled
+`returns` is the sealed return table, and a row can span two sessions (`prev_session`), so
+use `daily_return` for a daily one. `dividends` is the sealed dividend table. `tr_level` is
+the level chained from both, filled
 by the same function the report uses. `index_daily`, `index_weight`, and `sleeve_daily`
 are filled by the same equal-weight function the report uses, so a SQL total matches the report. The weight rule is not
 reimplemented in SQL.
@@ -341,7 +379,10 @@ month-end entry rule, adjusted-close returns, the Treasury blank cell, and that 
 query of the database matches those returns. They also check that a dividend between
 two pulls stays in the return, that the rescaled adjusted history is not logged as a
 revision, that a restated return is, that `seal --all` is idempotent, and that a
-restated value seen by a later pull is logged once. For intraday bars they check the
+restated value seen by a later pull is logged once. They check a late dividend, an empty
+past session, a symbol that lags, a fear reading that is not final, a missing new-year
+yield file, a dropped connection, and that a ledger edited together with its manifest
+fails the replay. For intraday bars they check the
 open-session drop, the regular-session window, the untraded edge bars, and the
 first-print rule. They check the pull window of a first and a later pull, the
 two-month base date, and the realized volatility. For the site they check the

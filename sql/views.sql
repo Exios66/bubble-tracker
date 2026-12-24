@@ -1,14 +1,14 @@
--- Sealed daily return of one series, with the chained level. The first print
--- of a ticker has no return.
+-- Return of one series over the previous session, from the chained level. A sealed
+-- return can run over two sessions when the vendor left one empty, so returns.ret is
+-- not always a daily return. The first print of a ticker has no return.
 
 CREATE VIEW daily_return AS
 SELECT
-    l.ticker,
-    l.session,
-    l.level,
-    r.ret
-FROM tr_level AS l
-LEFT JOIN returns AS r USING (ticker, session);
+    ticker,
+    session,
+    level,
+    level / lag(level) OVER (PARTITION BY ticker ORDER BY session) - 1 AS ret
+FROM tr_level;
 
 -- First sealed print to last sealed print, for every name that has a bar.
 
@@ -109,7 +109,7 @@ FROM intraday
 GROUP BY ticker, session;
 
 -- Log return from one 15-minute close to the next, inside one session only.
--- The first bar of a session has none, so the overnight gap is left out.
+-- The first bar runs from its own open, so the overnight gap is left out.
 
 CREATE VIEW intraday_return AS
 SELECT
@@ -117,5 +117,7 @@ SELECT
     session,
     bar_time,
     stamp,
-    ln(close / lag(close) OVER (PARTITION BY ticker, session ORDER BY stamp)) AS log_ret
+    ln(
+        close / coalesce(lag(close) OVER (PARTITION BY ticker, session ORDER BY stamp), open)
+    ) AS log_ret
 FROM intraday;

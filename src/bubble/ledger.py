@@ -15,6 +15,7 @@ from bubble.types import (
     Revision,
     SealedBar,
     SealedComponent,
+    SealedDividend,
     SealedFear,
     SealedIntradayBar,
     SealedReturn,
@@ -179,6 +180,24 @@ def seal_returns(existing, incoming, snapshot_id: str, sealed_at: str):
     )
 
 
+def _stamp_dividend(row, snapshot_id: str, sealed_at: str) -> SealedDividend:
+    return SealedDividend(**asdict(row), snapshot_id=snapshot_id, sealed_at=sealed_at)
+
+
+def seal_dividends(existing, incoming, snapshot_id: str, sealed_at: str):
+    return seal_rows(
+        existing,
+        incoming,
+        key_fields=["symbol", "session"],
+        compare_fields=["amount"],
+        stamp=_stamp_dividend,
+        kind="dividend",
+        key_name="symbol",
+        snapshot_id=snapshot_id,
+        sealed_at=sealed_at,
+    )
+
+
 def seal_yields(existing, incoming, snapshot_id: str, sealed_at: str):
     return seal_rows(
         existing,
@@ -255,7 +274,7 @@ def read_table(path: Path, cls) -> list[Any]:
     return out
 
 
-_FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score", "ret"}
+_FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score", "ret", "amount"}
 _DATES = {"session", "prev_session"}
 
 

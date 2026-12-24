@@ -9,8 +9,9 @@ rebased to 100 at its first value: the site only ever divides two points of one
 series, so the base cancels, and the file stays short.
 
 The last session is also kept bar by bar. Each name's move is measured from its
-previous session's close (the raw print, as the 15-minute bars are raw prints), and
-the index's move is those moves weighted by the index's weights for that session.
+previous session's close, put on the last session's basis by the sealed return so a
+split or a dividend that day is not read as a move. The index's move is those moves
+weighted by the index's weights for that session.
 """
 
 from __future__ import annotations
@@ -118,7 +119,7 @@ def build_site(
         "benchmarks": bench,
         "recent": _recent(recent),
         "explosive": None if gauge is None else _explosive(gauge, sessions),
-        "day": _day(result, raw_bars, intraday, [row.ticker for row in constituents]),
+        "day": _day(result, bars, raw_bars, intraday, [row.ticker for row in constituents]),
         "rates": {
             "dgs10": _aligned(sessions, ten_year, rebase=False, digits=2),
             "dgs2": _aligned(sessions, two_year, rebase=False, digits=2),
@@ -297,15 +298,22 @@ def _recent(recent: Recent) -> dict:
     }
 
 
-def _day(result: Measurement, raw_bars, intraday, tickers: list[str]) -> dict | None:
+def _day(result: Measurement, bars, raw_bars, intraday, tickers: list[str]) -> dict | None:
     """The last session that has 15-minute bars, as moves from the previous close."""
     if not intraday:
         return None
     last = max(bar.session for bar in intraday)
     prior: dict[str, float] = {}
+    before: dict[str, float] = {}
     for bar in sorted(raw_bars, key=lambda bar: bar.session):
         if bar.session < last and bar.close > 0:
             prior[bar.symbol] = bar.close
+    closes = {bar.symbol: bar.close for bar in raw_bars if bar.session == last}
+    for bar in sorted(bars, key=lambda bar: bar.session):
+        if bar.session < last:
+            before[bar.symbol] = bar.adj_close
+        elif bar.session == last and bar.symbol in before:
+            prior[bar.symbol] = closes[bar.symbol] * before[bar.symbol] / bar.adj_close
     paths: dict[str, dict[str, float]] = defaultdict(dict)
     for bar in intraday:
         if bar.session == last and bar.symbol in prior:

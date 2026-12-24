@@ -16,7 +16,7 @@ from bubble.explore import render_exploration
 from bubble.index import equal_weight_index
 from bubble.ledger import read_table
 from bubble.returns import chain_levels
-from bubble.types import Bar, SealedBar, SealedReturn
+from bubble.types import Bar, SealedBar, SealedDividend, SealedReturn
 
 
 def sql_dir() -> Path:
@@ -48,6 +48,9 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
         _load_csv(
             connection, "returns", root / "data" / "ledger" / "returns.csv", _RETURNS, _RETURN_COLUMNS
         )
+        dividends = root / "data" / "ledger" / "dividends.csv"
+        if dividends.exists() and dividends.stat().st_size > 0:
+            _load_csv(connection, "dividends", dividends, _DIVIDENDS, _DIVIDEND_COLUMNS)
         _load_levels(connection, root)
         intraday = root / "data" / "ledger" / "intraday.csv"
         if intraday.exists() and intraday.stat().st_size > 0:
@@ -211,6 +214,7 @@ def _load_levels(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
     chained = chain_levels(
         read_table(ledger / "bars.csv", SealedBar),
         read_table(ledger / "returns.csv", SealedReturn),
+        read_table(ledger / "dividends.csv", SealedDividend),
     )
     connection.executemany(
         "INSERT INTO tr_level VALUES (?, ?, ?)",
@@ -274,6 +278,10 @@ _RETURNS = """
 SELECT symbol, session, prev_session, ret, snapshot_id, sealed_at
 """
 
+_DIVIDENDS = """
+SELECT symbol, session, amount, snapshot_id, sealed_at
+"""
+
 _INTRADAY = """
 SELECT symbol, session, bar_time, stamp, open, high, low, close, volume::BIGINT, snapshot_id, sealed_at
 """
@@ -314,6 +322,14 @@ _BAR_COLUMNS = {
     "snapshot_id": "VARCHAR",
     "sealed_at": "VARCHAR",
 }
+_DIVIDEND_COLUMNS = {
+    "symbol": "VARCHAR",
+    "session": "DATE",
+    "amount": "DOUBLE",
+    "snapshot_id": "VARCHAR",
+    "sealed_at": "VARCHAR",
+}
+
 _RETURN_COLUMNS = {
     "symbol": "VARCHAR",
     "session": "DATE",
