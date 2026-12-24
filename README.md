@@ -51,7 +51,7 @@ reports, and a website that updates after each US market close.
 
 | For a recruiter | For a general reader |
 |---|---|
-| A complete data product, built end to end: data collection, an append-only store, statistics, SQL, a written report, and a responsive website with no front-end framework. [What it shows ↓](#what-this-project-demonstrates) | A clear, sourced view of how far the AI trade has run, how it compares with the market, and whether it has ever grown at a "bubble" pace. [What it found ↓](#what-it-found) |
+| A complete data product, built end to end: data collection, an append-only store, statistics, SQL, a written report, and a responsive website with no front-end framework. [What it shows ↓](#what-this-project-demonstrates) | A clear, sourced view of how far the AI trade has run, how it compares with the market, and whether a standard test calls it a bubble. [What it found ↓](#what-it-found) |
 
 ---
 
@@ -70,7 +70,7 @@ carries the latest sealed session.*
 | Long Treasuries (`TLT`) | −7.9% |
 | Worst fall from a peak | −41.0%. Annualized volatility 41.3%. It moved about **2×** as much as the S&P 500 (beta 2.03) |
 | Peak | 1,242.8 on 2 Jun 2026. On 23 Dec 2026 the index was **30.0% below** it |
-| 10-year Treasury yield | 3.68% → 5.03% (**+135 bp**). Daily correlation with the index: **0.03**, close to none |
+| 10-year Treasury yield | 3.68% → 5.03% (**+135 bp**). Daily correlation with the index: **0.03** on average, from −0.42 to +0.54 by quarter |
 | CNN Fear & Greed | **48.7, "neutral"** on 23 Dec 2026, as first read that evening |
 | SpaceX (`SPCX`) | Listed 12 Jun 2026. **−3.8%** from its first close |
 | Anthropic (`ANT`) | Listed 19 Nov 2026. **+57.4%** from its first close |
@@ -82,9 +82,11 @@ carries the latest sealed session.*
 1. **The run was large and uneven.** The capacity builders (servers, networking, power,
    cooling, neoclouds) returned +1,825%. The financing circle (the chip and cloud giants
    and the model labs) returned +419%.
-2. **It was not a rates story.** Long yields rose 135 basis points over the period, and
-   the index barely moved with them day to day.
-3. **It has grown at a "bubble" pace, but not lately.** See below.
+2. **Day to day, it did not move with interest rates.** Long yields rose 135 basis points
+   over the period, and the average link between the daily moves was close to none. The
+   link changed sign from quarter to quarter, and this does not measure the slower effect
+   of rates on what companies are worth.
+3. **A bubble is not proven.** The best-known test gives a borderline answer. See below.
 
 ### Was it a bubble?
 
@@ -94,20 +96,29 @@ whether prices have been rising faster than a random walk could plausibly carry 
 
 [![The index with its bubble episodes shaded, above the test statistic and its 95% line](.github/readme/explosive.png)](https://exios66.github.io/bubble-tracker/#explosive)
 
-The index crossed the test's 95% line and stayed above it three times, all before
-mid-2024:
+**Over the whole history, the index does not clearly pass.** Its highest reading is 2.47,
+just above the 2.36 that 95% of plain random walks stay under. But the index is far
+stormier at some times than others, and that alone can lift the reading: of 2,000 random
+walks given the index's own calm and stormy spells, 20% reach 2.47.
+
+Day by day, it crossed the 95% line and stayed above it for at least seven sessions three
+times, all before mid-2024:
 
 | Episode | Sessions | Return |
 |---|---:|---:|
 | 17 May 2023 to 19 Jul 2023 | 43 | +40.5% |
-| 2 Feb 2024 to 18 Mar 2024 | 31 | +22.2% |
+| 2 Feb 2024 to 1 Apr 2024 | 40 | +27.2% |
 | 12 Jun 2024 to 21 Jun 2024 | 7 | +7.8% |
 
-On 23 Dec 2026 it is in no episode. It sits 12.0% below its 200-day average, and only
+Those episodes are weak evidence, because the line is tested again every day. Of 10,000
+random walks as long as the index, 73% show at least one such episode and 27% show three
+or more. Only 6 of the 23 series tested beat 95% of plain random walks over their whole
+history, and NVIDIA does so only through its fall in November 2026.
+
+On 23 Dec 2026 the index is in no episode. It sits 12.0% below its 200-day average, and only
 33% of its companies are above their own. The test also flags accelerating crashes, so
-each episode is labelled by direction. NVIDIA's only flag since 2024 is a fall: −27.7%
-from 12 to 20 Nov 2026. With 23 series tested, some crossings are expected by chance.
-The test describes the path; it does not forecast the next move.
+each episode is labelled by direction. The test describes the path; it does not forecast
+the next move.
 
 ---
 
@@ -194,7 +205,9 @@ flowchart LR
 | A vendor that keeps intraday bars for 60 days | 15-minute bars are sealed in `data/ledger/intraday.csv` as they come, and kept. |
 | An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the first download and was dropped. It was sealed from the 19 Dec pull. |
 | A new listing taking over the index | Equal weight. `SPCX` and `ANT` join on the session after the first month-end they have a close. |
-| A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes. |
+| A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes, and so does every seal before it writes. |
+| A split the vendor applies late | A pull with a listed split not yet applied, or a close under 0.55 or over 1.8 times the last, is refused until the vendor catches up or the move is confirmed by hand. |
+| The files being edited together | `make replay` rebuilds the ledger from the raw payloads. The public commit history shows any change to those. |
 | The basket being mistaken for the market | `SPY`, `QQQ`, `IWM`, `DIA`, `VTI`, `XLK`, `SMH`, and the bond ETFs are sealed beside the index and are not members of it. |
 | A yield quoted in tenths | Yields are the Treasury par curve, in percent. 4.98 is 4.98%, not a CBOE index. |
 
@@ -242,12 +255,12 @@ index takes one line.
 
 | Area | In this repository |
 |---|---|
-| **Data engineering** | An append-only ledger with first-print-wins sealing, an idempotent replay of every snapshot (`seal --all`), raw payloads kept with hashes, and a `make verify` integrity check. Incremental pulls ask the vendor only for the last two weeks. |
-| **Financial measurement** | Returns from same-response adjusted closes, so splits and dividends cannot corrupt them; equal-weight month-end rebalancing; point-in-time entry for new listings; beta, drawdown, realized volatility from 15-minute bars. |
-| **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 2,000 Monte Carlo random walks, cached and reused across all 24 series. |
+| **Data engineering** | An append-only ledger with first-print-wins sealing, an idempotent replay of every snapshot (`seal --all`), raw payloads kept with hashes, an integrity check before every seal, and `make replay`, which rebuilds the ledger from the raw payloads and compares. Incremental pulls ask the vendor only for the last two weeks. |
+| **Financial measurement** | Returns from same-response adjusted closes, so a split or dividend between two pulls does not distort them; a dividend posted late is added back, and a pull with a split not yet applied is refused; equal-weight month-end rebalancing; point-in-time entry for new listings; beta, drawdown, realized volatility from 15-minute bars. |
+| **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 10,000 Monte Carlo random walks. The report also gives the share of random walks that show as many episodes, and a wild-bootstrap test that keeps the index's own changing volatility. |
 | **SQL** | A DuckDB schema with primary keys on each seal, seven views, and 17 example queries whose totals match the Python report. |
 | **Front end and data visualization** | A responsive, accessible single page with hand-built SVG charts and a typographic system, and no dependencies. |
-| **Testing and reproducibility** | 85 tests on synthetic payloads, including brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
+| **Testing and reproducibility** | 107 tests on synthetic payloads, including hand-worked figures and brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
 | **Writing** | A [methodology](docs/methodology.md) that states each rule at the level needed to audit a number, and reports in plain language. |
 
 **Stack:** Python 3.12 · uv · NumPy · DuckDB · matplotlib · pytest · ruff · HTML/CSS/JavaScript (SVG) · GitHub Pages

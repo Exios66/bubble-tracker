@@ -11,7 +11,15 @@ from datetime import date
 from pathlib import Path
 
 from bubble.config import Name, Study
-from bubble.explosive import CriticalValues, Episode, Test, critical_values, run_test, stretch
+from bubble.explosive import (
+    CriticalValues,
+    Episode,
+    Test,
+    critical_values,
+    run_test,
+    stretch,
+    wild_bootstrap_p,
+)
 from bubble.measure import Measurement
 
 INDEX = "INDEX"
@@ -24,6 +32,8 @@ class Gauge:
     min_sessions: int
     reps: int
     seed: int
+    # Share of random walks as long as the index with at least one episode.
+    one_episode: float | None
     stretch_sessions: int
     last: date
     tests: list[Test]
@@ -34,6 +44,8 @@ class Gauge:
     index_stretch: list[float | None]
     breadth: list[float | None]
     stretch_now: dict[str, float | None]
+    # Chance that a walk with the index's own volatility pattern has a GSADF as large as the index's.
+    index_p: float | None = None
 
     def test(self, ticker: str) -> Test | None:
         return next((test for test in self.tests if test.ticker == ticker), None)
@@ -72,12 +84,22 @@ def build_gauge(
         window=study.explosive_window,
         reps=study.explosive_reps,
         seed=study.explosive_seed,
+        min_sessions=study.explosive_min_sessions,
     )
     tests = [
         test
         for ticker, _, _ in names
         if (test := run_test(ticker, series[ticker], table, min_sessions=study.explosive_min_sessions))
     ]
+
+    index_p = None
+    if len(series[INDEX]) > table.window:
+        index_p = wild_bootstrap_p(
+            [level for _, level in series[INDEX]],
+            table.window,
+            study.explosive_wild_reps,
+            study.explosive_seed,
+        )
 
     sessions = [point.session for point in result.headline]
     n = study.stretch_sessions
@@ -108,6 +130,7 @@ def build_gauge(
         min_sessions=study.explosive_min_sessions,
         reps=table.reps,
         seed=table.seed,
+        one_episode=table.chance_of(1, len(series[INDEX]) - 1),
         stretch_sessions=n,
         last=result.last_session,
         tests=tests,
@@ -116,6 +139,7 @@ def build_gauge(
         index_stretch=index_stretch,
         breadth=breadth,
         stretch_now=stretch_now,
+        index_p=index_p,
     )
 
 
@@ -137,27 +161,35 @@ def render_gauge(gauge: Gauge) -> str:
             "random walk would, at that confidence, over some window ending that day. The test flags an "
             "accelerating fall as well as an accelerating rise, so each episode is labelled by the "
             "direction of the move over it: a rising episode is the bubble-like one. It does not say "
-            "why, or what comes next. With this many series tested at 95%, some episodes are expected "
-            "by chance."
+            "why, or what comes next."
         ),
+        "",
+        *_verdict(gauge),
         "",
         "## Every series",
         "",
         (
-            "| Series | Tested from | Sessions | GSADF | 95% critical value | Sessions flagged "
-            "| Rising episodes | Falling episodes | Now |"
+            "The GSADF is the largest reading of the series and tests its whole history at once. "
+            "Below its 95% critical value, the test does not tell the series from a random walk, "
+            "whatever its episodes. The chance is the share of random walks this long with at least as many "
+            "episodes, rising or falling."
         ),
-        "|---|---|---:|---:|---:|---:|---:|---:|---|",
+        "",
+        (
+            "| Series | Tested from | Sessions | GSADF | 95% critical value | Whole history "
+            "| Sessions flagged | Rising episodes | Falling episodes | Chance | Now |"
+        ),
+        "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---|",
     ]
     for ticker, _, _ in gauge.names:
         test = gauge.test(ticker)
         if test is None:
-            lines.append(f"| {label[ticker]} | too short to test | | | | | | | |")
+            lines.append(f"| {label[ticker]} | too short to test | | | | | | | | | |")
             continue
         lines.append(
             f"| {label[ticker]} | {test.first.isoformat()} | {len(test.sessions)} | {_num(test.gsadf)} | "
-            f"{_num(test.gsadf_cv)} | {test.flagged_sessions} | {_count(test, 'rising')} | "
-            f"{_count(test, 'falling')} | {test.now or ''} |"
+            f"{_num(test.gsadf_cv)} | {_whole(test)} | {test.flagged_sessions} | "
+            f"{_count(test, 'rising')} | {_count(test, 'falling')} | {_chance(test)} | {test.now or ''} |"
         )
     lines.extend(["", "## Episodes", ""])
     episodes = gauge.episodes
@@ -243,6 +275,42 @@ def episode_rows(gauge: Gauge) -> list[list[str]]:
         ]
         for e in gauge.episodes
     ]
+
+
+def _verdict(gauge: Gauge) -> list[str]:
+    """What the index's episodes and its whole-history test amount to."""
+    test = gauge.test(INDEX)
+    if test is None or gauge.index_p is None:
+        return []
+    n = len(test.episodes)
+    lines = [
+        "**How much weight an episode carries.** The 95% line is a separate 5% test on every session, "
+        f"so a series gets hundreds of chances to cross it. Of {gauge.reps:,} random walks as long as "
+        f"the index, {_pct(gauge.one_episode, signed=False)} have at least one episode"
+        + (f" and {_pct(test.chance, signed=False)} have at least {n}" if n > 1 and test.chance else "")
+        + f". The index has {n}.",
+        "",
+        "**The index's whole history.** Its largest reading (GSADF) is "
+        f"{_num(test.gsadf)}, against {_num(test.gsadf_cv)} for 95% of plain random walks. Of walks "
+        "that keep the index's own calm and stormy spells, "
+        f"{_pct(gauge.index_p, signed=False)} read at least as high. "
+        + (
+            "So it is unusual even for a walk with its volatility."
+            if gauge.index_p < 0.05
+            else "So the test does not show, at the usual 5% standard, that the index grew explosively."
+        ),
+    ]
+    return lines
+
+
+def _whole(test: Test) -> str:
+    if not test.passes:
+        return "below"
+    return "above, in a fall" if test.peak_direction == "falling" else "above"
+
+
+def _chance(test: Test) -> str:
+    return "" if test.chance is None else _pct(test.chance, signed=False)
 
 
 def _count(test: Test, direction: str) -> int:

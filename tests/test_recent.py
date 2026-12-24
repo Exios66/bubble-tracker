@@ -61,6 +61,8 @@ def _bar(session: date, minute: int, close: float) -> IntradayBar:
 def test_intraday_realized_volatility_uses_bars_inside_each_session_only():
     day1, day2 = date(2026, 10, 2), date(2026, 10, 3)
     bars = [_bar(day1, 0, 100.0), _bar(day1, 15, 101.0), _bar(day2, 0, 200.0), _bar(day2, 15, 202.0)]
+    # The base session is where the window starts from, not a session in it.
+    bars += [_bar(date(2026, 10, 1), 0, 100.0), _bar(date(2026, 10, 1), 15, 150.0)]
     recent = build_recent(
         _days(date(2026, 10, 1), [100, 101, 102]),
         {"SPY": _days(date(2026, 10, 1), [1, 1, 1])},

@@ -123,26 +123,67 @@ def forward_compound(points: list[IndexPoint], session: date, horizon: int) -> f
     return acc - 1.0
 
 
+ANY_DAY = "any day"
+# Five ratings are each compared with the rest, so one needs |t| above this to stand out at 5%.
+STANDS_OUT = 2.58
+
+
 def fear_buckets(
     points: list[IndexPoint],
     fear: list[tuple[date, str]],
     horizon: int,
 ) -> list[dict]:
-    """Mean forward index return by the rating sealed on that session."""
-    grouped: dict[str, list[float]] = {}
-    for session, rating in fear:
+    """Mean forward index return by the rating of that session, and over every rated session.
+
+    `t_vs_other_days` compares a rating's mean with that of the other rated days. The windows
+    overlap, so the days are far from independent, and its error allows for that.
+    """
+    rated: list[tuple[str, float]] = []
+    for session, rating in sorted(fear):
         value = forward_compound(points, session, horizon)
-        if value is None:
-            continue
-        grouped.setdefault(rating, []).append(value)
+        if value is not None:
+            rated.append((rating, value))
+    if not rated:
+        return []
+    values = [value for _, value in rated]
     rows = []
-    for rating in sorted(grouped):
-        values = grouped[rating]
+    for rating in sorted({rating for rating, _ in rated}):
+        flags = [name == rating for name, _ in rated]
+        chosen = [value for value, flag in zip(values, flags, strict=True) if flag]
         rows.append(
             {
                 "rating": rating,
-                "sessions": len(values),
-                "mean_forward_return": sum(values) / len(values),
+                "sessions": len(chosen),
+                "mean_forward_return": sum(chosen) / len(chosen),
+                "t_vs_other_days": overlap_t(values, flags, 2 * horizon),
             }
         )
+    rows.append(
+        {
+            "rating": ANY_DAY,
+            "sessions": len(values),
+            "mean_forward_return": sum(values) / len(values),
+            "t_vs_other_days": None,
+        }
+    )
     return rows
+
+
+def overlap_t(values: list[float], flags: list[bool], lags: int) -> float | None:
+    """t of the flagged mean minus the unflagged mean, with Newey-West errors over `lags`."""
+    flagged = sum(flags)
+    n = len(values)
+    if flagged < 2 or n - flagged < 2:
+        return None
+    mean_in = sum(v for v, flag in zip(values, flags, strict=True) if flag) / flagged
+    mean_out = sum(v for v, flag in zip(values, flags, strict=True) if not flag) / (n - flagged)
+    # Each day's part in the difference of the two means, so their sum's variance is the one wanted.
+    parts = [
+        (v - mean_in) / flagged if flag else -(v - mean_out) / (n - flagged)
+        for v, flag in zip(values, flags, strict=True)
+    ]
+    variance = sum(part * part for part in parts)
+    for lag in range(1, lags + 1):
+        cross = sum(a * b for a, b in zip(parts, parts[lag:], strict=False))
+        variance += 2.0 * (1.0 - lag / (lags + 1)) * cross
+    return (mean_in - mean_out) / math.sqrt(variance) if variance > 0 else None

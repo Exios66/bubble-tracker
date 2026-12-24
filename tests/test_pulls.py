@@ -11,7 +11,15 @@ import pytest
 
 from bubble import pipeline
 from bubble.ledger import read_revisions, read_table
-from bubble.pipeline import check_daily, pull_snapshot, seal_all, seal_snapshot, verify_replay
+from bubble.pipeline import (
+    check_daily,
+    check_splits,
+    pull_snapshot,
+    seal_all,
+    seal_pending,
+    seal_snapshot,
+    verify_replay,
+)
 from bubble.returns import chain_levels
 from bubble.snapshot import fetch_bytes, write_snapshot
 from bubble.types import SealedBar, SealedDividend, SealedFear, SealedReturn
@@ -21,13 +29,16 @@ DAY21, DAY22, DAY23 = 1797863400, 1797949800, 1798036200
 D21, D22, D23 = date(2026, 12, 21), date(2026, 12, 22), date(2026, 12, 23)
 
 
-def _yahoo(rows, *, symbol="AAA", dividends=()) -> bytes:
+def _yahoo(rows, *, symbol="AAA", dividends=(), splits=()) -> bytes:
     """rows are (timestamp, close, adjusted close). A None close is a session the vendor left empty."""
     closes = [row[1] for row in rows]
     result = {
         "meta": {"symbol": symbol},
         "timestamp": [row[0] for row in rows],
-        "events": {"dividends": {str(ts): {"amount": amount, "date": ts} for ts, amount in dividends}},
+        "events": {
+            "dividends": {str(ts): {"amount": amount, "date": ts} for ts, amount in dividends},
+            "splits": {str(ts): {"date": ts, "numerator": new, "denominator": 1} for ts, new in splits},
+        },
         "indicators": {
             "quote": [{**{k: closes for k in ("open", "high", "low", "close")}, "volume": [10] * len(rows)}],
             "adjclose": [{"adjclose": [row[2] for row in rows]}],
@@ -178,6 +189,8 @@ def test_a_new_year_yield_file_that_is_not_published_is_skipped(tmp_path, monkey
     missing = {"2027"}
 
     def fetch(url, *, headers):
+        if "cnn" in url:
+            return _fear([(D21, 40.0), (D22, 44.0), (D23, 48.0)])
         if "treasury" not in url:
             return bar
         year = next(y for y in ("2026", "2027") if f"/{y}/" in url)
@@ -230,3 +243,109 @@ def test_a_dropped_connection_is_retried(error):
         return b"ok"
 
     assert fetch_bytes("http://example.test", headers={}, opener=opener, pause=lambda _s: None) == b"ok"
+
+
+def test_a_split_the_vendor_has_not_applied_yet_is_refused():
+    sealed = {"AAA": D22}
+    before = (DAY22, 100.0, 100.0)
+    # Ten new shares for one, and the older close is still per old share.
+    with pytest.raises(ValueError, match="AAA 2026-12-23 closed at 10 after 100"):
+        check_splits([_yahoo([before, (DAY23, 10.0, 10.0)])], AFTER_CLOSE, sealed)
+    # A listed 3-for-2 split is caught although the fall alone is not extreme.
+    with pytest.raises(ValueError, match="split"):
+        check_splits([_yahoo([before, (DAY23, 67.0, 67.0)], splits=[(DAY23, 1.5)])], AFTER_CLOSE, sealed)
+    # The same splits once the vendor has rescaled the older close.
+    applied = _yahoo([(DAY22, 10.0, 10.0), (DAY23, 10.2, 10.2)], splits=[(DAY23, 10)])
+    check_splits([applied], AFTER_CLOSE, sealed)
+    # A large fall with no split, a real one confirmed by hand, and one that was sealed long ago.
+    check_splits([_yahoo([before, (DAY23, 60.0, 60.0)])], AFTER_CLOSE, sealed)
+    halved = _yahoo([before, (DAY23, 45.0, 45.0)])
+    check_splits([halved], AFTER_CLOSE, sealed, ("AAA 2026-12-23",))
+    check_splits([halved], AFTER_CLOSE, {"AAA": D23})
+
+
+def test_a_dividend_posted_late_and_after_a_split_is_put_on_the_sealed_share_count(tmp_path):
+    # 20 a share went ex on the 22nd at 1,000 and was not listed. Ten-for-one on the 23rd.
+    _prices(tmp_path, 22, [(DAY21, 1000.0, 1000.0), (DAY22, 980.0, 980.0)])
+    split = [(DAY21, 100.0, 98.0), (DAY22, 98.0, 98.0), (DAY23, 98.0, 98.0)]
+    ledger = _prices(tmp_path, 23, split, dividends=[(DAY22, 2.0)])
+    assert _levels(ledger)[D22] == pytest.approx(1000.0)
+    assert _levels(ledger)[D23] == pytest.approx(1000.0)
+
+
+def _write(root: Path, day: int, files: list[tuple[str, bytes]]) -> Path:
+    sid = f"202612{day + 1}T000500Z"
+    directory = root / "data" / "snapshots" / sid
+    write_snapshot(
+        directory,
+        [(path, "http://example.test", payload) for path, payload in files],
+        {"snapshot_id": sid, "pulled_at": f"2026-12-{day + 1}T00:05:00Z"},
+    )
+    return directory
+
+
+def test_a_snapshot_whose_seal_was_interrupted_is_sealed_before_the_next(tmp_path):
+    _prices(tmp_path, 21, [(DAY21, 100.0, 100.0)])
+    _write(tmp_path, 22, [("raw/yahoo/AAA.json", _yahoo([(DAY21, 100.0, 100.0), (DAY22, 110.0, 110.0)]))])
+    later = _yahoo([(DAY21, 100.0, 100.0), (DAY22, 111.0, 111.0), (DAY23, 99.0, 99.0)])
+    _write(tmp_path, 23, [("raw/yahoo/AAA.json", later)])
+    seal_pending(tmp_path)
+    bars = {row.session: row for row in read_table(tmp_path / "data" / "ledger" / "bars.csv", SealedBar)}
+    assert (bars[D22].close, bars[D22].snapshot_id) == (110.0, "20261223T000500Z")
+    assert verify_replay(tmp_path) == 3
+
+
+def test_an_edited_ledger_stops_the_next_seal(tmp_path):
+    ledger = _prices(tmp_path, 22, [(DAY21, 100.0, 100.0), (DAY22, 110.0, 110.0)])
+    (ledger / "bars.csv").write_text((ledger / "bars.csv").read_text().replace("110.0", "120.0"))
+    with pytest.raises(ValueError, match="hash mismatch: bars.csv"):
+        _prices(tmp_path, 23, [(DAY22, 110.0, 110.0), (DAY23, 99.0, 99.0)])
+
+
+def test_a_seal_that_fails_while_writing_leaves_the_ledger_as_it_was(tmp_path, monkeypatch):
+    ledger = _prices(tmp_path, 22, [(DAY21, 100.0, 100.0), (DAY22, 110.0, 110.0)])
+    before = {path.name: path.read_bytes() for path in ledger.iterdir()}
+
+    def full(*_args, **_kwargs):
+        raise OSError("no space left on device")
+
+    monkeypatch.setattr(pipeline, "write_manifest", full)
+    with pytest.raises(OSError):
+        _prices(tmp_path, 23, [(DAY22, 110.0, 110.0), (DAY23, 99.0, 99.0)])
+    assert {path.name: path.read_bytes() for path in ledger.iterdir()} == before
+
+
+def test_a_pull_the_seal_could_not_read_leaves_no_snapshot(tmp_path, monkeypatch):
+    configs = tmp_path / "configs"
+    configs.mkdir()
+    for name in ("study.toml", "universe.toml"):
+        (configs / name).write_text((Path(__file__).parent.parent / "configs" / name).read_text())
+
+    def fetch(url, *, headers):
+        if "cnn" in url:
+            return _fear([(D22, 44.0), (D23, 48.0)])
+        if "treasury" in url:
+            return b'Date,"10 Yr","40 Yr"\n12/23/2026,5.03,5.5\n'
+        return _yahoo([(DAY22, 1.0, 1.0), (DAY23, 1.0, 1.0)])
+
+    monkeypatch.setattr(pipeline, "fetch_bytes", fetch)
+    with pytest.raises(ValueError, match="40 Yr"):
+        pull_snapshot(tmp_path, now=AFTER_CLOSE, pause=lambda _seconds: None)
+    assert not list((tmp_path / "data" / "snapshots").glob("*"))
+
+
+def test_a_holiday_row_does_not_make_the_day_before_it_final(tmp_path):
+    d24, d25 = date(2026, 12, 24), date(2026, 12, 25)
+    day24 = DAY23 + 86400
+    pull = [
+        ("raw/yahoo/AAA.json", _yahoo([(DAY23, 1.0, 1.0), (day24, 1.0, 1.0)])),
+        ("raw/cnn/fear_greed.json", _fear([(D23, 48.0), (d24, 50.0), (d25, 50.0)])),
+    ]
+    ledger = _seal(tmp_path, 25, pull)
+    assert [row.session for row in read_table(ledger / "fear.csv", SealedFear)] == [D23]
+
+
+def test_the_vendors_rounding_does_not_log_a_restated_return_again(tmp_path):
+    for day, close in ((22, 100.0), (23, 98.0), (24, 98.0001), (25, 98.0002)):
+        ledger = _prices(tmp_path, day, [(DAY21, 100.0, close), (DAY22, 100.0, 100.0)])
+    assert len(read_revisions(ledger / "revisions.csv")) == 1

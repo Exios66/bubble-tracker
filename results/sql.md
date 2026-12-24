@@ -547,19 +547,20 @@ ORDER BY sleeve, y;
 | fabrication | 2026 | 45.8 |
 | named | 2026 | -3.8 |
 
-## The last two months: every name and benchmark from the base close to the last. The base is the last index session on or before the same day two months earlier. A name that lists inside the window is measured from its first close. results/recent.md uses the same rule (report.recent_months in study.toml).
+## The last two months: every name and benchmark from the base close to the last. The base is the last index session on or before the same day two months earlier. A name that lists inside the window is measured from its first close. Two is report.recent_months in study.toml, and results/recent.md uses the same rule.
 
 ```sql
 -- The last two months: every name and benchmark from the base close to the last.
 -- The base is the last index session on or before the same day two months
 -- earlier. A name that lists inside the window is measured from its first close.
--- results/recent.md uses the same rule (report.recent_months in study.toml).
+-- Two is report.recent_months in study.toml, and results/recent.md uses the same rule.
 WITH bounds AS (
     SELECT
         max(session) AS last_session,
         coalesce(
             max(session) FILTER (
-                WHERE session <= (SELECT max(session) FROM index_daily) - INTERVAL 2 MONTH
+                WHERE session <= (SELECT max(session) FROM index_daily)
+                    - to_months((SELECT value::INTEGER FROM study WHERE key = 'recent_months'))
             ),
             min(session)
         ) AS base_session
@@ -725,12 +726,12 @@ LIMIT 10;
 | series | first_session | last_session | sessions | return_pct | peak_bsadf |
 |---|---|---|---|---|---|
 | IREN | 2025-08-28 | 2025-11-12 | 54 | 149.2 | 2.25 |
-| NVDA | 2024-01-19 | 2024-04-03 | 52 | 55.8 | 2.2 |
 | AI Build-out Index | 2023-05-17 | 2023-07-19 | 43 | 40.5 | 2.47 |
-| VRT | 2023-08-01 | 2023-09-19 | 35 | 46.3 | 1.43 |
+| AI Build-out Index | 2024-02-02 | 2024-04-01 | 40 | 27.2 | 2.07 |
+| VRT | 2023-08-01 | 2023-09-20 | 36 | 42.7 | 1.43 |
 | SMCI | 2024-01-29 | 2024-03-18 | 35 | 111.0 | 3.4 |
 | VRT | 2023-06-07 | 2023-07-25 | 33 | 29.9 | 1.0 |
-| ASML | 2024-01-24 | 2024-03-08 | 32 | 28.0 | 1.44 |
-| AI Build-out Index | 2024-02-02 | 2024-03-18 | 31 | 22.2 | 2.07 |
-| GOOGL | 2025-12-22 | 2026-02-05 | 31 | 7.8 | 0.94 |
 | SMCI | 2023-06-27 | 2023-08-08 | 30 | 60.5 | 1.11 |
+| NVDA | 2024-02-22 | 2024-04-03 | 29 | 31.9 | 2.2 |
+| IREN | 2025-06-26 | 2025-07-25 | 21 | 49.3 | 1.72 |
+| GOOGL | 2025-11-17 | 2025-12-15 | 20 | 11.6 | 1.42 |

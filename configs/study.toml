@@ -19,16 +19,17 @@ weighting = "equal"
 rebalance = "month_end"
 base_level = 100.0
 
-[session]
-timezone = "America/New_York"
-# A daily bar is sealed only once this clock time on that session has passed.
-close = "16:00"
-
 [vendors]
 yahoo = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1={period1}&period2={period2}&interval=1d&events=div%2Csplits&includeAdjustedClose=true"
 treasury = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv"
 fear_greed = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata/{start}"
 yahoo_intraday = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1={period1}&period2={period2}&interval={interval}&includePrePost=false"
+
+[pull]
+# A pull is refused when a close is under 0.55 or over 1.8 times the one before it, because a
+# split the vendor has not yet applied to earlier prices looks the same. If the move was real,
+# list it here as "TICKER YYYY-MM-DD" and pull again.
+confirmed_moves = []
 
 [intraday]
 # The vendor serves 15-minute bars for about the last 60 days and refuses an older
@@ -47,8 +48,11 @@ window_sessions = 63
 # value: about log(T) sessions, PSY's minimum duration.
 min_episode_sessions = 7
 # Random walks simulated for critical values, and the seed, so they are reproducible.
-reps = 2000
+# With 2,000 walks the index's count of episodes changed from seed to seed (2 to 4).
+reps = 10000
 seed = 20221130
+# Walks with the index's own calm and stormy spells, simulated afresh at every analyze.
+wild_reps = 2000
 # Benchmarks tested beside the index and every name.
 benchmarks = ["SPY", "QQQ", "SMH"]
 # Stretch is the level over its own trailing mean of this many sessions.

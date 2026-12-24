@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from bubble.measure import Measurement, series_drawdown, series_vol, sleeve_total
+from bubble.stats import STANDS_OUT
 
 YIELD_LABEL = {
     "DGS3MO": "3-month",
@@ -83,8 +84,10 @@ def render_summary(
         "",
         (
             f"The next column is the mean {name} return over the "
-            f"{fear_horizon} sessions after the day that rating was sealed. "
-            "It describes the sealed history. It is not a trading rule."
+            f"{fear_horizon} sessions after a day with that rating. "
+            "The last row is every rated day, the figure to compare the others with. The windows "
+            "overlap, so t allows for that. Five ratings are compared, so one stands out from the "
+            f"other days only with a t beyond {STANDS_OUT} either way. " + _standing_out(measurement)
         ),
         "",
         _fear_table(measurement, fear_horizon),
@@ -219,13 +222,26 @@ def _corr_sentence(measurement: Measurement) -> str:
     )
 
 
+def _standing_out(measurement: Measurement) -> str:
+    names = [
+        row["rating"]
+        for row in measurement.fear_buckets
+        if row["t_vs_other_days"] is not None and abs(row["t_vs_other_days"]) > STANDS_OUT
+    ]
+    return f"Those that do: {', '.join(names)}." if names else "None does."
+
+
 def _fear_table(measurement: Measurement, fear_horizon: int) -> str:
     if not measurement.fear_buckets:
         return f"No fear-and-greed rating had {fear_horizon} later index sessions."
-    lines = ["| Rating | Sessions | Mean forward return |", "|---|---:|---:|"]
+    lines = [
+        "| Rating | Sessions | Mean forward return | t against the other days |",
+        "|---|---:|---:|---:|",
+    ]
     for row in measurement.fear_buckets:
         lines.append(
-            f"| {row['rating']} | {row['sessions']} | {_pct(row['mean_forward_return'])} |"
+            f"| {row['rating']} | {row['sessions']} | {_pct(row['mean_forward_return'])} | "
+            f"{_num(row['t_vs_other_days'])} |"
         )
     return "\n".join(lines)
 

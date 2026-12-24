@@ -600,7 +600,8 @@ table.book {
   color: inherit;
   background: none;
   border: 0;
-  padding: 0;
+  padding: 8px 0;
+  margin: -8px 0;
   cursor: pointer;
   text-align: inherit;
 }
@@ -691,10 +692,10 @@ table.book {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 24px;
 }
-/* Heading, words, chart and table line up across the two panels. */
+/* Heading, words, chart, table and closing note line up across the two panels. */
 .pair .panel {
   display: grid;
-  grid-row: span 4;
+  grid-row: span 5;
   grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -745,6 +746,13 @@ table.followed {
 .followed td:first-child {
   text-align: left;
   padding-left: 0;
+}
+.pair .panel p.note {
+  margin: 12px 0 0;
+}
+.followed .total td {
+  border-top: 1px solid var(--ink);
+  font-weight: 600;
 }
 .followed thead th {
   font-weight: 500;
@@ -844,6 +852,13 @@ code.num {
   padding: 12px 16px;
   border: 1px solid var(--red);
   background: var(--sheet);
+}
+
+/* Without the figures, only the parts that stand as prose are shown. */
+.no-data .masthead nav,
+.no-data .ring-figure,
+.no-data .ruled .section:not(#kept) {
+  display: none;
 }
 
 .visually-hidden {

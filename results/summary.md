@@ -97,15 +97,16 @@ Correlation of the daily index return with the same-day change in the 10-year yi
 
 ## Fear and greed
 
-The next column is the mean AI Build-out Index return over the 5 sessions after the day that rating was sealed. It describes the sealed history. It is not a trading rule.
+The next column is the mean AI Build-out Index return over the 5 sessions after a day with that rating. The last row is every rated day, the figure to compare the others with. The windows overlap, so t allows for that. Five ratings are compared, so one stands out from the other days only with a t beyond 2.58 either way. None does.
 
-| Rating | Sessions | Mean forward return |
-|---|---:|---:|
-| extreme fear | 110 | 1.7% |
-| extreme greed | 75 | 1.0% |
-| fear | 305 | 0.2% |
-| greed | 365 | 2.2% |
-| neutral | 159 | 0.8% |
+| Rating | Sessions | Mean forward return | t against the other days |
+|---|---:|---:|---:|
+| extreme fear | 110 | 1.7% | 0.50 |
+| extreme greed | 75 | 1.0% | -0.42 |
+| fear | 305 | 0.2% | -2.22 |
+| greed | 365 | 2.2% | 2.14 |
+| neutral | 159 | 0.8% | -0.62 |
+| any day | 1014 | 1.2% | — |
 
 ## What is sealed
 

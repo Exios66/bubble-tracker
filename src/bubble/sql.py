@@ -84,9 +84,15 @@ def build_database(root: Path, *, database: Path | None = None) -> duckdb.DuckDB
 
 def _load_study(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
     study = load_study(root / "configs" / "study.toml")
+    if study.fear_forward_sessions != 5:
+        raise ValueError("the fear_forward view in sql/views.sql covers five sessions; change both together")
     connection.executemany(
         "INSERT INTO study VALUES (?, ?)",
-        [("index_name", study.index_name), ("title", study.title)],
+        [
+            ("index_name", study.index_name),
+            ("title", study.title),
+            ("recent_months", str(study.recent_months)),
+        ],
     )
 
 

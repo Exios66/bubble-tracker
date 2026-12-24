@@ -88,6 +88,17 @@ def parse_yahoo_dividends(payload: bytes, *, as_of: datetime) -> list[Dividend]:
     return sorted(out, key=lambda row: row.session)
 
 
+def parse_yahoo_splits(payload: bytes, *, as_of: datetime) -> list[tuple[date, float]]:
+    """(first session on the new basis, new shares per old share) for each split the payload lists."""
+    block = json.loads(payload)["chart"]["result"][0]
+    out = []
+    for event in ((block.get("events") or {}).get("splits") or {}).values():
+        session = datetime.fromtimestamp(int(event["date"]), tz=NY).date()
+        if session_is_complete(session, as_of):
+            out.append((session, float(event["numerator"]) / float(event["denominator"])))
+    return sorted(out)
+
+
 def empty_sessions(payload: bytes, *, as_of: datetime) -> list[date]:
     """Completed sessions the payload lists without prices. The vendor does this for a past day at times."""
     block = json.loads(payload)["chart"]["result"][0]
@@ -241,8 +252,11 @@ def parse_fear_greed(payload: bytes, *, as_of: datetime) -> tuple[list[FearPoint
     return fear, components
 
 
-def settled(rows: list) -> list:
+def settled(rows: list, last_session: date | None = None) -> list:
     """The rows without the newest session of the payload.
+
+    `last_session` is the newest trading session of the same pull. CNN also lists market
+    holidays, and a holiday's row says nothing about whether the session before it is final.
 
     CNN keeps moving a day's reading until the next session has data: the readings taken on the
     evenings of 18, 21 and 22 Dec 2026 were 3 to 5 points from the ones shown a session later.
@@ -250,6 +264,8 @@ def settled(rows: list) -> list:
     if not rows:
         return []
     newest = max(row.session for row in rows)
+    if last_session is not None:
+        newest = min(newest, last_session)
     return [row for row in rows if row.session < newest]
 
 

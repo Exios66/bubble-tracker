@@ -1,13 +1,14 @@
 -- The last two months: every name and benchmark from the base close to the last.
 -- The base is the last index session on or before the same day two months
 -- earlier. A name that lists inside the window is measured from its first close.
--- results/recent.md uses the same rule (report.recent_months in study.toml).
+-- Two is report.recent_months in study.toml, and results/recent.md uses the same rule.
 WITH bounds AS (
     SELECT
         max(session) AS last_session,
         coalesce(
             max(session) FILTER (
-                WHERE session <= (SELECT max(session) FROM index_daily) - INTERVAL 2 MONTH
+                WHERE session <= (SELECT max(session) FROM index_daily)
+                    - to_months((SELECT value::INTEGER FROM study WHERE key = 'recent_months'))
             ),
             min(session)
         ) AS base_session

@@ -27,7 +27,7 @@
   const COMPARE = [
     { ticker: "SPY", label: "S&P 500", dash: "", on: true },
     { ticker: "QQQ", label: "Nasdaq-100", dash: "7 4", on: false },
-    { ticker: "SMH", label: "Semiconductors", dash: "", opacity: 0.5, on: true },
+    { ticker: "SMH", label: "Semiconductors", dash: "", opacity: 0.75, on: true },
     { ticker: "IWM", label: "Small caps", dash: "2 3", on: false },
     { ticker: "AGG", label: "US bonds", dash: "12 4", on: false },
   ];
@@ -686,16 +686,19 @@
       event.preventDefault();
       state.cursor = i;
       showAt(i);
+      document.getElementById("chart-said").textContent = [...document.getElementById("readout").children]
+        .map((node) => node.textContent)
+        .join(", ");
     };
 
     const note = document.getElementById("path-note");
     const p = periods(data).find((q) => q.key === state.period);
     note.textContent =
-      state.period === "day"
+      state.period === "day" && data.day
         ? `The last session, ${fmtDate(data.day.session)}, bar by bar: each line is that 15-minute bar\u2019s close against the previous session\u2019s close. The index line weights each company as the index did that day.`
         : state.period === "all"
           ? `From ${fmtDate(data.meta.anchor)}, each line set to 100. Log scale, so equal heights are equal percentage moves.`
-          : `The last ${p.sessions} sessions, each line set to 100 at the start.` +
+          : `The last ${p.sessions === 1 ? "session" : `${p.sessions} sessions`}, each line set to 100 at the start.` +
             (state.selected ? "" : " Pick a company in the ring or the table to add its line.");
     chart.setAttribute(
       "aria-label",
@@ -754,11 +757,13 @@
       if (column.sortable === false) th.textContent = column.label;
       else {
         if (state.sort.key === column.key) th.setAttribute("aria-sort", state.sort.dir);
-        const button = el("button", { type: "button", text: column.label });
+        const button = el("button", { type: "button", text: column.label, "data-sort": column.key });
         button.addEventListener("click", () => {
           if (state.sort.key === column.key) state.sort.dir = state.sort.dir === "descending" ? "ascending" : "descending";
           else state.sort = { key: column.key, dir: "descending" };
           renderBook(data);
+          // The header is rebuilt, so put the keyboard back where it was.
+          document.querySelector(`#book [data-sort="${column.key}"]`).focus();
         });
         th.append(button);
       }
@@ -951,9 +956,14 @@
     }
     if (meta.corr_10y != null) {
       const c = meta.corr_10y;
-      const how = Math.abs(c) < 0.1 ? "barely moved with it" : c > 0 ? "tended to rise with it" : "tended to fall as it rose";
+      const how =
+        Math.abs(c) < 0.1
+          ? "shows almost no link with it day to day, on average"
+          : c > 0
+            ? "tended to rise on days the yield rose"
+            : "tended to fall on days the yield rose";
       note.append(
-        `The index ${how}: the correlation of its daily return with the daily change in the yield was ${c.toFixed(2).replace("-", MINUS)} over ${count(meta.corr_10y_n)} sessions.`,
+        `The index ${how}: the correlation of its daily return with the daily change in the yield was ${c.toFixed(2).replace("-", MINUS)} over ${count(meta.corr_10y_n)} sessions. This does not measure the slower pull of rates on what companies are worth.`,
       );
     }
     smallChart(document.getElementById("yield-chart"), data.sessions, dgs10, {
@@ -1018,7 +1028,7 @@
 
     const table = document.getElementById("followed");
     clear(table);
-    const order = ["extreme fear", "fear", "neutral", "greed", "extreme greed"];
+    const order = ["extreme fear", "fear", "neutral", "greed", "extreme greed", "any day"];
     const rows = [...fear.buckets].sort((a, b) => order.indexOf(a.rating) - order.indexOf(b.rating));
     table.append(
       el("caption", {
@@ -1036,7 +1046,7 @@
         "tbody",
         {},
         rows.map((r) =>
-          el("tr", {}, [
+          el("tr", { class: r.rating === "any day" ? "total" : null }, [
             el("td", { text: r.rating }),
             el("td", { text: count(r.sessions) }),
             el("td", {}, [el("span", { class: tone(r.mean_forward_return), text: pct(r.mean_forward_return, 2) })]),
@@ -1044,6 +1054,12 @@
         ),
       ),
     );
+    const standsOut = rows.filter((r) => r.t != null && Math.abs(r.t) > fear.stands_out).map((r) => r.rating);
+    document.getElementById("followed-note").textContent =
+      `The last row is the average after any rated day. ` +
+      (standsOut.length
+        ? `Beyond what chance would usually give, ${listWords(standsOut)} differ${standsOut.length === 1 ? "s" : ""} from the other days.`
+        : `No mood differs from the other days by more than chance could give, once the overlap between the ${fear.horizon}-session windows and the five comparisons are allowed for.`);
   }
 
   /* Bubble tests */
@@ -1118,12 +1134,32 @@
       node.append(`The ${meta.index_name} does not yet have enough sessions to test.`);
       return;
     }
+    const share = (p) => `${Math.round(p * 100)}%`;
+    // The whole history first: it is the one test that is not repeated every day.
+    if (ex.index_p != null) {
+      const plain = index.passes ? "above" : "below";
+      node.append(
+        el("b", {
+          text:
+            ex.index_p < 0.05 && index.passes
+              ? `Over its whole history, the ${meta.index_name} did grow faster than chance would explain. `
+              : `Over its whole history, the ${meta.index_name} does not clearly pass. `,
+        }),
+        `Its highest reading, ${index.gsadf.toFixed(2)}, is ${plain} the ${index.gsadf_cv.toFixed(2)} that 95% of plain random walks stay under. Of walks given the index\u2019s own calm and stormy spells, ${share(ex.index_p)} reach it. `,
+      );
+    }
     if (rising.length) {
       node.append(
-        `The ${meta.index_name} crossed the 95% line and stayed above it for at least ${ex.min_sessions} sessions ${WORDS[rising.length] || `${rising.length} times`}. `,
+        `Day by day, it crossed the 95% line and stayed above it for at least ${ex.min_sessions} sessions ${WORDS[rising.length] || `${rising.length} times`}. `,
       );
+      if (ex.one_episode != null) {
+        node.append(
+          `That is weak evidence, because the line is tested again every day: ${share(ex.one_episode)} of random walks this long show at least one such episode` +
+            (own.length > 1 && index.chance != null ? `, and ${share(index.chance)} show at least ${["", "one", "two", "three", "four", "five", "six"][own.length] || own.length}. ` : ". "),
+        );
+      }
     } else {
-      node.append(`The ${meta.index_name} has not crossed the 95% line for ${ex.min_sessions} sessions running. `);
+      node.append(`Day by day, it has not crossed the 95% line for ${ex.min_sessions} sessions running. `);
     }
     if (falling.length) node.append(`It also ran through ${falling.length} accelerating fall${falling.length === 1 ? "" : "s"}. `);
     const now = index.now;
@@ -1247,7 +1283,7 @@
     const sessions = data.sessions;
     const width = Math.max(200, node.clientWidth || node.parentNode.clientWidth);
     const narrow = width < 560;
-    const row = narrow ? 22 : 24;
+    const row = narrow ? 26 : 24;
     const margin = { top: 6, right: 12, bottom: 30, left: narrow ? 52 : 62 };
     const rows = ex.rows;
     const height = margin.top + rows.length * row + 10 + margin.bottom;
@@ -1308,13 +1344,15 @@
               y: yMid - row * 0.3,
               width: Math.max(3, b - a),
               height: row * 0.6,
-              fill: e.direction === "falling" ? COLORS.red : COLORS.blue,
+              fill: tint(e.direction === "falling" ? COLORS.red : COLORS.blue, r.passes ? 1 : 0.18),
+              stroke: e.direction === "falling" ? COLORS.red : COLORS.blue,
+              "stroke-width": 1,
             }, [svg("title", { text: `${r.ticker === "INDEX" ? data.meta.index_name : r.name}: ${e.direction === "falling" ? "accelerating fall" : "rising"}, ${episodeText(e)}` })]),
           );
         }
       }
       if (r.tested) {
-        const label = `${r.kind === "index" ? data.meta.index_name : r.name}: ${own.length} episode${own.length === 1 ? "" : "s"}`;
+        const label = `${r.kind === "index" ? data.meta.index_name : r.name}: ${own.length} episode${own.length === 1 ? "" : "s"}, whole history ${r.passes ? "above" : "below"} its 95% line`;
         lane.setAttribute("tabindex", "0");
         lane.setAttribute("role", "button");
         lane.setAttribute("aria-label", label);
@@ -1357,7 +1395,7 @@
         el("b", { class: "gain", text: `${rising} rising episode${rising === 1 ? "" : "s"}` }),
         " in blue, ",
         el("b", { class: "loss", text: `${falling} accelerating fall${falling === 1 ? "" : "s"}` }),
-        " in red. A name\u2019s line starts once it has a full window. Choose a row for its episodes.",
+        ` in red. Solid marks belong to the ${ex.rows.filter((r) => r.passes).length} series, of ${ex.rows.filter((r) => r.tested).length}, whose highest reading beats 95% of plain random walks. Outlined marks belong to the rest, which the test cannot tell from chance over their whole history. A name\u2019s line starts once it has a full window. Choose a row for its episodes.`,
       );
       return;
     }
@@ -1367,7 +1405,8 @@
     if (!own.length) note.append("no episode so far. ");
     else note.append(listWords(own.map((e) => `${e.direction === "falling" ? "a fall" : "a rise"} ${episodeText(e)}`)), ". ");
     note.append(
-      `Highest statistic ${pick.gsadf.toFixed(2).replace("-", MINUS)} against a 95% line of ${pick.gsadf_cv.toFixed(2)}; ${count(pick.flagged)} sessions above its line in all.`,
+      `Its highest reading${pick.passes && pick.peak_direction === "falling" ? ", reached in a fall," : ""} is ${pick.gsadf.toFixed(2).replace("-", MINUS)}, ${pick.passes ? "above" : "below"} the ${pick.gsadf_cv.toFixed(2)} that 95% of plain random walks stay under.`,
+      pick.chance == null ? "" : ` ${Math.round(pick.chance * 100)}% of random walks this long show at least ${own.length} episode${own.length === 1 ? "" : "s"}.`,
     );
   }
 
@@ -1406,7 +1445,7 @@
     const key = document.getElementById("explosive-key");
     clear(key);
     key.append(
-      `Critical values come from ${count(ex.reps)} simulated random walks, so the 95% line rises with the number of windows searched. With ${ex.rows.filter((r) => r.tested).length} series tested, some crossings are luck: one series in twenty would cross by chance alone. An episode is not a forecast, and the test says nothing about when a run ends. The `,
+      `Critical values come from ${count(ex.reps)} simulated random walks, so the 95% line rises with the number of windows searched. A marginal episode can come or go with the simulation. An episode is not a forecast, and the test says nothing about when a run ends. The `,
       el("a", { href: "https://github.com/Exios66/bubble-tracker/blob/main/docs/methodology.md", text: "methodology" }),
       " gives the method and its limits.",
     );
@@ -1516,6 +1555,7 @@
       if (!response.ok) throw new Error(`data/site.json answered ${response.status}`);
       data = await response.json();
     } catch (error) {
+      document.documentElement.classList.add("no-data");
       const lede = document.querySelector(".lede > div");
       lede.append(
         el("p", {

@@ -19,8 +19,9 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/literata-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/barlow-semi-condensed-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=2">
-<script src="assets/site.js?v=3" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=3">
+<script src="assets/site.js?v=4" defer></script>
+<noscript><style>.masthead nav, .ring-figure, .ruled .section:not(#kept) { display: none; }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the figures</a>
@@ -66,12 +67,13 @@
       <legend>Compare with</legend>
     </fieldset>
     <div class="readout" id="readout" aria-live="off"></div>
+    <p class="visually-hidden" id="chart-said" aria-live="polite"></p>
     <svg class="chart" id="chart" role="img" aria-labelledby="path-title path-note" tabindex="0"></svg>
   </div>
 </section>
 
 <section class="section" id="explosive" aria-labelledby="explosive-title">
-  <h2 id="explosive-title">Faster than a random walk</h2>
+  <h2 id="explosive-title">Faster than a random walk?</h2>
   <p id="explosive-lede"></p>
   <table class="entries" id="explosive-episodes"></table>
   <div class="panel">
@@ -122,6 +124,7 @@
       <p id="fear-note"></p>
       <svg class="chart bands" id="fear-chart" role="img" aria-labelledby="fear-note"></svg>
       <table class="followed" id="followed"></table>
+      <p class="note" id="followed-note"></p>
     </div>
   </div>
 </section>

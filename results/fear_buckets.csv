@@ -1,6 +1,7 @@
-rating,sessions,mean_forward_return
-extreme fear,110,0.01715433
-extreme greed,75,0.01003190
-fear,305,0.00238566
-greed,365,0.02153979
-neutral,159,0.00829783
+rating,sessions,mean_forward_return,t_vs_other_days
+extreme fear,110,0.01715433,0.49654851
+extreme greed,75,0.01003190,-0.41975375
+fear,305,0.00238566,-2.22282771
+greed,365,0.02153979,2.14042460
+neutral,159,0.00829783,-0.62354355
+any day,1014,0.01237512,

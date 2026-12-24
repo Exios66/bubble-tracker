@@ -46,7 +46,14 @@ sealing each snapshot as it was pulled would have kept. Running it again appends
 `manifest.json`. That shows the files agree with each other, but both could be edited
 together. `bubble verify --replay` (`make replay`) also seals every snapshot into an
 empty ledger and compares the result, so each row and each revision is shown to follow
-from the raw payloads.
+from the raw payloads. Someone who rewrote a raw payload and its hash as well would pass
+both checks. What shows that is outside the ledger: each night's files are pushed to a
+public repository, so the commit history holds the earlier versions.
+
+`bubble seal` checks the hashes before it writes, so a row edited since the last seal stops
+it. It seals every snapshot newer than the last sealed one, oldest first, so an interrupted
+run is finished by the next. The new files are written beside the ledger and then moved
+into place, the manifest last.
 
 Rows dated before the first snapshot were not seen by this ledger on those days. They
 are what the vendor published at the time of the pull. That is the backfill, and it is
@@ -81,8 +88,10 @@ not filled forward.
 ## 3. Prices and yields
 
 Equity and ETF prices come from Yahoo's chart endpoint, including the adjusted close.
-Index returns use the adjusted close. The unadjusted open, high, low, close, and volume
-are sealed beside it so a split is visible.
+Index returns use the adjusted close. The open, high, low, close, and volume are
+sealed beside it. Yahoo does not adjust those for dividends, but it does restate them for
+splits: NVDA's close for 7 Jun 2024, the day before its 10-for-1 split took effect, is
+sealed as 120.89, not the 1,208.88 it traded at.
 
 Yahoo's adjusted close is a level on the basis of the day it was pulled. At every
 dividend or split the vendor rescales every earlier adjusted close. On 18 Dec 2026,
@@ -90,7 +99,7 @@ for example, SPY and the bond ETFs went ex-dividend, and a pull on 19 Dec scaled
 of their earlier adjusted closes by 0.994 to 0.997. A ledger that keeps the first
 print of each level would then divide a new-basis close by an old-basis close. That
 drops the dividend (SPY's 18 Dec return would read 33 bp low, and AGG and TLT would
-show losses on a day they rose), and a split would read as a crash.
+show losses on a day they rose), and a split between two pulls would read as a crash.
 
 So the return is sealed, not only the level. For each bar after the first in a
 payload, the ledger seals `(symbol, session, prev_session, ret)` in `returns.csv`,
@@ -122,8 +131,17 @@ The adjusted close is not compared for revisions, because a different level is
 expected after every dividend. The sealed return is compared instead. Two pulls of
 the same session return differ by about 1e-6 (the vendor recomputes its adjusted
 closes to a few significant digits), so a return revision is logged when the
-difference is more than 1e-5, a tenth of a basis point. The raw open, high, low,
+difference is more than 1e-5, a tenth of a basis point, and logged again only when the
+vendor's value has moved by more than that from every one already logged. The raw open, high, low,
 close, and volume are compared as before.
+
+A split needs the vendor to restate earlier closes in the same payload. If it lists the
+new price first, the return would read as a crash and be sealed for good. So a pull is
+refused, and nothing is kept, when a session that would be sealed now has a listed split
+its price move has not been adjusted for, or a close under 0.55 or over 1.8 times the one
+before it. If such a move was real, it is named in `confirmed_moves` in
+`configs/study.toml` and the pull is run again. A late dividend whose amount comes in new
+shares is put back on the share count of the sealed closes.
 
 A null open, high, low, close, or adjusted close drops that bar. The pull fails if a
 requested symbol comes back with no completed bar, so a bad ticker is not skipped. It also
@@ -133,7 +151,7 @@ have. An older session left empty is printed and does not stop the pull.
 Yields come from the Treasury's daily par yield curve, in percent. `DGS10` of 4.99 is
 4.99 percent, not the CBOE index that is quoted as ten times the yield. The columns
 this code accepts are listed in `parse.YIELD_COLUMNS`. A column that is not on that
-list stops the seal. The curve's "1.5 Month" tenor is mapped, so the current file
+list stops the pull before a snapshot is kept, as does any payload the seal could not read. The curve's "1.5 Month" tenor is mapped, so the current file
 passes. In the first days of January the new year's file can be missing or empty. It is
 skipped as long as the previous year's file was read.
 
@@ -182,11 +200,12 @@ Rules, in order:
 - A session's return uses the weights from the previous close. The return of a name
   is its chained level (section 3) divided by its chained level on the previous index
   session, minus one. Across one session that is the sealed return.
-- A name with no price on one of those two sessions is left out of that session, and
-  the remaining weights are scaled to sum to 1. It is not given a zero return.
+- A name with no bar on a session, such as during a trading halt, is held at its last
+  level and keeps its weight. Its whole move counts on the session its next bar arrives,
+  as it would for a holder. No session has needed this so far.
 - Between month ends, weights drift with performance.
 - At the last index session of a calendar month, the next session's weights are reset
-  to equal across names that have a sealed close on that month-end session. The
+  to equal across names that have had a sealed close by then. The
   month-end session's own return still uses the old weights. A listing joins on the
   session after the first month end it has a close, not on its first print.
 - The level is multiplied by one plus the session return. There is no extra jump when
@@ -211,7 +230,7 @@ All of these are computed from the ledger.
 | Beta to SPY | Slope of the daily index return on SPY's daily adjusted return, on sessions where both exist. |
 | Yield change | Last highlighted yield in the window minus the first, in basis points (a percent point is 100 bp). |
 | Yield correlation | Correlation of the daily index return with the change in the 10-year yield from the previous index session to this one, when both sessions have a sealed yield. |
-| Fear buckets | For each sealed rating, the mean index return over the next 5 index sessions. A day without 5 later sessions is left out. |
+| Fear buckets | For each sealed rating, and for every rated day, the mean index return over the next 5 index sessions. A day without 5 later sessions is left out. The t compares a rating's mean with that of the other rated days, with Newey-West errors over 10 lags because the windows overlap. With five ratings compared, one stands out at 5% only beyond 2.58. |
 
 Constituent "sealed return" is the last adjusted close divided by the first adjusted
 close, minus one. "Since anchor" uses the first adjusted close on or after the index
@@ -279,18 +298,31 @@ table of `configs/study.toml`.
   level. The 5 running sums the regression needs are computed once per end session,
   so the full table costs O(T²) and is exact.
 - **GSADF.** The largest BSADF up to that session.
-- **Critical values.** BSADF and GSADF of `reps` (2,000) driftless Gaussian random
+- **Critical values.** BSADF and GSADF of `reps` (10,000) driftless Gaussian random
   walks, drawn with `seed` (20221130), the null of Phillips, Shi and Yu. With an
   intercept in each regression the statistics do not depend on the scale or the
   starting level, so one table indexed by the number of sessions serves every series. The 95% quantile on session e is the line a series is held to
   on its own e-th session. The table is cached in
   `results/explosive_critical_values.json` and redrawn only when a longer series or a
-  new setting needs it. The line rises with e because more windows are searched.
+  new setting needs it. Each walk has its own seed, so a longer table starts with the same
+  walks and does not move values already published. The line rises with e because more
+  windows are searched.
 - **Episode.** At least `min_episode_sessions` (7) consecutive sessions with BSADF
   above its 95% line. It is ongoing if it reaches the last session. Its return is from
   the close before its first session to the close of its last. A rising episode has a
   positive return. The statistic also crosses in an accelerating fall, which is
   labelled falling and is not counted as a bubble.
+- **Chance of an episode.** The line is a separate 5% test on every session, so a series of
+  about 1,000 sessions has about 957 chances to cross it. The table keeps the share of the
+  simulated walks with at least 1, 2, ... 10 episodes, and the report prints the share with
+  at least as many as each series has.
+- **Whole-history test.** The series' GSADF against the GSADF's own 95% value. It is one
+  test per series, so it carries more weight than an episode count. That value assumes
+  steady volatility, which stock prices do not have. For the index, `wild_reps` (2,000)
+  further walks multiply its own daily log moves, in order, by independent standard normal
+  draws. This keeps when it was calm or stormy and removes any growth (the wild bootstrap
+  of Harvey, Leybourne, Sollis and Taylor 2016, *Journal of Empirical Finance* 38). The
+  share of them with a GSADF at least as large is the chance quoted for the index.
 - **Stretch.** A level over its trailing `stretch_sessions` (200) session mean, minus
   one. Breadth is the share of the names held in the index that session (weight above
   zero) whose stretch is above zero. Both start once 200 levels exist.
@@ -299,8 +331,10 @@ table of `configs/study.toml`.
 and session, and `results/explosive_episodes.csv` every episode. The site plots the
 index's statistic, every episode on one time axis, breadth and the index's stretch.
 
-About 24 series are tested at 95%, so a crossing in one of them is weak evidence by
-itself. The test is a description of the sealed path. It does not date the end of an
+An episode is weak evidence by itself: about 7 in 10 random walks as long as the index
+show one. An episode close to the line can also come or go with the simulation: with 2,000
+walks, the index had 2, 3 or 4 depending on the seed. The whole-history test is also run
+on 23 series, so about one would pass by chance. The test is a description of the sealed path. It does not date the end of an
 episode in advance, and a series in an episode can keep rising or fall the next day.
 
 ## 6. What this does not do
@@ -384,12 +418,15 @@ revision, that a restated return is, that `seal --all` is idempotent, and that a
 restated value seen by a later pull is logged once. They check a late dividend, an empty
 past session, a symbol that lags, a fear reading that is not final, a missing new-year
 yield file, a dropped connection, and that a ledger edited together with its manifest
-fails the replay. For intraday bars they check the
+fails the replay. They check that an unapplied split, a payload the seal cannot read, an
+edited ledger and an interrupted seal are each refused or repaired, and work out beta, the
+yield figures, volatility, drifting weights and a halted name by hand. For intraday bars they check the
 open-session drop, the regular-session window, the untraded edge bars, and the
 first-print rule. They check the pull window of a first and a later pull, the
 two-month base date, and the realized volatility. For the site they check the
 rebase and alignment, and that the last session is measured from the previous close and
 weighted like the index. For the explosive test they check the closed-form t-ratio
 against a direct least-squares fit, BSADF against a brute-force loop, that a random
-walk is rarely flagged and an explosive path is, episode boundaries, the critical-value
+walk is rarely flagged and an explosive path is, the critical values against a separate
+simulation, the wild bootstrap on a walk of changing volatility, episode boundaries, the critical-value
 cache, the stretch, and that a crash is labelled falling. A duplicate seal key is rejected by the table. `make all` is the only target that uses the network.

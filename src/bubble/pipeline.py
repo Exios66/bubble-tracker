@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import csv
 import json
+import math
+import os
 import shutil
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.parse
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -25,6 +27,7 @@ from bubble.figures import (
 )
 from bubble.gauge import build_gauge, daily_rows, episode_rows, render_gauge
 from bubble.ledger import (
+    RETURN_TOLERANCE,
     read_revisions,
     read_table,
     seal_bars,
@@ -37,7 +40,6 @@ from bubble.ledger import (
     sha256_bytes,
     verify_ledger,
     write_manifest,
-    write_revisions,
     write_table,
 )
 from bubble.measure import measure
@@ -48,6 +50,7 @@ from bubble.parse import (
     parse_yahoo_chart,
     parse_yahoo_dividends,
     parse_yahoo_intraday,
+    parse_yahoo_splits,
     settled,
 )
 from bubble.recent import build_recent, render_recent
@@ -64,6 +67,7 @@ from bubble.snapshot import (
 )
 from bubble.sql import publish
 from bubble.types import (
+    Revision,
     SealedBar,
     SealedComponent,
     SealedDividend,
@@ -90,7 +94,7 @@ def main(argv: list[str] | None = None) -> None:
         if "--all" in args[1:]:
             seal_all(root)
         else:
-            seal_latest(root)
+            seal_pending(root)
     elif command == "analyze":
         analyze(root)
     elif command == "verify":
@@ -101,8 +105,8 @@ def main(argv: list[str] | None = None) -> None:
     elif command == "sql":
         publish(root)
     elif command == "all":
-        directory = pull_snapshot(root)
-        seal_snapshot(directory, root / "data" / "ledger")
+        pull_snapshot(root)
+        seal_pending(root)
         analyze(root)
         verify_ledger(root / "data" / "ledger")
         print("ledger hashes match")
@@ -189,6 +193,8 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
         print(f"yahoo {symbol} ({index + 1}/{len(symbols)}) from {plan.daily[symbol]}")
         files.append((f"raw/yahoo/{symbol}.json", url, fetch_bytes(url, headers=YAHOO_HEADERS)))
         pause(0.5)
+    sealed_through = _last_sessions(root / "data" / "ledger" / "bars.csv", "symbol")
+    check_splits([payload for _, _, payload in files], pulled_at, sealed_through, study.confirmed_moves)
     for notice in check_daily([payload for _, _, payload in files], pulled_at):
         print(notice)
     if study.yahoo_intraday:
@@ -233,6 +239,9 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
             fetch_bytes(fear_url, headers=CNN_HEADERS),
         )
     )
+    # Read everything the way the seal will. A payload it cannot read raises here, so a kept
+    # snapshot can always be sealed.
+    parse_files([(path, payload) for path, _, payload in files], pulled_at)
     write_snapshot(
         staging,
         files,
@@ -273,11 +282,55 @@ def check_daily(payloads: list[bytes], as_of: datetime) -> list[str]:
     ]
 
 
-def seal_latest(root: Path) -> None:
+# A close outside these multiples of the previous close is a split until someone says otherwise.
+MOVE_LIMITS = (0.55, 1.8)
+
+
+def check_splits(
+    payloads: list[bytes], as_of: datetime, sealed_through: dict[str, date], confirmed: tuple[str, ...] = ()
+) -> None:
+    """Refuse a pull in which a new session looks like a split the vendor has not applied to earlier prices.
+
+    The return sealed from it would read the split as a crash for good. Only sessions that would
+    be sealed now are judged, and only for a symbol that already has a sealed bar.
+    """
+    for payload in payloads:
+        bars = parse_yahoo_chart(payload, as_of=as_of)
+        splits = parse_yahoo_splits(payload, as_of=as_of)
+        for before, after in zip(bars, bars[1:], strict=False):
+            through = sealed_through.get(after.symbol)
+            if through is None or after.session <= through or min(before.close, after.close) <= 0:
+                continue
+            move = math.log(after.close / before.close)
+            shares = math.prod(ratio for day, ratio in splits if before.session < day <= after.session)
+            unapplied = shares != 1.0 and abs(move + math.log(shares)) < abs(move)
+            large = not MOVE_LIMITS[0] < after.close / before.close < MOVE_LIMITS[1]
+            name = f"{after.symbol} {after.session}"
+            if unapplied or (large and name not in confirmed):
+                raise ValueError(
+                    f"{name} closed at {after.close:g} after {before.close:g}, which looks like a split the "
+                    "vendor has not applied to earlier prices; nothing was kept. Pull again later, or add "
+                    f'"{name}" to confirmed_moves in configs/study.toml if the move was real'
+                )
+
+
+def seal_pending(root: Path) -> None:
+    """Seal every snapshot newer than the last sealed one, oldest first.
+
+    Sealing only the newest would skip one whose seal was interrupted, and its first prints
+    would be credited to a later pull.
+    """
     snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
     if not snapshots:
         raise FileNotFoundError("no snapshot to seal")
-    seal_snapshot(snapshots[-1].parent, root / "data" / "ledger")
+    ledger = root / "data" / "ledger"
+    manifest = ledger / "manifest.json"
+    done = json.loads(manifest.read_text())["snapshot_id"] if manifest.exists() else ""
+    pending = [path.parent for path in snapshots if path.parent.name > done]
+    if not pending:
+        print(f"every snapshot is sealed, through {done}")
+    for directory in pending:
+        seal_snapshot(directory, ledger)
 
 
 def seal_all(root: Path) -> None:
@@ -312,75 +365,119 @@ def verify_replay(root: Path) -> int:
     return len(snapshots)
 
 
+@dataclass
+class Parsed:
+    """Every row one snapshot's files hold."""
+
+    bars: list = field(default_factory=list)
+    returns: list = field(default_factory=list)
+    dividends: list = field(default_factory=list)
+    intraday: list = field(default_factory=list)
+    yields: list = field(default_factory=list)
+    fear: list = field(default_factory=list)
+    components: list = field(default_factory=list)
+
+
+def parse_files(files: list[tuple[str, bytes]], moment: datetime) -> Parsed:
+    """Parse a snapshot's (path, bytes) pairs. Raises on anything the ledger would not take."""
+    out = Parsed()
+    unknown_headers: list[str] = []
+    for path, payload in files:
+        if path.startswith("raw/yahoo/"):
+            rows = parse_yahoo_chart(payload, as_of=moment)
+            if not rows:
+                raise ValueError(f"no completed bars in {path}")
+            out.bars.extend(rows)
+            # Both adjusted closes of a return come from this one payload.
+            out.returns.extend(payload_returns(rows))
+            out.dividends.extend(parse_yahoo_dividends(payload, as_of=moment))
+        elif path.startswith("raw/yahoo_"):
+            rows = parse_yahoo_intraday(payload, as_of=moment)
+            if not rows:
+                raise ValueError(f"no completed intraday bars in {path}")
+            out.intraday.extend(rows)
+        elif path.startswith("raw/treasury/"):
+            # A new year's file can be blank or a bare header until its first business day ends.
+            points, skipped = parse_treasury_csv(payload) if payload.strip() else ([], [])
+            unknown_headers.extend(skipped)
+            out.yields.extend(points)
+        elif path.startswith("raw/cnn/"):
+            fear, components = parse_fear_greed(payload, as_of=moment)
+            if not fear:
+                raise ValueError(f"no fear-and-greed rows in {path}")
+            out.fear.extend(fear)
+            out.components.extend(components)
+    if moment >= FEAR_SETTLED_FROM:
+        last_session = max((bar.session for bar in out.bars), default=None)
+        out.fear = settled(out.fear, last_session)
+        out.components = settled(out.components, last_session)
+    if not out.yields and any(path.startswith("raw/treasury/") for path, _ in files):
+        raise ValueError("no yields in the treasury files")
+    if unknown_headers:
+        names = ", ".join(sorted(set(unknown_headers)))
+        raise ValueError(f"treasury column is not in the yield map: {names}")
+    return out
+
+
+def on_sealed_basis(dividends: list, incoming: list, sealed: list[SealedBar]) -> list:
+    """Dividends in the share count of the sealed closes, if a split lies between them and this pull.
+
+    After a split the vendor restates earlier closes and dividends per new share. The ledger keeps
+    the old closes, so the amount is scaled by the ratio of the two closes before the ex-date.
+    """
+    vendor: dict[str, list] = {}
+    for bar in sorted(incoming, key=lambda bar: bar.session):
+        vendor.setdefault(bar.symbol, []).append(bar)
+    kept = {(bar.symbol, bar.session): bar.close for bar in sealed}
+    out = []
+    for paid in dividends:
+        before = [bar for bar in vendor.get(paid.symbol, []) if bar.session < paid.session]
+        close = kept.get((paid.symbol, before[-1].session)) if before else None
+        ratio = 1.0 if close is None else close / before[-1].close
+        # A small difference is a price revision, not a split.
+        out.append(paid if 0.9 < ratio < 1.1 else replace(paid, amount=paid.amount * ratio))
+    return out
+
+
 def seal_snapshot(
     snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | None = None, quiet: bool = False
 ) -> None:
     manifest = json.loads((snapshot_dir / "manifest.json").read_text())
     sid = manifest["snapshot_id"]
     sealed_at = manifest["pulled_at"]
-    # The open-session drop is judged at the pull, not at a later reseal.
-    moment = as_of or _pulled_at(sealed_at)
-    bars_in = []
-    intraday_in = []
-    returns_in = []
-    dividends_in = []
-    yields_in = []
-    fear_in = []
-    components_in = []
-    unknown_headers: list[str] = []
+    if (ledger_dir / "manifest.json").exists():
+        # New hashes are written below, so a row edited since the last seal must be caught first.
+        verify_ledger(ledger_dir)
+    files = []
     for entry in manifest["files"]:
         payload = (snapshot_dir / entry["path"]).read_bytes()
-        digest = sha256_bytes(payload)
-        if digest != entry["sha256"]:
+        if sha256_bytes(payload) != entry["sha256"]:
             raise ValueError(f"snapshot file hash mismatch: {entry['path']}")
-        path = entry["path"]
-        if path.startswith("raw/yahoo/"):
-            rows = parse_yahoo_chart(payload, as_of=moment)
-            if not rows:
-                raise ValueError(f"no completed bars in {path}")
-            bars_in.extend(rows)
-            # Both adjusted closes of a return come from this one payload.
-            returns_in.extend(payload_returns(rows))
-            dividends_in.extend(parse_yahoo_dividends(payload, as_of=moment))
-        elif path.startswith("raw/yahoo_"):
-            rows = parse_yahoo_intraday(payload, as_of=moment)
-            if not rows:
-                raise ValueError(f"no completed intraday bars in {path}")
-            intraday_in.extend(rows)
-        elif path.startswith("raw/treasury/"):
-            # A new year's file can be blank or a bare header until its first business day ends.
-            points, skipped = parse_treasury_csv(payload) if payload.strip() else ([], [])
-            unknown_headers.extend(skipped)
-            yields_in.extend(points)
-        elif path.startswith("raw/cnn/"):
-            fear, components = parse_fear_greed(payload, as_of=moment)
-            if not fear:
-                raise ValueError(f"no fear-and-greed rows in {path}")
-            if moment >= FEAR_SETTLED_FROM:
-                fear, components = settled(fear), settled(components)
-            fear_in.extend(fear)
-            components_in.extend(components)
-    if not yields_in and any(entry["path"].startswith("raw/treasury/") for entry in manifest["files"]):
-        raise ValueError("no yields in the treasury files")
-    if unknown_headers:
-        names = ", ".join(sorted(set(unknown_headers)))
-        raise ValueError(f"treasury column is not in the yield map: {names}")
+        files.append((entry["path"], payload))
+    # The open-session drop is judged at the pull, not at a later reseal.
+    new = parse_files(files, as_of or _pulled_at(sealed_at))
 
     ledger_dir.mkdir(parents=True, exist_ok=True)
-    bars, bar_revs = seal_bars(read_table(ledger_dir / "bars.csv", SealedBar), bars_in, sid, sealed_at)
+    sealed_bars = read_table(ledger_dir / "bars.csv", SealedBar)
+    paid = on_sealed_basis(new.dividends, new.bars, sealed_bars)
+    bars, bar_revs = seal_bars(sealed_bars, new.bars, sid, sealed_at)
     intraday, intraday_revs = seal_intraday(
-        read_table(ledger_dir / "intraday.csv", SealedIntradayBar), intraday_in, sid, sealed_at
+        read_table(ledger_dir / "intraday.csv", SealedIntradayBar), new.intraday, sid, sealed_at
     )
     sealed_returns = read_table(ledger_dir / "returns.csv", SealedReturn)
-    rets, ret_revs = seal_returns(sealed_returns, match_spans(returns_in, sealed_returns), sid, sealed_at)
+    rets, ret_revs = seal_returns(sealed_returns, match_spans(new.returns, sealed_returns), sid, sealed_at)
     dividends, dividend_revs = seal_dividends(
-        read_table(ledger_dir / "dividends.csv", SealedDividend), dividends_in, sid, sealed_at
+        read_table(ledger_dir / "dividends.csv", SealedDividend), paid, sid, sealed_at
     )
-    yld, yld_revs = seal_yields(read_table(ledger_dir / "yields.csv", SealedYield), yields_in, sid, sealed_at)
-    fear_rows, fear_revs = seal_fear(read_table(ledger_dir / "fear.csv", SealedFear), fear_in, sid, sealed_at)
+    yld, yld_revs = seal_yields(
+        read_table(ledger_dir / "yields.csv", SealedYield), new.yields, sid, sealed_at
+    )
+    fear_rows, fear_revs = seal_fear(
+        read_table(ledger_dir / "fear.csv", SealedFear), new.fear, sid, sealed_at
+    )
     components, component_revs = seal_components(
         read_table(ledger_dir / "fear_components.csv", SealedComponent),
-        components_in,
+        new.components,
         sid,
         sealed_at,
     )
@@ -389,23 +486,40 @@ def seal_snapshot(
     # pull (or a replay of the same one) that shows the same value again adds
     # nothing. A new vendor value for the same key is a new revision.
     logged = {_revision_value(row) for row in revisions}
+    returns_logged: dict[tuple, list[float]] = {}
+    for row in revisions:
+        if row.kind == "return" and row.field == "ret":
+            returns_logged.setdefault((row.key, row.session), []).append(float(row.vendor_value))
     for revision in (
         bar_revs + ret_revs + dividend_revs + intraday_revs + yld_revs + fear_revs + component_revs
     ):
+        if revision.kind == "return" and revision.field == "ret":
+            # The vendor's own rounding moves a return by about 1e-6 from pull to pull.
+            seen = returns_logged.setdefault((revision.key, revision.session), [])
+            value = float(revision.vendor_value)
+            if any(abs(value - old) <= RETURN_TOLERANCE for old in seen):
+                continue
+            seen.append(value)
         if _revision_value(revision) not in logged:
             logged.add(_revision_value(revision))
             revisions.append(revision)
-    hashes = {
-        "bars.csv": write_table(ledger_dir / "bars.csv", bars, SealedBar),
-        "returns.csv": write_table(ledger_dir / "returns.csv", rets, SealedReturn),
-        "dividends.csv": write_table(ledger_dir / "dividends.csv", dividends, SealedDividend),
-        "intraday.csv": write_table(ledger_dir / "intraday.csv", intraday, SealedIntradayBar),
-        "yields.csv": write_table(ledger_dir / "yields.csv", yld, SealedYield),
-        "fear.csv": write_table(ledger_dir / "fear.csv", fear_rows, SealedFear),
-        "fear_components.csv": write_table(ledger_dir / "fear_components.csv", components, SealedComponent),
-        "revisions.csv": write_revisions(ledger_dir / "revisions.csv", revisions),
+    tables = {
+        "bars.csv": (bars, SealedBar),
+        "returns.csv": (rets, SealedReturn),
+        "dividends.csv": (dividends, SealedDividend),
+        "intraday.csv": (intraday, SealedIntradayBar),
+        "yields.csv": (yld, SealedYield),
+        "fear.csv": (fear_rows, SealedFear),
+        "fear_components.csv": (components, SealedComponent),
+        "revisions.csv": (revisions, Revision),
     }
-    write_manifest(ledger_dir / "manifest.json", hashes, snapshot_id=sid, sealed_at=sealed_at)
+    # Everything is written beside the ledger first, then moved into place, the manifest last.
+    with tempfile.TemporaryDirectory(dir=ledger_dir) as part:
+        written = Path(part)
+        hashes = {name: write_table(written / name, rows, cls) for name, (rows, cls) in tables.items()}
+        write_manifest(written / "manifest.json", hashes, snapshot_id=sid, sealed_at=sealed_at)
+        for name in [*tables, "manifest.json"]:
+            os.replace(written / name, ledger_dir / name)
     if quiet:
         return
     print(

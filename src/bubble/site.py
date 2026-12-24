@@ -28,6 +28,7 @@ from bubble.config import Name
 from bubble.gauge import INDEX, Gauge
 from bubble.measure import Measurement
 from bubble.recent import Recent
+from bubble.stats import STANDS_OUT
 from bubble.types import IntradayBar, SealedBar, SealedFear, SealedYield
 
 # Rebased levels keep five significant figures: a level of 880.93 and one of 9.4321
@@ -149,10 +150,12 @@ def build_site(
                     "rating": row["rating"],
                     "sessions": row["sessions"],
                     "mean_forward_return": _round(row["mean_forward_return"], 6),
+                    "t": _round(row["t_vs_other_days"], 2),
                 }
                 for row in result.fear_buckets
             ],
             "horizon": study.fear_forward_sessions,
+            "stands_out": STANDS_OUT,
         },
     }
 
@@ -237,6 +240,9 @@ def _explosive(gauge: Gauge, sessions: list[date]) -> dict:
                 "first": None if test is None else test.first.isoformat(),
                 "gsadf": None if test is None else _round(test.gsadf, 3),
                 "gsadf_cv": None if test is None else _round(test.gsadf_cv, 3),
+                "passes": None if test is None else test.passes,
+                "peak_direction": None if test is None else test.peak_direction,
+                "chance": None if test is None else _round(test.chance, 4),
                 "flagged": None if test is None else test.flagged_sessions,
                 "now": None if test is None else test.now,
                 "stretch": _round(gauge.stretch_now.get(ticker), 4),
@@ -246,6 +252,8 @@ def _explosive(gauge: Gauge, sessions: list[date]) -> dict:
         "window": gauge.window,
         "min_sessions": gauge.min_sessions,
         "reps": gauge.reps,
+        "one_episode": _round(gauge.one_episode, 4),
+        "index_p": _round(gauge.index_p, 4),
         "stretch_sessions": gauge.stretch_sessions,
         "index_stat": [_round(stat.get(s), 3) for s in sessions],
         "index_cv": [_round(cv.get(s), 3) for s in sessions],

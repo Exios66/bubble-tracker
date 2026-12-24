@@ -24,8 +24,6 @@ class Study:
     weighting: str
     rebalance: str
     base_level: float
-    timezone: str
-    close: str
     yahoo: str
     treasury: str
     fear_greed: str
@@ -41,11 +39,14 @@ class Study:
     intraday_window_days: int = 58
     intraday_overlap_days: int = 5
     recent_months: int = 2
+    # "TICKER YYYY-MM-DD" for a very large daily move checked by hand and found real.
+    confirmed_moves: tuple[str, ...] = ()
     # The report's and the site's title. Defaults to the index name.
     title: str = ""
     explosive_window: int = 63
     explosive_min_sessions: int = 7
-    explosive_reps: int = 2000
+    explosive_reps: int = 10000
+    explosive_wild_reps: int = 2000
     explosive_seed: int = 20221130
     explosive_benchmarks: tuple[str, ...] = ("SPY", "QQQ", "SMH")
     stretch_sessions: int = 200
@@ -63,7 +64,6 @@ def load_study(path: Path) -> Study:
     body = tomllib.loads(path.read_text())
     window = body["window"]
     index = body["index"]
-    session = body["session"]
     vendors = body["vendors"]
     report = body["report"]
     intraday = body.get("intraday", {})
@@ -76,8 +76,6 @@ def load_study(path: Path) -> Study:
         weighting=index["weighting"],
         rebalance=index["rebalance"],
         base_level=float(index["base_level"]),
-        timezone=session["timezone"],
-        close=session["close"],
         yahoo=vendors["yahoo"],
         treasury=vendors["treasury"],
         fear_greed=vendors["fear_greed"],
@@ -93,9 +91,11 @@ def load_study(path: Path) -> Study:
         intraday_window_days=int(intraday.get("window_days", 58)),
         intraday_overlap_days=int(intraday.get("overlap_days", 5)),
         recent_months=int(report.get("recent_months", 2)),
+        confirmed_moves=tuple(body.get("pull", {}).get("confirmed_moves", ())),
         explosive_window=int(explosive.get("window_sessions", 63)),
         explosive_min_sessions=int(explosive.get("min_episode_sessions", 7)),
-        explosive_reps=int(explosive.get("reps", 2000)),
+        explosive_reps=int(explosive.get("reps", 10000)),
+        explosive_wild_reps=int(explosive.get("wild_reps", 2000)),
         explosive_seed=int(explosive.get("seed", 20221130)),
         explosive_benchmarks=tuple(explosive.get("benchmarks", ["SPY", "QQQ", "SMH"])),
         stretch_sessions=int(explosive.get("stretch_sessions", 200)),

@@ -8,10 +8,12 @@ from bubble.explosive import (
     adf_stat,
     bsadf,
     critical_values,
+    episode_counts,
     find_episodes,
     run_test,
     simulate,
     stretch,
+    wild_bootstrap_p,
 )
 
 
@@ -78,11 +80,11 @@ def test_episodes_need_the_minimum_run_and_measure_from_the_close_before():
 
 def test_critical_values_are_cached_and_redrawn_when_too_short(tmp_path):
     path = tmp_path / "cv.json"
-    first = critical_values(path, needed=60, window=20, reps=50, seed=1)
+    first = critical_values(path, needed=60, window=20, reps=50, seed=1, min_sessions=5)
     assert first.length >= 60
-    again = critical_values(path, needed=60, window=20, reps=50, seed=1)
+    again = critical_values(path, needed=60, window=20, reps=50, seed=1, min_sessions=5)
     assert again.bsadf == first.bsadf
-    longer = critical_values(path, needed=first.length + 1, window=20, reps=50, seed=1)
+    longer = critical_values(path, needed=first.length + 1, window=20, reps=50, seed=1, min_sessions=5)
     assert longer.length > first.length
     assert isinstance(longer, CriticalValues)
 
@@ -100,3 +102,48 @@ def test_an_accelerating_fall_is_flagged_and_labelled_falling():
     path[200:] = path[199] * np.exp(np.cumsum(-0.04 + rng.standard_normal(100) * 0.01))
     crash = run_test("CRASH", list(zip(days, path, strict=True)), table, min_sessions=5)
     assert crash.now == "falling"
+
+
+def test_a_longer_table_keeps_the_values_already_published():
+    short = simulate(80, 20, 60, seed=5)
+    long = simulate(120, 20, 60, seed=5)
+    assert long.bsadf[:80] == short.bsadf
+    assert long.gsadf[:80] == short.gsadf
+    assert long.episodes[:80] == short.episodes
+
+
+def test_the_critical_values_are_those_of_a_gaussian_random_walk():
+    # Drawn here from different numbers, one regression at a time, on a short series.
+    rng = np.random.default_rng(99)
+    last, largest = [], []
+    for _ in range(4000):
+        stats = bsadf(np.cumsum(rng.standard_normal(40)), 20)
+        last.append(stats[-1])
+        largest.append(np.nanmax(stats))
+    session, whole = simulate(40, 20, 4000, seed=11).at(39)
+    assert session == pytest.approx(np.quantile(last, 0.95), abs=0.12)
+    assert whole == pytest.approx(np.quantile(largest, 0.95), abs=0.12)
+    assert whole > session + 0.3
+
+
+def test_the_table_counts_how_many_walks_show_an_episode():
+    above = np.array([[0, 1, 1, 0, 1, 1, 1], [0, 1, 0, 1, 0, 1, 0]], dtype=bool)
+    assert episode_counts(above, 2).tolist() == [[0, 0, 1, 1, 1, 2, 2], [0] * 7]
+    table = simulate(300, 30, 400, seed=7, min_sessions=5)
+    # A 5% test repeated on 270 sessions flags far more than 5% of walks.
+    assert 0.3 < table.chance_of(1, 299) < 0.9
+    assert table.chance_of(1, 299) > table.chance_of(2, 299) > table.chance_of(3, 299)
+    assert table.chance_of(1, 299) >= table.chance_of(1, 100)
+
+
+def test_the_whole_series_test_allows_for_changing_volatility():
+    # A walk with no growth in it that is calm for 120 sessions and then ten times as volatile.
+    storm = np.random.default_rng(12).standard_normal(200) * np.where(np.arange(200) < 120, 0.005, 0.05)
+    walk = np.exp(np.cumsum(storm))
+    # Against walks of steady volatility it looks explosive. Against its own pattern it does not.
+    observed = np.nanmax(bsadf(np.log(walk), 30))
+    assert observed > simulate(200, 30, 200, seed=1).at(199)[1]
+    assert wild_bootstrap_p(list(walk), 30, 200, seed=1) > 0.2
+    calm = np.cumsum(np.random.default_rng(8).standard_normal(120) * 0.01)
+    boom = np.concatenate([calm, calm[-1] + 0.02 * 1.05 ** np.arange(80)])
+    assert wild_bootstrap_p(list(np.exp(boom)), 30, 200, seed=1) < 0.05
