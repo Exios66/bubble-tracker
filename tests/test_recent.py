@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 
 from bubble.recent import build_recent, render_recent, window_base
-from bubble.types import IntradayBar
+from bubble.types import Bar, IntradayBar
 
 
 def test_window_base_is_the_last_session_on_or_before_the_same_day_two_months_back():
@@ -36,7 +36,7 @@ def test_recent_measures_each_series_from_the_window_base_or_its_first_close():
         ("NEW", "New listing", "constituent", "circle"),
         ("OLD", "Old", "constituent", "circle"),
     ]
-    recent = build_recent(index, series, names, [], months=2, index_name="Test Index")
+    recent = build_recent(index, series, names, [], [], months=2, index_name="Test Index")
     by = {row.ticker: row for row in recent.series}
     assert recent.base == start
     assert recent.last == date(2026, 10, 4)
@@ -66,6 +66,7 @@ def test_intraday_realized_volatility_uses_bars_inside_each_session_only():
         {"SPY": _days(date(2026, 10, 1), [1, 1, 1])},
         [("SPY", "SPDR S&P 500", "benchmark", "us_equity")],
         bars,
+        [],
         months=2,
         index_name="Test Index",
     )
@@ -89,7 +90,23 @@ def test_the_first_bar_counts_from_its_open():
         {"SPY": _days(date(2026, 10, 1), [1, 1])},
         [("SPY", "SPDR S&P 500", "benchmark", "us_equity")],
         bars,
+        [],
         months=2,
         index_name="Test Index",
     )
     assert recent.intraday[0]["realized_vol"] == pytest.approx(abs(math.log(1.02)) * math.sqrt(252))
+
+
+def test_the_range_comes_from_the_daily_bar_and_not_from_a_stray_print():
+    day = date(2026, 10, 2)
+    bars = [_bar(day, 0, 100.0), replace(_bar(day, 15, 100.0), low=60.0)]
+    recent = build_recent(
+        _days(date(2026, 10, 1), [100, 101]),
+        {"SPY": _days(date(2026, 10, 1), [1, 1])},
+        [("SPY", "SPDR S&P 500", "benchmark", "us_equity")],
+        bars,
+        [Bar("SPY", day, 100.0, 101.0, 99.0, 100.0, 100.0, 1)],
+        months=2,
+        index_name="Test Index",
+    )
+    assert recent.intraday[0]["mean_range"] == pytest.approx(0.02)

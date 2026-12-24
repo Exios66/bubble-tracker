@@ -233,8 +233,10 @@ best and worst day. Weeks are ISO weeks.
 The intraday table uses the sealed 15-minute bars of sessions after the base. Realized
 volatility is the square root of the mean over sessions of the sum of squared
 15-minute log returns, times the square root of 252. The first bar of a session counts
-from its own open, so the opening move is in it and the overnight gap is not. Mean session range is the session high
-minus the session low, over the session open. `results/recent_daily.csv` holds every
+from its own open, so the opening move is in it and the overnight gap is not. Mean session range is the daily
+bar's high minus its low, over its open, on the same sessions. It is not taken from the
+15-minute highs and lows, which can hold a stray print the vendor leaves out of the day's
+own (HYG's last bar of 4 Nov 2026 has a low of 72.50 against a daily low of 77.17). `results/recent_daily.csv` holds every
 series rebased to 100 at its first close in the window.
 
 The window moves with each seal. It describes the sealed sample, not a forecast.

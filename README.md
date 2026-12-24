@@ -10,7 +10,7 @@ every daily close sealed the first time it is seen.**
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-23439A?style=flat-square&logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/SQL-DuckDB-23439A?style=flat-square&logo=duckdb&logoColor=white)
 ![Vanilla JS](https://img.shields.io/badge/Site-vanilla%20JS%20%2B%20SVG-1C2433?style=flat-square&logo=javascript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-84%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-85%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
 ![Ledger](https://img.shields.io/badge/ledger-SHA--256%20verified-B42318?style=flat-square)
 ![Licence](https://img.shields.io/badge/licence-MIT-5B6470?style=flat-square)
 
@@ -247,7 +247,7 @@ index takes one line.
 | **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 2,000 Monte Carlo random walks, cached and reused across all 24 series. |
 | **SQL** | A DuckDB schema with primary keys on each seal, seven views, and 17 example queries whose totals match the Python report. |
 | **Front end and data visualization** | A responsive, accessible single page with hand-built SVG charts and a typographic system, and no dependencies. |
-| **Testing and reproducibility** | 84 tests on synthetic payloads, including brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
+| **Testing and reproducibility** | 85 tests on synthetic payloads, including brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
 | **Writing** | A [methodology](docs/methodology.md) that states each rule at the level needed to audit a number, and reports in plain language. |
 
 **Stack:** Python 3.12 · uv · NumPy · DuckDB · matplotlib · pytest · ruff · HTML/CSS/JavaScript (SVG) · GitHub Pages

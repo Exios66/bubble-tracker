@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from bubble.stats import annualized_vol
-from bubble.types import IntradayBar
+from bubble.types import Bar, IntradayBar
 
 WEEKLY = ("INDEX", "SPY", "QQQ", "SMH")
 
@@ -70,6 +70,7 @@ def build_recent(
     series: dict[str, list[tuple[date, float]]],
     names: list[tuple[str, str, str, str]],
     intraday: list[IntradayBar],
+    daily: list[Bar],
     *,
     months: int,
     index_name: str,
@@ -94,7 +95,7 @@ def build_recent(
         sessions=max(len(in_window) - 1, 0),
         series=rows,
         weekly=_weekly(rows),
-        intraday=_intraday(intraday, base, last, [ticker for ticker, *_ in names]),
+        intraday=_intraday(intraday, daily, base, last, [ticker for ticker, *_ in names]),
     )
 
 
@@ -149,7 +150,13 @@ def _weekly(rows: list[RecentSeries]) -> list[tuple[date, dict[str, float]]]:
     return [(week_end, values) for week_end, values in out if any(abs(v) > 0 for v in values.values())]
 
 
-def _intraday(bars: list[IntradayBar], base: date, last: date, order: list[str]) -> list[dict]:
+def _intraday(
+    bars: list[IntradayBar], daily: list[Bar], base: date, last: date, order: list[str]
+) -> list[dict]:
+    # A 15-minute high or low can be a stray print the vendor left out of the day's own: HYG's
+    # last bar of 4 Nov 2026 has a low of 72.50 on a day that never traded below 77.17. The
+    # range therefore comes from the daily bar.
+    spans = {(bar.symbol, bar.session): (bar.high - bar.low) / bar.open for bar in daily if bar.open > 0}
     sessions: dict[str, dict[date, list[IntradayBar]]] = defaultdict(lambda: defaultdict(list))
     for bar in bars:
         # The base close is the start of the window, so the base session itself is out.
@@ -173,10 +180,9 @@ def _intraday(bars: list[IntradayBar], base: date, last: date, order: list[str])
             variances.append(
                 sum(math.log(after / before) ** 2 for before, after in zip(path, path[1:], strict=False))
             )
-            if opening > 0:
-                ranges.append(
-                    (max(bar.high for bar in day_bars) - min(bar.low for bar in day_bars)) / opening
-                )
+            span = spans.get((ticker, day_bars[0].session))
+            if span is not None:
+                ranges.append(span)
         rows.append(
             {
                 "ticker": ticker,
@@ -247,8 +253,8 @@ def render_recent(recent: Recent) -> str:
                     "keeps these bars for about 60 days, so this ledger seals them as they come and keeps "
                     "them after the vendor drops them. Realized volatility is the root mean of each "
                     "session's sum of squared 15-minute log returns, from the open, times the square root "
-                    "of 252. It leaves out the overnight gap. Range is the session high minus the "
-                    "session low, over the session open."
+                    "of 252. It leaves out the overnight gap. Range is the daily bar's high "
+                    "minus its low, over its open."
                 ),
                 "",
                 "| Symbol | Sessions | Bars | Realized volatility | Mean session range |",

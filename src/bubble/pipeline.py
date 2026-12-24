@@ -524,6 +524,7 @@ def write_recent(root: Path, study, result, bars, constituents, benchmarks):
         series,
         names,
         read_table(root / "data" / "ledger" / "intraday.csv", SealedIntradayBar),
+        read_table(root / "data" / "ledger" / "bars.csv", SealedBar),
         months=study.recent_months,
         index_name=study.index_name,
     )

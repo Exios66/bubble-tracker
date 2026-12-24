@@ -72,40 +72,40 @@ ISO weeks. A week's return is its last close over the previous week's last close
 
 ## Intraday
 
-From the sealed 15-minute bars, regular session only, from 2026-10-26. The vendor keeps these bars for about 60 days, so this ledger seals them as they come and keeps them after the vendor drops them. Realized volatility is the root mean of each session's sum of squared 15-minute log returns, from the open, times the square root of 252. It leaves out the overnight gap. Range is the session high minus the session low, over the session open.
+From the sealed 15-minute bars, regular session only, from 2026-10-26. The vendor keeps these bars for about 60 days, so this ledger seals them as they come and keeps them after the vendor drops them. Realized volatility is the root mean of each session's sum of squared 15-minute log returns, from the open, times the square root of 252. It leaves out the overnight gap. Range is the daily bar's high minus its low, over its open.
 
 | Symbol | Sessions | Bars | Realized volatility | Mean session range |
 |---|---:|---:|---:|---:|
-| NVDA | 42 | 1080 | 52.3% | 4.89% |
+| NVDA | 42 | 1080 | 52.3% | 4.91% |
 | MSFT | 42 | 1080 | 25.7% | 2.77% |
-| AMZN | 42 | 1080 | 30.6% | 2.95% |
-| GOOGL | 42 | 1080 | 29.5% | 3.03% |
+| AMZN | 42 | 1080 | 30.6% | 2.96% |
+| GOOGL | 42 | 1080 | 29.5% | 3.04% |
 | META | 42 | 1080 | 33.2% | 3.18% |
 | ORCL | 42 | 1080 | 60.6% | 5.36% |
-| CRWV | 42 | 1080 | 103.4% | 9.66% |
-| AMD | 42 | 1080 | 68.0% | 6.65% |
-| AVGO | 42 | 1080 | 47.1% | 4.51% |
-| ANT | 24 | 603 | 94.9% | 9.89% |
-| SMCI | 42 | 1080 | 66.7% | 6.43% |
-| NBIS | 42 | 1080 | 102.5% | 9.36% |
-| IREN | 42 | 1080 | 104.6% | 10.10% |
-| APLD | 42 | 1080 | 93.7% | 9.27% |
+| CRWV | 42 | 1080 | 103.4% | 9.68% |
+| AMD | 42 | 1080 | 68.0% | 6.69% |
+| AVGO | 42 | 1080 | 47.1% | 4.53% |
+| ANT | 24 | 603 | 94.9% | 9.97% |
+| SMCI | 42 | 1080 | 66.7% | 6.47% |
+| NBIS | 42 | 1080 | 102.5% | 9.41% |
+| IREN | 42 | 1080 | 104.6% | 10.12% |
+| APLD | 42 | 1080 | 93.7% | 9.29% |
 | VRT | 42 | 1080 | 64.3% | 5.98% |
 | ANET | 42 | 1081 | 53.8% | 5.17% |
 | TSM | 42 | 1080 | 38.8% | 3.61% |
-| ARM | 42 | 1080 | 66.5% | 6.15% |
-| ASML | 42 | 1080 | 34.0% | 3.33% |
-| SPCX | 42 | 1080 | 50.0% | 4.88% |
-| SPY | 42 | 1080 | 15.2% | 1.56% |
-| QQQ | 42 | 1080 | 23.1% | 2.19% |
-| IWM | 42 | 1080 | 15.9% | 1.67% |
+| ARM | 42 | 1080 | 66.5% | 6.17% |
+| ASML | 42 | 1080 | 34.0% | 3.34% |
+| SPCX | 42 | 1080 | 50.0% | 4.99% |
+| SPY | 42 | 1080 | 15.2% | 1.55% |
+| QQQ | 42 | 1080 | 23.1% | 2.22% |
+| IWM | 42 | 1080 | 15.9% | 1.68% |
 | DIA | 42 | 1080 | 12.5% | 1.35% |
-| VTI | 42 | 1080 | 15.2% | 1.51% |
-| XLK | 42 | 1080 | 29.8% | 2.78% |
-| SMH | 42 | 1080 | 42.8% | 4.12% |
+| VTI | 42 | 1080 | 15.2% | 1.52% |
+| XLK | 42 | 1080 | 29.8% | 2.79% |
+| SMH | 42 | 1080 | 42.8% | 4.13% |
 | AGG | 42 | 1081 | 3.1% | 0.29% |
-| TLT | 42 | 1080 | 7.2% | 0.74% |
-| IEF | 42 | 1080 | 4.0% | 0.40% |
+| TLT | 42 | 1080 | 7.2% | 0.72% |
+| IEF | 42 | 1080 | 4.0% | 0.38% |
 | SHY | 42 | 1081 | 1.2% | 0.11% |
 | LQD | 42 | 1080 | 4.1% | 0.39% |
-| HYG | 42 | 1080 | 3.1% | 0.45% |
+| HYG | 42 | 1080 | 3.1% | 0.31% |
