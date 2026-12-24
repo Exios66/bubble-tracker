@@ -7,6 +7,7 @@ from datetime import date
 
 from bubble.config import Name, Study
 from bubble.index import IndexPoint, equal_weight_index, first_weighted_session
+from bubble.members import spans
 from bubble.stats import (
     annualized_vol,
     correlation,
@@ -51,7 +52,7 @@ def measure(
 ) -> Measurement:
     members = [row.ticker for row in constituents]
     headline = equal_weight_index(
-        bars, members, start=study.index_start, base_level=study.base_level
+        bars, members, start=study.index_start, base_level=study.base_level, spans=spans(constituents)
     )
     if len(headline) < 2:
         raise ValueError("index has fewer than two sessions; nothing to measure")
@@ -63,7 +64,7 @@ def measure(
     for sleeve in _sleeve_order(constituents):
         tickers = [row.ticker for row in constituents if row.group == sleeve]
         sleeves[sleeve] = equal_weight_index(
-            bars, tickers, start=study.index_start, base_level=study.base_level
+            bars, tickers, start=study.index_start, base_level=study.base_level, spans=spans(constituents)
         )
     levels = {
         row.ticker: rebase(bars, row.ticker, anchor) for row in benchmarks
@@ -131,6 +132,7 @@ def _constituents(bars, constituents: list[Name], headline: list[IndexPoint], an
                     "first_close": None,
                     "last_close": None,
                     "in_index_from": None,
+                    "in_index_until": None,
                     "return_sealed": None,
                     "return_since_anchor": None,
                 }
@@ -148,6 +150,8 @@ def _constituents(bars, constituents: list[Name], headline: list[IndexPoint], an
                 "first_close": first_session,
                 "last_close": last_session,
                 "in_index_from": first_weighted_session(headline, name.ticker),
+                # Set once the name has left, not when a last day is only announced.
+                "in_index_until": name.left if name.left and name.left < headline[-1].session else None,
                 "return_sealed": last_px / first_px - 1.0,
                 "return_since_anchor": since,
             }

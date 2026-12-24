@@ -248,7 +248,7 @@
     const cy = 320;
     const radius = 206;
     const from = startIndex(data, state.period);
-    const names = data.names;
+    const names = data.names.filter((n) => !n.in_index_until);
     const returns = names.map((n) => periodReturn(n.levels, from).ret);
     const cap = Math.max(1e-6, ...returns.filter((r) => r != null).map(Math.abs));
 
@@ -312,7 +312,7 @@
     // Centre: the index over the period beside the S&P 500, or a picked company beside the index.
     const index = periodReturn(data.index, from).ret;
     const spy = periodReturn(seriesFor(data, "SPY").levels, from).ret;
-    const picked = state.selected ? names.find((n) => n.ticker === state.selected) : null;
+    const picked = state.selected ? data.names.find((n) => n.ticker === state.selected) : null;
     const centre = picked
       ? { value: periodReturn(picked.levels, from).ret, label: picked.name, compare: `Index ${pct(index)}` }
       : { value: index, label: data.meta.index_name, compare: `S&P 500 ${pct(spy)}` };
@@ -809,12 +809,14 @@
       "data-ticker": row.ticker,
     });
     const label = row.kind === "index" ? data.meta.index_name : row.name;
+    const left = isName && seriesFor(data, row.ticker).in_index_until;
     tr.append(
       el("th", { scope: "row" }, [
         isName
-          ? el("button", { type: "button", class: "ticker", text: row.ticker, "aria-label": `${row.ticker}, ${label}` })
+          ? el("button", { type: "button", class: "ticker", text: row.ticker, "aria-label": `${row.ticker}, ${label}${left ? `, left the index on ${fmtDate(left)}` : ""}` })
           : el("span", { class: "ticker", text: row.kind === "index" ? "Index" : row.ticker }),
         row.kind === "index" ? null : el("span", { class: "name", text: label }),
+        left ? el("span", { class: "left", text: `left ${fmtDate(left)}` }) : null,
       ]),
     );
     const series = seriesFor(data, row.ticker);

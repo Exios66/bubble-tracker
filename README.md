@@ -207,6 +207,7 @@ flowchart LR
 | A new listing taking over the index | Equal weight. `SPCX` and `ANT` join on the session after the first month-end they have a close. |
 | A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes, and so does every seal before it writes. |
 | A split the vendor applies late | A pull with a listed split not yet applied, or a close under 0.55 or over 1.8 times the last, is refused until the vendor catches up or the move is confirmed by hand. |
+| A company delisted, added or renamed | Each change is dated in `configs/universe.toml`, so past index levels stay as published. A change that would rewrite them is refused. |
 | The files being edited together | `make replay` rebuilds the ledger from the raw payloads. The public commit history shows any change to those. |
 | The basket being mistaken for the market | `SPY`, `QQQ`, `IWM`, `DIA`, `VTI`, `XLK`, `SMH`, and the bond ETFs are sealed beside the index and are not members of it. |
 | A yield quoted in tenths | Yields are the Treasury par curve, in percent. 4.98 is 4.98%, not a CBOE index. |
@@ -260,7 +261,7 @@ index takes one line.
 | **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 10,000 Monte Carlo random walks. The report also gives the share of random walks that show as many episodes, and a wild-bootstrap test that keeps the index's own changing volatility. |
 | **SQL** | A DuckDB schema with primary keys on each seal, seven views, and 17 example queries whose totals match the Python report. |
 | **Front end and data visualization** | A responsive, accessible single page with hand-built SVG charts and a typographic system, and no dependencies. |
-| **Testing and reproducibility** | 107 tests on synthetic payloads, including hand-worked figures and brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
+| **Testing and reproducibility** | 136 tests on synthetic payloads, including hand-worked figures and brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
 | **Writing** | A [methodology](docs/methodology.md) that states each rule at the level needed to audit a number, and reports in plain language. |
 
 **Stack:** Python 3.12 · uv · NumPy · DuckDB · matplotlib · pytest · ruff · HTML/CSS/JavaScript (SVG) · GitHub Pages
@@ -322,7 +323,7 @@ To preview the site, run `python3 -m http.server -d docs` and open <http://local
 ## Repository layout
 
 ```
-configs/universe.toml   the 20 companies, why each is in, and the benchmark ETFs
+configs/universe.toml   the 20 companies, why each is in, any join or leave dates, and the benchmark ETFs
 configs/study.toml      index name, window, rules, vendor URLs, test settings
 data/snapshots/         raw vendor payloads and their SHA-256
 data/ledger/            sealed daily bars, returns, dividends, 15-minute bars, yields,

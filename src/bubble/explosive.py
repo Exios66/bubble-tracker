@@ -35,7 +35,7 @@ import math
 import os
 import warnings
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -314,8 +314,12 @@ def run_test(
     *,
     min_sessions: int,
     quantile: float = 0.95,
+    through: date | None = None,
 ) -> Test | None:
-    """The test on one series of (session, level). None if it is shorter than the window allows."""
+    """The test on one series of (session, level). None if it is shorter than the window allows.
+
+    An episode is ongoing only if the series runs to `through`, the last session of the study.
+    """
     series = [(session, level) for session, level in series if level > 0]
     if len(series) <= table.window:
         return None
@@ -327,6 +331,8 @@ def run_test(
     present = [v for v in stat if v is not None]
     gsadf = max(present) if present else None
     episodes = find_episodes(ticker, sessions, levels, stat, cv, min_sessions=min_sessions)
+    if through is not None and sessions[-1] < through:
+        episodes = [replace(episode, ongoing=False) for episode in episodes]
     return Test(
         ticker=ticker,
         first=sessions[0],

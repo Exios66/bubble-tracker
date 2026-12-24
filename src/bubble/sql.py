@@ -15,6 +15,7 @@ from bubble.config import Name, load_study, load_universe
 from bubble.explore import render_exploration
 from bubble.index import equal_weight_index
 from bubble.ledger import read_table
+from bubble.members import follow_renames, spans
 from bubble.returns import chain_levels
 from bubble.types import Bar, SealedBar, SealedDividend, SealedReturn
 
@@ -179,11 +180,11 @@ def _load_names(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
     constituents, benchmarks = load_universe(root / "configs" / "universe.toml")
     rows = [_name_row(row, "constituent") for row in constituents]
     rows.extend(_name_row(row, "benchmark") for row in benchmarks)
-    connection.executemany("INSERT INTO names VALUES (?, ?, ?, ?, ?)", rows)
+    connection.executemany("INSERT INTO names VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
 
 
-def _name_row(row: Name, role: str) -> tuple[str, str, str, str, str]:
-    return (row.ticker, row.name, role, row.group, row.reason)
+def _name_row(row: Name, role: str) -> tuple:
+    return (row.ticker, row.name, role, row.group, row.reason, row.joined, row.left)
 
 
 def _load_csv(
@@ -222,6 +223,8 @@ def _load_levels(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
         read_table(ledger / "returns.csv", SealedReturn),
         read_table(ledger / "dividends.csv", SealedDividend),
     )
+    constituents, _benchmarks = load_universe(root / "configs" / "universe.toml")
+    chained = follow_renames(chained, constituents)
     connection.executemany(
         "INSERT INTO tr_level VALUES (?, ?, ?)",
         [(bar.symbol, bar.session, bar.adj_close) for bar in chained],
@@ -248,6 +251,7 @@ def _load_index(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
         [row.ticker for row in constituents],
         start=study.index_start,
         base_level=study.base_level,
+        spans=spans(constituents),
     )
     connection.executemany(
         "INSERT INTO index_daily VALUES (?, ?, ?, ?, ?)",
@@ -267,7 +271,11 @@ def _load_index(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
         sleeves.extend(
             (sleeve, point.session, point.level, point.ret, point.n_names)
             for point in equal_weight_index(
-                bars, tickers, start=study.index_start, base_level=study.base_level
+                bars,
+                tickers,
+                start=study.index_start,
+                base_level=study.base_level,
+                spans=spans(constituents),
             )
         )
     if sleeves:

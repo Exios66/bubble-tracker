@@ -62,6 +62,7 @@ def build_site(
     since_anchor = {row["symbol"]: row["return_since_anchor"] for row in result.constituents}
     listed = {row["symbol"]: row["first_close"] for row in result.constituents}
     in_index = {row["symbol"]: row["in_index_from"] for row in result.constituents}
+    until = {row["symbol"]: row["in_index_until"] for row in result.constituents}
 
     names = [
         {
@@ -71,6 +72,7 @@ def build_site(
             "reason": row.reason,
             "listed": _iso(listed.get(row.ticker)),
             "in_index_from": _iso(in_index.get(row.ticker)),
+            "in_index_until": _iso(until.get(row.ticker)),
             "since_anchor": _round(since_anchor.get(row.ticker), 6),
             "levels": _aligned(sessions, by_symbol.get(row.ticker, {})),
         }

@@ -13,7 +13,10 @@ CREATE TABLE names (
     name VARCHAR NOT NULL,
     role VARCHAR NOT NULL,
     group_name VARCHAR NOT NULL,
-    reason VARCHAR NOT NULL
+    reason VARCHAR NOT NULL,
+    -- For a company that joined or left the index after the ledger began.
+    index_from DATE,
+    index_until DATE
 );
 
 CREATE TABLE bars (

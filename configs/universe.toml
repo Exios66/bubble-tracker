@@ -1,6 +1,11 @@
 # Hand-picked public companies in the AI financing circle, plus the two listings
 # the brief requires (Anthropic and SpaceX). One share class each. Benchmarks
 # are stored in the same ledger and are not members of the index.
+#
+# Never delete a company: that would rewrite the index's whole history, and the pull refuses it.
+#   delisted, bought or dropped   until = "2027-03-05"   the last day it traded
+#   added                         from = "2027-03-08"    it enters at the next month-end close
+#   new ticker                    ticker = "NEW" and formerly = ["OLD"]
 
 [[constituent]]
 ticker = "NVDA"

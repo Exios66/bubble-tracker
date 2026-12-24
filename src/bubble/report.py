@@ -177,7 +177,8 @@ def _trailing_table(measurement: Measurement) -> str:
 def _sleeve_table(measurement: Measurement) -> str:
     lines = ["| Sleeve | Return | Names at the last session |", "|---|---:|---:|"]
     for sleeve, points in measurement.sleeves.items():
-        n_names = points[-1].n_names if points else 0
+        # A sleeve whose last name left has no point on the last session.
+        n_names = points[-1].n_names if points and points[-1].session == measurement.last_session else 0
         lines.append(f"| {sleeve} | {_pct(sleeve_total(points))} | {n_names} |")
     return "\n".join(lines)
 
@@ -193,7 +194,8 @@ def _constituent_table(measurement: Measurement) -> str:
                 symbol=row["symbol"],
                 sleeve=row["sleeve"],
                 first=_date(row["first_close"]),
-                entered=_date(row["in_index_from"]),
+                entered=_date(row["in_index_from"])
+                + (f", until {_date(row['in_index_until'])}" if row["in_index_until"] else ""),
                 sealed=_pct(row["return_sealed"]),
                 since=_pct(row["return_since_anchor"]),
             )

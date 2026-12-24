@@ -43,6 +43,7 @@ from bubble.ledger import (
     write_table,
 )
 from bubble.measure import measure
+from bubble.members import check_members, check_published, follow_renames, leaves
 from bubble.parse import (
     empty_sessions,
     parse_fear_greed,
@@ -125,11 +126,16 @@ class PullPlan:
     treasury_years: list[int]
 
 
-def pull_plan(study, ledger_dir: Path, symbols: list[str], pulled_at: datetime) -> PullPlan:
+def pull_plan(
+    study, ledger_dir: Path, symbols: list[str], pulled_at: datetime, last_days: dict[str, date] | None = None
+) -> PullPlan:
     """A series with nothing sealed is pulled from history_start (intraday: the whole
     vendor window). Otherwise the pull starts a fixed overlap before its last sealed
-    session, so a snapshot holds weeks of data instead of the whole history again."""
+    session, so a snapshot holds weeks of data instead of the whole history again.
+    A name in `last_days` is left out once the ledger has reached its last day."""
     daily_last = _last_sessions(ledger_dir / "bars.csv", "symbol")
+    reached = max(daily_last.values(), default=date.min)
+    symbols = [symbol for symbol in symbols if (last_days or {}).get(symbol, date.max) > reached]
     intraday_last = _last_sessions(ledger_dir / "intraday.csv", "symbol")
     fear_last = max(_last_sessions(ledger_dir / "fear.csv", None).values(), default=None)
     yield_last = max(_last_sessions(ledger_dir / "yields.csv", None).values(), default=None)
@@ -181,21 +187,37 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
     if staging.exists():
         shutil.rmtree(staging)
     symbols = [row.ticker for row in constituents + benchmarks]
-    plan = pull_plan(study, root / "data" / "ledger", symbols, pulled_at)
+    today = pulled_at.astimezone(NY).date()
+    bars = root / "data" / "ledger" / "bars.csv"
+    check_members(constituents, benchmarks, read_table(bars, SealedBar) if bars.exists() else [], today)
+    last_days = leaves(constituents)
+    plan = pull_plan(study, root / "data" / "ledger", symbols, pulled_at, last_days)
+    symbols = list(plan.daily)
     period2 = int(pulled_at.timestamp()) + 86400
     files: list[tuple[str, str, bytes]] = []
     for index, symbol in enumerate(symbols):
+        last_day = last_days.get(symbol, date.max)
         url = study.yahoo.format(
             symbol=urllib.parse.quote(symbol, safe=""),
             period1=_epoch(plan.daily[symbol]),
-            period2=period2,
+            # Nothing after a name's last day is asked for, so nothing after it is sealed.
+            period2=period2 if last_day >= today else _epoch(last_day + timedelta(days=1)),
         )
         print(f"yahoo {symbol} ({index + 1}/{len(symbols)}) from {plan.daily[symbol]}")
-        files.append((f"raw/yahoo/{symbol}.json", url, fetch_bytes(url, headers=YAHOO_HEADERS)))
+        try:
+            payload = fetch_bytes(url, headers=YAHOO_HEADERS)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404 or last_day >= today:
+                raise
+            print(f"yahoo no longer has {symbol}, whose last day was {last_day}; its sealed prices stand")
+            continue
+        files.append((f"raw/yahoo/{symbol}.json", url, payload))
         pause(0.5)
+    # A company past its last day has no 15-minute bars left to ask for.
+    symbols = [symbol for symbol in symbols if last_days.get(symbol, date.max) >= today]
     sealed_through = _last_sessions(root / "data" / "ledger" / "bars.csv", "symbol")
     check_splits([payload for _, _, payload in files], pulled_at, sealed_through, study.confirmed_moves)
-    for notice in check_daily([payload for _, _, payload in files], pulled_at):
+    for notice in check_daily([payload for _, _, payload in files], pulled_at, last_days):
         print(notice)
     if study.yahoo_intraday:
         for index, symbol in enumerate(symbols):
@@ -258,22 +280,32 @@ def pull_snapshot(root: Path, *, now: datetime | None = None, pause=time.sleep) 
     return dest
 
 
-def check_daily(payloads: list[bytes], as_of: datetime) -> list[str]:
+def check_daily(
+    payloads: list[bytes], as_of: datetime, last_days: dict[str, date] | None = None
+) -> list[str]:
     """Refuse a pull in which a symbol lacks the newest session. Name any older empty session.
 
     The index would drop such a symbol for the day and spread its weight over the others,
-    and nothing downstream would say so. Raising here leaves no snapshot behind.
+    and nothing downstream would say so. Raising here leaves no snapshot behind. A name whose
+    last day in `last_days` is before that session needs only the last session up to that day.
     """
     newest: dict[str, date] = {}
+    traded: set[date] = set()
     empty: dict[date, list[str]] = {}
     for payload in payloads:
         symbol = str(json.loads(payload)["chart"]["result"][0]["meta"]["symbol"])
         bars = parse_yahoo_chart(payload, as_of=as_of)
         newest[symbol] = max((bar.session for bar in bars), default=date.min)
+        traded.update(bar.session for bar in bars)
         for day in empty_sessions(payload, as_of=as_of):
             empty.setdefault(day, []).append(symbol)
     last = max([*newest.values(), *empty])
-    behind = sorted(symbol for symbol, day in newest.items() if day < last)
+
+    def due(symbol: str) -> date:
+        left = (last_days or {}).get(symbol, last)
+        return last if left >= last else max((day for day in traded if day <= left), default=date.min)
+
+    behind = sorted(symbol for symbol, day in newest.items() if day < due(symbol))
     if behind:
         raise ValueError(f"no {last} bar yet for {', '.join(behind)}; nothing was kept, pull again later")
     return [
@@ -543,6 +575,8 @@ def analyze(root: Path) -> None:
         read_table(ledger / "returns.csv", SealedReturn),
         read_table(ledger / "dividends.csv", SealedDividend),
     )
+    check_members(constituents, benchmarks, sealed_bars, max(bar.session for bar in sealed_bars))
+    bars = follow_renames(bars, constituents)
     yields = read_table(ledger / "yields.csv", SealedYield)
     fear = read_table(ledger / "fear.csv", SealedFear)
     revisions = read_revisions(ledger / "revisions.csv")
@@ -550,7 +584,13 @@ def analyze(root: Path) -> None:
     result = measure(bars, yields, fear, constituents, benchmarks, study)
     results = root / "results"
     results.mkdir(parents=True, exist_ok=True)
-    _write_index(results / "index_daily.csv", result.headline)
+    published = results / "index_daily.csv"
+    if published.exists():
+        with published.open(newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        counts = {date.fromisoformat(row["session"]): int(row["n_names"]) for row in rows}
+        check_published(counts, result.headline)
+    _write_index(published, result.headline)
     _write_sleeves(results / "sleeves_daily.csv", result.sleeves)
     _write_benchmarks(results / "benchmarks_daily.csv", result.benchmark_levels)
     _write_dicts(results / "constituents.csv", result.constituents)

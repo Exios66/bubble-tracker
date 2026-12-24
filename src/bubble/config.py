@@ -14,6 +14,12 @@ class Name:
     name: str
     group: str
     reason: str
+    # Constituents only. The index may hold the name from the first month end on or after
+    # `joined` (None: from the base) through the close of `left` (None: still held).
+    joined: date | None = None
+    left: date | None = None
+    # Earlier tickers of the same company, oldest first.
+    formerly: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -110,12 +116,33 @@ def load_study(path: Path) -> Study:
 
 
 def _name(row: dict, group_key: str) -> Name:
+    ticker = row["ticker"]
+    dated = {"from", "until", "formerly"}
+    if group_key == "group" and dated & set(row):
+        raise ValueError(f"{ticker} is a benchmark, which has no from, until or formerly")
+    unknown = sorted(set(row) - {"ticker", "name", group_key, "reason"} - dated)
+    if unknown:
+        raise ValueError(f"{ticker} has an unknown setting {', '.join(unknown)}")
+    if not isinstance(row.get("formerly", []), list):
+        raise ValueError(f'{ticker}: formerly is a list, such as formerly = ["OLD"]')
+    joined, left = _day(row, "from"), _day(row, "until")
+    if joined and left and left < joined:
+        raise ValueError(f"{ticker} leaves before it joins")
+    if left and left.weekday() > 4:
+        raise ValueError(f"{ticker}: until {left} is a weekend; give the last day it traded")
     return Name(
-        ticker=row["ticker"],
+        ticker=ticker,
         name=row["name"],
         group=row[group_key],
         reason=row["reason"],
+        joined=joined,
+        left=left,
+        formerly=tuple(row.get("formerly", [])),
     )
+
+
+def _day(row: dict, key: str) -> date | None:
+    return date.fromisoformat(str(row[key])) if key in row else None
 
 
 def _reject_duplicates(constituents: list[Name], benchmarks: list[Name]) -> None:
@@ -124,6 +151,10 @@ def _reject_duplicates(constituents: list[Name], benchmarks: list[Name]) -> None
         if row.ticker in seen:
             raise ValueError(f"duplicate ticker {row.ticker}")
         seen.add(row.ticker)
+    for old in (old for row in constituents for old in row.formerly):
+        if old in seen:
+            raise ValueError(f"{old} is listed, or named twice under formerly; an old ticker goes there only")
+        seen.add(old)
     overlap = {row.ticker for row in constituents} & {row.ticker for row in benchmarks}
     if overlap:
         raise ValueError("benchmark is also a constituent: " + ", ".join(sorted(overlap)))

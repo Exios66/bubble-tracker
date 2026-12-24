@@ -89,7 +89,15 @@ def build_gauge(
     tests = [
         test
         for ticker, _, _ in names
-        if (test := run_test(ticker, series[ticker], table, min_sessions=study.explosive_min_sessions))
+        if (
+            test := run_test(
+                ticker,
+                series[ticker],
+                table,
+                min_sessions=study.explosive_min_sessions,
+                through=result.last_session,
+            )
+        )
     ]
 
     index_p = None

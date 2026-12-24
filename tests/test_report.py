@@ -27,6 +27,7 @@ def test_summary_names_spacex_and_does_not_treat_the_symbol_column_as_a_window()
                 "first_close": anchor,
                 "last_close": last,
                 "in_index_from": last,
+                "in_index_until": None,
                 "return_sealed": 0.10,
                 "return_since_anchor": 0.10,
             }

@@ -974,3 +974,11 @@ code.num {
     display: none;
   }
 }
+
+/* A company that has left the index, in the two-month table. */
+#book .left {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--graphite);
+}

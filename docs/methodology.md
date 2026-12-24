@@ -211,6 +211,25 @@ Rules, in order:
 - The level is multiplied by one plus the session return. There is no extra jump when
   the set of names changes.
 
+### Joining, leaving and changing ticker
+
+The list is applied to the whole history at every rebuild, so an undated change to it would
+rewrite every level already published. Taking one company out would have moved the 23
+December 2026 level from 870 to as low as 780 or as high as 954. Each change is dated
+in [`configs/universe.toml`](../configs/universe.toml) instead:
+
+| Setting | Use | Effect |
+|---|---|---|
+| `until = "2027-03-05"` | A company is delisted, bought or dropped. Give the last day it traded. | It counts in full through that close. From the next session its weight is spread over the others in proportion to theirs. It is no longer requested from the vendor, and its sealed prices stay. |
+| `from = "2027-03-08"` | A company is added. | It enters at the first month-end close on or after that date, the rule every later listing follows. |
+| `formerly = ["OLD"]` | A company changes ticker. Put the new one in `ticker`. | The sealed record under the old ticker stands to its last session, and the level goes on from there with the new ticker's returns. |
+
+`bubble snapshot` and `bubble analyze` refuse a list that reaches back into published
+days: a company in the ledger that is missing from the list, a last day before its last
+sealed close or moved after the index went on without it, a company added without a
+`from`, or a `from` in a month before its first pull. `bubble analyze` also refuses any
+list that changes how many companies the index held on a published day. No company has joined, left or changed ticker since the ledger began.
+
 Sleeves (circle, capacity, fabrication, named) are the same rule on their own names.
 Benchmarks are not in any sleeve. A benchmark level is 100 times its chained level
 divided by its chained level on its first sealed session on or after the index base.
@@ -420,7 +439,8 @@ past session, a symbol that lags, a fear reading that is not final, a missing ne
 yield file, a dropped connection, and that a ledger edited together with its manifest
 fails the replay. They check that an unapplied split, a payload the seal cannot read, an
 edited ledger and an interrupted seal are each refused or repaired, and work out beta, the
-yield figures, volatility, drifting weights and a halted name by hand. For intraday bars they check the
+yield figures, volatility, drifting weights and a halted name by hand. They check an exit, a
+later entry and a ticker change, and that a list which would rewrite the past is refused. For intraday bars they check the
 open-session drop, the regular-session window, the untraded edge bars, and the
 first-print rule. They check the pull window of a first and a later pull, the
 two-month base date, and the realized volatility. For the site they check the
