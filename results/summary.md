@@ -1,29 +1,29 @@
 # AI Build-out Ledger
 
-Sealed through 2026-12-22. Snapshot `20261223T000608Z`. The AI Build-out Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
+Sealed through 2026-12-23. Snapshot `20261224T000558Z`. The AI Build-out Index is equal-weight, rebalanced at the last session of each month, and set to 100 on 2022-11-30.
 
-From 2022-11-30 to 2026-12-22 the AI Build-out Index returned 745.4%. SPY returned 88.9% over its own sealed prints from the same rebase.
+From 2022-11-30 to 2026-12-23 the AI Build-out Index returned 769.5%. SPY returned 90.4% over its own sealed prints from the same rebase.
 
 ## Index and benchmarks
 
 | Series | Return from its rebase |
 |---|---:|
-| AI Build-out Index | 745.4% |
-| SPY | 88.9% |
-| QQQ | 133.6% |
-| IWM | 49.5% |
-| DIA | 53.9% |
-| VTI | 85.9% |
-| XLK | 149.3% |
-| SMH | 299.6% |
-| AGG | 13.1% |
+| AI Build-out Index | 769.5% |
+| SPY | 90.4% |
+| QQQ | 136.4% |
+| IWM | 50.1% |
+| DIA | 54.8% |
+| VTI | 87.4% |
+| XLK | 152.4% |
+| SMH | 306.7% |
+| AGG | 13.2% |
 | TLT | -7.9% |
 | IEF | 7.7% |
 | SHY | 15.4% |
-| LQD | 14.8% |
-| HYG | 28.8% |
+| LQD | 15.0% |
+| HYG | 29.0% |
 
-The index drawdown from its running peak was -41.0% at the worst point. Annualized volatility of daily returns was 41.3%. The slope of daily index returns on SPY was 2.03 over 1018 sessions.
+The index drawdown from its running peak was -41.0% at the worst point. Annualized volatility of daily returns was 41.3%. The slope of daily index returns on SPY was 2.03 over 1019 sessions.
 
 ## Trailing windows
 
@@ -31,29 +31,29 @@ A window is N sealed prints of that series, ending on its last print, not N cale
 
 | Series | Since rebase | 1 session | 5 sessions | 21 sessions | 63 sessions | 252 sessions |
 |---|---:|---:|---:|---:|---:|---:|
-| AI Build-out Index | 745.4% | -3.5% | 11.0% | 15.3% | -25.7% | 12.3% |
-| SPY | 88.9% | -0.4% | 6.2% | 6.0% | -4.8% | 8.3% |
-| QQQ | 133.6% | -1.3% | 6.8% | 10.0% | -9.7% | 9.0% |
-| IWM | 49.5% | -0.8% | 3.5% | 3.9% | -5.4% | 7.0% |
-| DIA | 53.9% | -0.1% | 4.3% | 3.6% | -3.0% | 4.8% |
-| VTI | 85.9% | -0.8% | 5.5% | 5.6% | -4.8% | 8.0% |
-| XLK | 149.3% | -2.3% | 8.4% | 10.6% | -15.7% | 14.5% |
-| SMH | 299.6% | -4.7% | 8.4% | 10.9% | -26.2% | 25.0% |
-| AGG | 13.1% | 0.0% | -0.8% | -0.1% | 1.4% | -0.5% |
-| TLT | -7.9% | -0.1% | -2.6% | -1.1% | 0.9% | -4.4% |
-| IEF | 7.7% | 0.0% | -1.2% | -0.3% | 2.0% | -1.8% |
-| SHY | 15.4% | 0.0% | -0.2% | -0.0% | 1.2% | 1.6% |
-| LQD | 14.8% | -0.0% | -0.7% | 0.1% | 0.7% | -2.0% |
-| HYG | 28.8% | -0.1% | 0.6% | 0.8% | -0.5% | 0.6% |
+| AI Build-out Index | 769.5% | 2.8% | 8.9% | 6.9% | -23.7% | 14.0% |
+| SPY | 90.4% | 0.8% | 5.8% | 2.0% | -4.0% | 8.4% |
+| QQQ | 136.4% | 1.2% | 6.0% | 4.0% | -8.6% | 9.7% |
+| IWM | 50.1% | 0.4% | 3.2% | 0.8% | -4.9% | 6.3% |
+| DIA | 54.8% | 0.6% | 4.6% | 1.1% | -2.1% | 5.0% |
+| VTI | 87.4% | 0.8% | 5.3% | 1.9% | -4.0% | 8.2% |
+| XLK | 152.4% | 1.3% | 6.6% | 2.7% | -14.3% | 15.3% |
+| SMH | 306.7% | 1.8% | 4.5% | -1.8% | -24.8% | 25.6% |
+| AGG | 13.2% | 0.1% | -0.5% | -0.2% | 1.9% | -0.4% |
+| TLT | -7.9% | 0.0% | -1.7% | -1.4% | 2.2% | -4.2% |
+| IEF | 7.7% | -0.0% | -0.8% | -0.3% | 2.6% | -1.7% |
+| SHY | 15.4% | 0.0% | -0.2% | 0.0% | 1.2% | 1.6% |
+| LQD | 15.0% | 0.1% | -0.2% | 0.0% | 1.6% | -1.8% |
+| HYG | 29.0% | 0.1% | 0.7% | 0.7% | -0.2% | 0.6% |
 
 ## Sleeves
 
 | Sleeve | Return | Names at the last session |
 |---|---:|---:|
-| circle | 404.7% | 10 |
-| capacity | 1753.2% | 6 |
-| fabrication | 294.4% | 3 |
-| named | -6.6% | 1 |
+| circle | 419.3% | 10 |
+| capacity | 1825.0% | 6 |
+| fabrication | 297.2% | 3 |
+| named | -3.8% | 1 |
 
 ## Constituents
 
@@ -61,26 +61,26 @@ Return is the level on the last sealed session divided by the level on the first
 
 | Symbol | Sleeve | First close | In the index from | Sealed return | Since anchor |
 |---|---|---|---|---:|---:|
-| NVDA | circle | 2022-11-01 | 2022-12-01 | 901.5% | 701.3% |
-| MSFT | circle | 2022-11-01 | 2022-12-01 | 108.2% | 85.7% |
-| AMZN | circle | 2022-11-01 | 2022-12-01 | 181.9% | 182.6% |
-| GOOGL | circle | 2022-11-01 | 2022-12-01 | 223.8% | 190.0% |
-| META | circle | 2022-11-01 | 2022-12-01 | 676.9% | 526.3% |
-| ORCL | circle | 2022-11-01 | 2022-12-01 | 61.0% | 49.5% |
-| CRWV | circle | 2025-03-28 | 2025-04-01 | 30.7% | 30.7% |
-| AMD | circle | 2022-11-01 | 2022-12-01 | 697.3% | 512.7% |
-| AVGO | circle | 2022-11-01 | 2022-12-01 | 781.5% | 648.5% |
-| ANT | circle | 2026-11-19 | 2026-12-01 | 41.9% | 41.9% |
-| SMCI | capacity | 2022-11-01 | 2022-12-01 | 261.5% | 187.9% |
-| NBIS | capacity | 2024-10-21 | 2024-11-01 | 365.1% | 365.1% |
-| IREN | capacity | 2022-11-01 | 2022-12-01 | 264.0% | 728.2% |
-| APLD | capacity | 2022-11-01 | 2022-12-01 | 366.4% | 447.7% |
-| VRT | capacity | 2022-11-01 | 2022-12-01 | 1130.8% | 1217.8% |
-| ANET | capacity | 2022-11-01 | 2022-12-01 | 608.8% | 549.8% |
-| TSM | fabrication | 2022-11-01 | 2022-12-01 | 500.5% | 345.6% |
-| ARM | fabrication | 2023-09-14 | 2023-10-02 | 194.3% | 194.3% |
-| ASML | fabrication | 2022-11-01 | 2022-12-01 | 194.5% | 129.6% |
-| SPCX | named | 2026-06-12 | 2026-07-01 | -6.6% | -6.6% |
+| NVDA | circle | 2022-11-01 | 2022-12-01 | 945.1% | 736.2% |
+| MSFT | circle | 2022-11-01 | 2022-12-01 | 108.8% | 86.2% |
+| AMZN | circle | 2022-11-01 | 2022-12-01 | 182.3% | 183.0% |
+| GOOGL | circle | 2022-11-01 | 2022-12-01 | 223.2% | 189.5% |
+| META | circle | 2022-11-01 | 2022-12-01 | 675.0% | 524.7% |
+| ORCL | circle | 2022-11-01 | 2022-12-01 | 60.7% | 49.2% |
+| CRWV | circle | 2025-03-28 | 2025-04-01 | 39.4% | 39.4% |
+| AMD | circle | 2022-11-01 | 2022-12-01 | 717.3% | 528.1% |
+| AVGO | circle | 2022-11-01 | 2022-12-01 | 805.8% | 669.1% |
+| ANT | circle | 2026-11-19 | 2026-12-01 | 57.4% | 57.4% |
+| SMCI | capacity | 2022-11-01 | 2022-12-01 | 281.3% | 203.7% |
+| NBIS | capacity | 2024-10-21 | 2024-11-01 | 376.5% | 376.5% |
+| IREN | capacity | 2022-11-01 | 2022-12-01 | 273.2% | 749.0% |
+| APLD | capacity | 2022-11-01 | 2022-12-01 | 405.7% | 493.8% |
+| VRT | capacity | 2022-11-01 | 2022-12-01 | 1166.4% | 1255.9% |
+| ANET | capacity | 2022-11-01 | 2022-12-01 | 626.1% | 565.7% |
+| TSM | fabrication | 2022-11-01 | 2022-12-01 | 505.2% | 349.2% |
+| ARM | fabrication | 2023-09-14 | 2023-10-02 | 195.0% | 195.0% |
+| ASML | fabrication | 2022-11-01 | 2022-12-01 | 197.8% | 132.1% |
+| SPCX | named | 2026-06-12 | 2026-07-01 | -3.8% | -3.8% |
 
 ## Treasury yields
 
@@ -88,12 +88,12 @@ Yields are the US Treasury par curve, in percent, from the daily curve published
 
 | Yield | First | Last | Change |
 |---|---:|---:|---:|
-| 3-month | 4.37 | 4.45 | +8 bp |
-| 2-year | 4.38 | 4.85 | +47 bp |
-| 10-year | 3.68 | 5.02 | +134 bp |
-| 30-year | 3.80 | 5.41 | +161 bp |
+| 3-month | 4.37 | 4.46 | +9 bp |
+| 2-year | 4.38 | 4.86 | +48 bp |
+| 10-year | 3.68 | 5.03 | +135 bp |
+| 30-year | 3.80 | 5.42 | +162 bp |
 
-Correlation of the daily index return with the same-day change in the 10-year yield was 0.03 over 1004 sessions.
+Correlation of the daily index return with the same-day change in the 10-year yield was 0.03 over 1005 sessions.
 
 ## Fear and greed
 
@@ -103,12 +103,12 @@ The next column is the mean AI Build-out Index return over the 5 sessions after 
 |---|---:|---:|
 | extreme fear | 110 | 1.7% |
 | extreme greed | 75 | 1.0% |
-| fear | 304 | 0.2% |
+| fear | 305 | 0.2% |
 | greed | 365 | 2.2% |
 | neutral | 159 | 0.8% |
 
 ## What is sealed
 
-31053 equity and ETF bars, 16409 yield points, 1039 fear-and-greed days. Vendor revisions recorded and not applied: 473.
+31086 equity and ETF bars, 16423 yield points, 1040 fear-and-greed days. Vendor revisions recorded and not applied: 766.
 
 Rows dated before the first snapshot were not observed by this ledger on those days. They are what the vendor published at that snapshot, and a later pull does not replace them. Each later session is sealed from the first pull that holds it. A session that has not reached 16:00 America/New_York is not sealed.
