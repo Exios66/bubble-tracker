@@ -87,6 +87,7 @@ def build_recent(
         if row is not None:
             rows.append(row)
     in_window = [point for point in index if base <= point[0] <= last]
+    tracked = {ticker: index if ticker == "INDEX" else series.get(ticker, []) for ticker in WEEKLY}
     return Recent(
         months=months,
         index_name=index_name,
@@ -94,7 +95,7 @@ def build_recent(
         last=last,
         sessions=max(len(in_window) - 1, 0),
         series=rows,
-        weekly=_weekly(rows),
+        weekly=_weekly(tracked, base, last),
         intraday=_intraday(intraday, daily, base, last, [ticker for ticker, *_ in names]),
     )
 
@@ -130,24 +131,35 @@ def _series(ticker, name, kind, group, levels, base, last) -> RecentSeries | Non
     )
 
 
-def _weekly(rows: list[RecentSeries]) -> list[tuple[date, dict[str, float]]]:
-    by_ticker = {row.ticker: row for row in rows if row.ticker in WEEKLY}
+def _weekly(
+    levels: dict[str, list[tuple[date, float]]], base: date, last: date
+) -> list[tuple[date, dict[str, float]]]:
+    """Whole ISO weeks that end after the base close.
+
+    The window can open midweek, so the first week is measured from the close of the week before
+    it, as the table says, and not from the base. A series with no earlier week starts at its
+    own first close.
+    """
     weeks: dict[tuple[int, int], dict[str, tuple[date, float]]] = defaultdict(dict)
-    for ticker, row in by_ticker.items():
-        for session, level in row.levels:
-            weeks[session.isocalendar()[:2]][ticker] = (session, level)
-    out: list[tuple[date, dict[str, float]]] = []
-    previous = {ticker: 100.0 for ticker in by_ticker}
-    for key in sorted(weeks):
-        closes = weeks[key]
-        week_end = max(session for session, _ in closes.values())
-        values = {}
-        for ticker, (_, level) in closes.items():
-            values[ticker] = level / previous[ticker] - 1.0
-            previous[ticker] = level
-        out.append((week_end, values))
-    # The base session's own week has no return yet when the base is its last day.
-    return [(week_end, values) for week_end, values in out if any(abs(v) > 0 for v in values.values())]
+    previous: dict[tuple[tuple[int, int], str], float] = {}
+    for ticker, points in levels.items():
+        close = None
+        for session, level in sorted(points):
+            if session > last or level <= 0:
+                continue
+            week = session.isocalendar()[:2]
+            if ticker not in weeks[week]:
+                previous[week, ticker] = level if close is None else close
+            weeks[week][ticker] = (session, level)
+            close = level
+    out = []
+    for week in sorted(weeks):
+        week_end = max(session for session, _ in weeks[week].values())
+        if week_end > base:
+            out.append(
+                (week_end, {t: level / previous[week, t] - 1.0 for t, (_, level) in weeks[week].items()})
+            )
+    return out
 
 
 def _intraday(

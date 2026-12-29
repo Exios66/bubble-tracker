@@ -22,7 +22,7 @@ previous year's last session to this year's last session.
 | 2023 | 2023-12-29 | +163.8% | +26.2% | +73.4% |
 | 2024 | 2024-12-31 | +75.3% | +24.9% | +39.1% |
 | 2025 | 2025-12-31 | +74.4% | +17.7% | +49.2% |
-| 2026 | 2026-12-24 | +18.5% | +9.8% | +24.9% |
+| 2026 | 2026-12-28 | +18.5% | +9.5% | +25.8% |
 
 ## Sleeves by calendar year
 
@@ -35,18 +35,18 @@ is measured from its own first level in that first year.
 | capacity | 2023 | +355.1% |
 | capacity | 2024 | +108.9% |
 | capacity | 2025 | +126.2% |
-| capacity | 2026 | +0.1% |
+| capacity | 2026 | -0.2% |
 | circle | 2022 | -7.4% |
 | circle | 2023 | +107.1% |
 | circle | 2024 | +56.3% |
 | circle | 2025 | +52.6% |
-| circle | 2026 | +14.7% |
+| circle | 2026 | +14.4% |
 | fabrication | 2022 | -9.9% |
 | fabrication | 2023 | +47.5% |
 | fabrication | 2024 | +53.2% |
 | fabrication | 2025 | +33.8% |
-| fabrication | 2026 | +44.1% |
-| named | 2026 | -3.6% |
+| fabrication | 2026 | +46.8% |
+| named | 2026 | -4.0% |
 
 ## Months
 
@@ -62,9 +62,9 @@ Daily index returns against each benchmark's own daily adjusted-close return.
 | 2023 | 250 | 0.72 | 0.80 |
 | 2024 | 252 | 0.79 | 0.84 |
 | 2025 | 250 | 0.75 | 0.86 |
-| 2026 | 247 | 0.81 | 0.89 |
+| 2026 | 248 | 0.81 | 0.89 |
 
-Over 958 windows of 63 sessions, the median correlation was 0.77 with SPY and 0.84 with SMH. The latest window was 0.86 with SPY and 0.95 with SMH.
+Over 959 windows of 63 sessions, the median correlation was 0.77 with SPY and 0.84 with SMH. The latest window was 0.85 with SPY and 0.95 with SMH.
 
 ## Weights between rebalances
 

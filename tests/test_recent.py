@@ -51,6 +51,26 @@ def test_recent_measures_each_series_from_the_window_base_or_its_first_close():
     assert "OLD" not in by
 
 
+def test_the_first_week_runs_from_the_week_before_it_when_the_window_opens_midweek():
+    # The base is Wed 28 Oct. The week to Fri 30 Oct is measured from Fri 23 Oct.
+    points = [
+        (date(2026, 10, 23), 100.0),
+        (date(2026, 10, 28), 120.0),
+        (date(2026, 10, 30), 110.0),
+        (date(2026, 11, 6), 121.0),
+        (date(2026, 12, 28), 121.0),
+    ]
+    recent = build_recent(points, {"SPY": points}, [], [], [], months=2, index_name="Test Index")
+    assert recent.base == date(2026, 10, 28)
+    assert [week_end for week_end, _ in recent.weekly] == [
+        date(2026, 10, 30),
+        date(2026, 11, 6),
+        date(2026, 12, 28),
+    ]
+    assert recent.weekly[0][1] == {"INDEX": pytest.approx(0.10), "SPY": pytest.approx(0.10)}
+    assert recent.weekly[1][1]["INDEX"] == pytest.approx(0.10)
+
+
 def _bar(session: date, minute: int, close: float) -> IntradayBar:
     hh, mm = divmod(9 * 60 + 30 + minute, 60)
     return IntradayBar(

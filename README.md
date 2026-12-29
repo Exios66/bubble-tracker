@@ -10,7 +10,7 @@ every daily close sealed the first time it is seen.**
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-23439A?style=flat-square&logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/SQL-DuckDB-23439A?style=flat-square&logo=duckdb&logoColor=white)
 ![Vanilla JS](https://img.shields.io/badge/Site-vanilla%20JS%20%2B%20SVG-1C2433?style=flat-square&logo=javascript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-85%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-137%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
 ![Ledger](https://img.shields.io/badge/ledger-SHA--256%20verified-B42318?style=flat-square)
 ![Licence](https://img.shields.io/badge/licence-MIT-5B6470?style=flat-square)
 
@@ -30,7 +30,7 @@ model labs themselves. This project asks a plain question about that group:
 > **If you had put $100 into these companies on the day ChatGPT launched, spread evenly,
 > what would it be worth now, and how does that compare with the rest of the market?**
 
-**The answer on 24 Dec 2026: $876.95.** The same $100 in the S&P 500 was worth $191.86.
+**The answer on 28 Dec 2026: $876.96.** The same $100 in the S&P 500 was worth $191.43.
 
 One caution comes with it: the 20 companies were picked in December 2026, when it was
 already clear who had done well. The figure records how this group did. It is not a return
@@ -57,31 +57,31 @@ reports, and a website that updates after each US market close.
 
 ## What it found
 
-*Figures as of the close on 24 Dec 2026. The [live site](https://exios66.github.io/bubble-tracker/)
+*Figures as of the close on 28 Dec 2026. The [live site](https://exios66.github.io/bubble-tracker/)
 carries the latest sealed session.*
 
 | | Result |
 |---|---|
-| **AI Build-out Index** | **+776.9%** (level 876.9, from 100 on 30 Nov 2022) |
-| S&P 500 (`SPY`) | +91.9% |
-| Nasdaq-100 (`QQQ`) | +138.1% |
-| Semiconductors (`SMH`) | +305.0% |
-| US aggregate bonds (`AGG`) | +13.2% |
+| **AI Build-out Index** | **+777.0%** (level 877.0, from 100 on 30 Nov 2022) |
+| S&P 500 (`SPY`) | +91.4% |
+| Nasdaq-100 (`QQQ`) | +137.3% |
+| Semiconductors (`SMH`) | +307.9% |
+| US aggregate bonds (`AGG`) | +13.1% |
 | Long Treasuries (`TLT`) | −8.1% |
 | Worst fall from a peak | −41.0%. Annualized volatility 41.3%. It moved about **2×** as much as the S&P 500 (beta 2.03) |
-| Peak | 1,242.8 on 2 Jun 2026. On 24 Dec 2026 the index was **29.4% below** it |
+| Peak | 1,242.8 on 2 Jun 2026. On 28 Dec 2026 the index was **29.4% below** it |
 | 10-year Treasury yield | 3.68% → 5.04% (**+136 bp**). Daily correlation with the index: **0.03** on average, from −0.42 to +0.54 by quarter |
-| CNN Fear & Greed | **48.7, "neutral"** on 23 Dec 2026, as first read that evening |
-| SpaceX (`SPCX`) | Listed 12 Jun 2026. **−3.6%** from its first close |
-| Anthropic (`ANT`) | Listed 19 Nov 2026. **+61.6%** from its first close |
+| CNN Fear & Greed | **52.4, "neutral"** on 24 Dec 2026, the latest settled reading |
+| SpaceX (`SPCX`) | Listed 12 Jun 2026. **−4.0%** from its first close |
+| Anthropic (`ANT`) | Listed 19 Nov 2026. **+58.6%** from its first close |
 
 [![The index against the S&P 500 and semiconductors, log scale](.github/readme/path.png)](https://exios66.github.io/bubble-tracker/#path)
 
 **Three readings of the numbers**
 
 1. **The run was large and uneven.** The capacity builders (servers, networking, power,
-   cooling, neoclouds) returned +1,858%. The financing circle (the chip and cloud giants
-   and the model labs) returned +425%.
+   cooling, neoclouds) returned +1,853%. The financing circle (the chip and cloud giants
+   and the model labs) returned +423%.
 2. **Day to day, it did not move with interest rates.** Long yields rose 136 basis points
    over the period, and the average link between the daily moves was close to none. The
    link changed sign from quarter to quarter, and this does not measure the slower effect
@@ -115,7 +115,7 @@ random walks as long as the index, 73% show at least one such episode and 27% sh
 or more. Only 6 of the 23 series tested beat 95% of plain random walks over their whole
 history, and NVIDIA does so only through its fall in November 2026.
 
-On 24 Dec 2026 the index is in no episode. It sits 11.3% below its 200-day average, and only
+On 28 Dec 2026 the index is in no episode. It sits 11.3% below its 200-day average, and only
 33% of its companies are above their own. The test also flags accelerating crashes, so
 each episode is labelled by direction. The test describes the path; it does not forecast
 the next move.
@@ -172,8 +172,8 @@ flowchart LR
    each, before anything is parsed.
 2. **Seal.** A session's close is written to the ledger the first time a run sees it
    completed (after 4 PM New York time), and that row never changes. A later run that
-   disagrees adds a line to `revisions.csv` instead. So far 1,209 values have been restated:
-   1,044 trading volumes, 131 opening, high or low prices, 29 Fear & Greed values that CNN
+   disagrees adds a line to `revisions.csv` instead. So far 1,426 values have been restated:
+   1,217 trading volumes, 175 opening, high or low prices, 29 Fear & Greed values that CNN
    adjusted (22 Dec moved from "fear" to "neutral"; the ledger keeps "fear"), and 5 daily
    returns. Those five moved because the vendor posted a dividend late: 21 Dec for `AVGO`,
    `QQQ`, `XLK` and `SMH`, and 22 Dec for `VTI`. The first sealed return stays as it
@@ -261,7 +261,7 @@ index takes one line.
 | **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 10,000 Monte Carlo random walks. The report also gives the share of random walks that show as many episodes, and a wild-bootstrap test that keeps the index's own changing volatility. |
 | **SQL** | A DuckDB schema with primary keys on each seal, seven views, and 17 example queries whose totals match the Python report. |
 | **Front end and data visualization** | A responsive, accessible single page with hand-built SVG charts and a typographic system, and no dependencies. |
-| **Testing and reproducibility** | 136 tests on synthetic payloads, including hand-worked figures and brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
+| **Testing and reproducibility** | 137 tests on synthetic payloads, including hand-worked figures and brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
 | **Writing** | A [methodology](docs/methodology.md) that states each rule at the level needed to audit a number, and reports in plain language. |
 
 **Stack:** Python 3.12 · uv · NumPy · DuckDB · matplotlib · pytest · ruff · HTML/CSS/JavaScript (SVG) · GitHub Pages
