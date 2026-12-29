@@ -31,9 +31,11 @@ from bubble.recent import Recent
 from bubble.stats import STANDS_OUT
 from bubble.types import IntradayBar, SealedBar, SealedFear, SealedYield
 
-# Rebased levels keep five significant figures: a level of 880.93 and one of 9.4321
-# both read a return to well under a basis point.
+# Rebased levels keep five significant figures, which is finer than any chart can show. The
+# last level keeps eight, because every return on the page ends there: at five, an index at
+# 876.948 reads +777.0% where the reports say +776.9%.
 FIGURES = 5
+LAST_FIGURES = 8
 
 
 def build_site(
@@ -136,6 +138,7 @@ def build_site(
                     "change_bp": _round(row["change_bp"], 1),
                 }
                 for row in result.yield_changes
+                if row["change_bp"] is not None
             ],
         },
         "fear": {
@@ -270,7 +273,7 @@ def _explosive(gauge: Gauge, sessions: list[date]) -> dict:
                 "sessions": e.sessions,
                 "ongoing": e.ongoing,
                 "direction": e.direction,
-                "ret": _round(e.ret, 4),
+                "ret": _round(e.ret, 6),
                 "peak": e.peak_session.isoformat(),
             }
             for e in gauge.episodes
@@ -363,6 +366,7 @@ def _carry(stamps: list[str], path: dict[str, float]) -> list[float]:
 def _aligned(sessions, values: dict, *, rebase: bool = True, digits: int | None = None) -> list:
     out: list[float | None] = []
     base = None
+    last = None
     for session in sessions:
         value = values.get(session)
         if value is None or (rebase and value <= 0):
@@ -372,12 +376,15 @@ def _aligned(sessions, values: dict, *, rebase: bool = True, digits: int | None 
             if base is None:
                 base = value
             value = value / base * 100.0
+            last = (len(out), value)
         out.append(round(value, digits if digits is not None else _figures(value)))
+    if last is not None and digits is None:
+        out[last[0]] = round(last[1], _figures(last[1], LAST_FIGURES))
     return out
 
 
-def _figures(value: float) -> int:
-    return max(0, FIGURES - 1 - math.floor(math.log10(abs(value)))) if value else 0
+def _figures(value: float, figures: int = FIGURES) -> int:
+    return max(0, figures - 1 - math.floor(math.log10(abs(value)))) if value else 0
 
 
 def _round(value, digits: int):

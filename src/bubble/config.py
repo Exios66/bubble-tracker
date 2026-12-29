@@ -155,6 +155,3 @@ def _reject_duplicates(constituents: list[Name], benchmarks: list[Name]) -> None
         if old in seen:
             raise ValueError(f"{old} is listed, or named twice under formerly; an old ticker goes there only")
         seen.add(old)
-    overlap = {row.ticker for row in constituents} & {row.ticker for row in benchmarks}
-    if overlap:
-        raise ValueError("benchmark is also a constituent: " + ", ".join(sorted(overlap)))

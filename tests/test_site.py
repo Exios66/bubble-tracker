@@ -17,6 +17,8 @@ def test_aligned_rebases_to_100_and_is_null_before_a_listing():
     # Only ratios are read, so the base cancels: five significant figures either way.
     levels = _aligned(sessions, {D1: 3.0, D2: 3.1, D3: 26.43})
     assert levels[2] / levels[0] - 1 == pytest.approx(26.43 / 3.0 - 1, abs=1e-4)
+    # The last level is kept finer: 876.948239 is +776.9%, and at five figures it would read +777.0%.
+    assert _aligned(sessions, {D1: 100.0, D2: 869.56253, D3: 876.948239}) == [100.0, 869.56, 876.94824]
     # A yield or a score keeps its own units.
     assert _aligned(sessions, {D1: 4.981, D3: 5.0}, rebase=False, digits=2) == [4.98, None, 5.0]
 

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
 import os
 import shutil
-import sys
 import tempfile
 import time
 import urllib.error
@@ -17,6 +17,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from bubble import __version__
 from bubble.config import load_study, load_universe
 from bubble.figures import (
     write_explosive_figure,
@@ -28,6 +29,7 @@ from bubble.figures import (
 from bubble.gauge import build_gauge, daily_rows, episode_rows, render_gauge
 from bubble.ledger import (
     RETURN_TOLERANCE,
+    CheckFailed,
     read_revisions,
     read_table,
     seal_bars,
@@ -85,34 +87,62 @@ NY = ZoneInfo("America/New_York")
 FEAR_SETTLED_FROM = datetime(2026, 12, 24, 12, tzinfo=UTC)
 
 
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="bubble",
+        description="Keep the sealed ledger and rebuild everything measured from it. "
+        "Run it from the root of the repository.",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="command")
+    commands.add_parser("all", help="snapshot, seal, analyze and verify (uses the network)")
+    commands.add_parser("snapshot", help="download one snapshot of the vendors' data (uses the network)")
+    seal = commands.add_parser("seal", help="add the snapshots not sealed yet to the ledger")
+    seal.add_argument("--all", action="store_true", help="go through every snapshot again, oldest first")
+    commands.add_parser("analyze", help="rebuild results/, the database and the site's data from the ledger")
+    verify = commands.add_parser("verify", help="check the ledger files against their SHA-256 hashes")
+    verify.add_argument(
+        "--replay", action="store_true", help="also rebuild the ledger from the raw vendor files and compare"
+    )
+    commands.add_parser("sql", help="rebuild the DuckDB database, results/sql.md and results/exploration.md")
+    return parser
+
+
 def main(argv: list[str] | None = None) -> None:
-    args = list(sys.argv[1:] if argv is None else argv)
-    command = args[0] if args else "all"
+    parser = _parser()
+    args = parser.parse_args(argv)
     root = Path.cwd()
-    if command == "snapshot":
+    if not (root / "configs" / "study.toml").exists():
+        parser.error("no configs/study.toml here; run this from the root of the repository")
+    if args.command == "snapshot":
         pull_snapshot(root)
-    elif command == "seal":
-        if "--all" in args[1:]:
+    elif args.command == "seal":
+        if args.all:
             seal_all(root)
         else:
             seal_pending(root)
-    elif command == "analyze":
+    elif args.command == "analyze":
         analyze(root)
-    elif command == "verify":
-        verify_ledger(root / "data" / "ledger")
-        print("ledger hashes match")
-        if "--replay" in args[1:]:
-            print(f"{verify_replay(root)} snapshots replay to the same ledger")
-    elif command == "sql":
+    elif args.command == "verify":
+        _verify(root, replay=args.replay)
+    elif args.command == "sql":
         publish(root)
-    elif command == "all":
+    elif args.command == "all":
         pull_snapshot(root)
         seal_pending(root)
         analyze(root)
+        _verify(root)
+
+
+def _verify(root: Path, *, replay: bool = False) -> None:
+    """Report the checks. A ledger that fails one ends the run with the reason and no trace."""
+    try:
         verify_ledger(root / "data" / "ledger")
         print("ledger hashes match")
-    else:
-        raise SystemExit(f"unknown command {command}")
+        if replay:
+            print(f"{verify_replay(root)} snapshots replay to the same ledger")
+    except (CheckFailed, FileNotFoundError) as exc:
+        raise SystemExit(f"verify failed: {exc}") from exc
 
 
 @dataclass(frozen=True)
@@ -346,19 +376,25 @@ def check_splits(
                 )
 
 
+def snapshot_dirs(root: Path) -> list[Path]:
+    """Every finished snapshot, oldest first. A pull that was cut off leaves only a `.part` folder."""
+    found = (root / "data" / "snapshots").glob("*/manifest.json")
+    return sorted(path.parent for path in found if path.parent.suffix != ".part")
+
+
 def seal_pending(root: Path) -> None:
     """Seal every snapshot newer than the last sealed one, oldest first.
 
     Sealing only the newest would skip one whose seal was interrupted, and its first prints
     would be credited to a later pull.
     """
-    snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
+    snapshots = snapshot_dirs(root)
     if not snapshots:
         raise FileNotFoundError("no snapshot to seal")
     ledger = root / "data" / "ledger"
     manifest = ledger / "manifest.json"
     done = json.loads(manifest.read_text())["snapshot_id"] if manifest.exists() else ""
-    pending = [path.parent for path in snapshots if path.parent.name > done]
+    pending = [path for path in snapshots if path.name > done]
     if not pending:
         print(f"every snapshot is sealed, through {done}")
     for directory in pending:
@@ -371,11 +407,11 @@ def seal_all(root: Path) -> None:
     The first print of each key is the one from the oldest snapshot that holds it,
     the same as sealing each snapshot when it was pulled. Sealing again is a no-op.
     """
-    snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
+    snapshots = snapshot_dirs(root)
     if not snapshots:
         raise FileNotFoundError("no snapshot to seal")
-    for manifest in snapshots:
-        seal_snapshot(manifest.parent, root / "data" / "ledger")
+    for directory in snapshots:
+        seal_snapshot(directory, root / "data" / "ledger")
 
 
 def verify_replay(root: Path) -> int:
@@ -385,15 +421,15 @@ def verify_replay(root: Path) -> int:
     that every row and revision follows from the raw payloads.
     """
     ledger = root / "data" / "ledger"
-    snapshots = sorted((root / "data" / "snapshots").glob("*/manifest.json"))
+    snapshots = snapshot_dirs(root)
     with tempfile.TemporaryDirectory() as scratch:
-        for manifest in snapshots:
-            seal_snapshot(manifest.parent, Path(scratch), quiet=True)
+        for directory in snapshots:
+            seal_snapshot(directory, Path(scratch), quiet=True)
         names = json.loads((ledger / "manifest.json").read_text())["files"]
         rebuilt = json.loads((Path(scratch) / "manifest.json").read_text())["files"]
     differ = sorted(name for name in names.keys() | rebuilt.keys() if names.get(name) != rebuilt.get(name))
     if differ:
-        raise ValueError("the snapshots do not replay to the ledger: " + ", ".join(differ))
+        raise CheckFailed("the snapshots do not replay to the ledger: " + ", ".join(differ))
     return len(snapshots)
 
 
@@ -471,9 +507,7 @@ def on_sealed_basis(dividends: list, incoming: list, sealed: list[SealedBar]) ->
     return out
 
 
-def seal_snapshot(
-    snapshot_dir: Path, ledger_dir: Path, *, as_of: datetime | None = None, quiet: bool = False
-) -> None:
+def seal_snapshot(snapshot_dir: Path, ledger_dir: Path, *, quiet: bool = False) -> None:
     manifest = json.loads((snapshot_dir / "manifest.json").read_text())
     sid = manifest["snapshot_id"]
     sealed_at = manifest["pulled_at"]
@@ -484,10 +518,10 @@ def seal_snapshot(
     for entry in manifest["files"]:
         payload = (snapshot_dir / entry["path"]).read_bytes()
         if sha256_bytes(payload) != entry["sha256"]:
-            raise ValueError(f"snapshot file hash mismatch: {entry['path']}")
+            raise CheckFailed(f"snapshot file hash mismatch: {entry['path']}")
         files.append((entry["path"], payload))
     # The open-session drop is judged at the pull, not at a later reseal.
-    new = parse_files(files, as_of or _pulled_at(sealed_at))
+    new = parse_files(files, _pulled_at(sealed_at))
 
     ledger_dir.mkdir(parents=True, exist_ok=True)
     sealed_bars = read_table(ledger_dir / "bars.csv", SealedBar)
@@ -642,17 +676,17 @@ def analyze(root: Path) -> None:
         constituents=constituents,
         benchmarks=benchmarks,
         manifest=manifest,
-        snapshots=sorted(path.name for path in (root / "data" / "snapshots").iterdir() if path.is_dir()),
+        snapshots=[path.name for path in snapshot_dirs(root)],
         n_revisions=len(revisions),
         revisions_by_field=by_field,
         counts={
             "bars": len(sealed_bars),
-            "returns": sum(1 for _ in open(ledger / "returns.csv")) - 1,
-            "dividends": sum(1 for _ in open(ledger / "dividends.csv")) - 1,
+            "returns": _count_rows(ledger / "returns.csv"),
+            "dividends": _count_rows(ledger / "dividends.csv"),
             "intraday": len(intraday),
             "yields": len(yields),
             "fear": len(fear),
-            "components": sum(1 for _ in open(ledger / "fear_components.csv")) - 1,
+            "components": _count_rows(ledger / "fear_components.csv"),
         },
     )
     write_site(root / "docs" / "data" / "site.json", site)
@@ -660,6 +694,11 @@ def analyze(root: Path) -> None:
         stamp_title(root / "docs" / "index.html", study.title)
         stamp_headline(root / "docs" / "index.html", site)
     publish(root)
+
+
+def _count_rows(path: Path) -> int:
+    with path.open() as handle:
+        return sum(1 for _ in handle) - 1
 
 
 def _revision_value(row) -> tuple:

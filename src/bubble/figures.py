@@ -8,16 +8,39 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator  # noqa: E402
 
 from bubble.measure import Measurement
 from bubble.stats import drawdown_series
 
-SLEEVE_COLOR = {
-    "circle": "#1f4e79",
-    "capacity": "#0f6e56",
-    "fabrication": "#a15c07",
-    "named": "#6d28d9",
-}
+# The colours of the site's ledger paper (docs/assets/site.css).
+PAPER, RULING, INK, GRAPHITE = "#f6f8f3", "#c5d3c0", "#1c2433", "#5b6470"
+BLUE, RED, GREEN, OCHRE, VIOLET = "#23439a", "#b42318", "#0f6e56", "#a15c07", "#6d28d9"
+
+SLEEVE_COLOR = {"circle": BLUE, "capacity": GREEN, "fabrication": OCHRE, "named": VIOLET}
+# One colour per benchmark, the same in every chart.
+BENCHMARK_COLOR = {"SPY": INK, "QQQ": GREEN, "SMH": OCHRE, "IWM": GRAPHITE, "AGG": VIOLET, "TLT": RED}
+
+plt.rcParams.update(
+    {
+        "figure.facecolor": PAPER,
+        "axes.facecolor": PAPER,
+        "axes.edgecolor": RULING,
+        "axes.labelcolor": GRAPHITE,
+        "axes.titlecolor": INK,
+        "axes.titlelocation": "left",
+        "axes.titlepad": 12,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.axisbelow": True,
+        "grid.color": RULING,
+        "grid.linewidth": 0.6,
+        "xtick.color": GRAPHITE,
+        "ytick.color": GRAPHITE,
+        "text.color": INK,
+        "legend.frameon": False,
+    }
+)
 
 
 def write_figures(measurement: Measurement, directory: Path) -> list[Path]:
@@ -44,47 +67,56 @@ def _save(fig, path: Path) -> Path:
     return path
 
 
+def _log_levels(ax) -> None:
+    """Equal heights are equal percentage moves. The ticks read 100, 200, 500 and not powers of ten."""
+    ax.set_yscale("log")
+    ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value:,.0f}"))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.grid(axis="y")
+
+
 def _index_vs_market(measurement: Measurement, path: Path) -> Path:
     fig, ax = plt.subplots(figsize=(10, 5.5))
     sessions, levels = _dates_levels(measurement.headline)
-    ax.plot(sessions, levels, color="#111111", linewidth=1.8, label=measurement.index_name)
-    colors = {"SPY": "#4c78a8", "QQQ": "#f58518", "IWM": "#54a24b"}
-    for symbol, color in colors.items():
+    ax.plot(sessions, levels, color=BLUE, linewidth=2.0, label=measurement.index_name)
+    for symbol in ("SMH", "QQQ", "SPY", "IWM"):
         series = measurement.benchmark_levels.get(symbol) or []
         if not series:
             continue
         ax.plot(
             [session for session, _ in series],
             [level for _, level in series],
-            color=color,
+            color=BENCHMARK_COLOR[symbol],
             linewidth=1.2,
             label=symbol,
         )
-    ax.set_title(f"{measurement.index_name} against SPY, QQQ, and IWM, rebased to 100")
-    ax.set_ylabel("Level")
-    ax.legend(frameon=False)
-    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    _log_levels(ax)
+    ax.set_title(f"{measurement.index_name} against SMH, QQQ, SPY and IWM, rebased to 100")
+    ax.set_ylabel("Level (log scale)")
+    ax.legend()
+    ax.axhline(100, color=GRAPHITE, linewidth=0.8)
     return _save(fig, path)
 
 
 def _index_vs_bonds(measurement: Measurement, path: Path) -> Path:
     fig, ax = plt.subplots(figsize=(10, 5.5))
     sessions, levels = _dates_levels(measurement.headline)
-    ax.plot(sessions, levels, color="#111111", linewidth=1.6, label=measurement.index_name)
-    for symbol, color in (("AGG", "#4c78a8"), ("TLT", "#e45756")):
+    ax.plot(sessions, levels, color=BLUE, linewidth=1.6, label=measurement.index_name)
+    for symbol in ("AGG", "TLT"):
         series = measurement.benchmark_levels.get(symbol) or []
         if series:
             ax.plot(
                 [session for session, _ in series],
                 [level for _, level in series],
-                color=color,
+                color=BENCHMARK_COLOR[symbol],
                 linewidth=1.2,
                 label=symbol,
             )
     ax.set_title(f"{measurement.index_name} against the aggregate bond ETF and long Treasuries")
     ax.set_ylabel("Level, rebased to 100")
-    ax.legend(frameon=False)
-    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    ax.legend()
+    ax.axhline(100, color=GRAPHITE, linewidth=0.8)
     return _save(fig, path)
 
 
@@ -100,7 +132,7 @@ def write_yield_figure(measurement: Measurement, yields: list[tuple], path: Path
         ax.plot(
             [session for session, _ in window],
             [value for _, value in window],
-            color="#4c78a8",
+            color=INK,
             linewidth=1.3,
         )
     ax.set_title("10-year Treasury par yield, percent")
@@ -112,9 +144,10 @@ def write_fear_figure(measurement: Measurement, fear: list[tuple], path: Path) -
     """`fear` is (session, score)."""
     fig, ax = plt.subplots(figsize=(10, 5))
     sessions, levels = _dates_levels(measurement.headline)
-    ax.plot(sessions, levels, color="#111111", linewidth=1.4, label=measurement.index_name)
+    ax.plot(sessions, levels, color=BLUE, linewidth=1.4, label=measurement.index_name)
     ax.set_ylabel("Index level")
     twin = ax.twinx()
+    twin.spines["right"].set_visible(True)
     window = [
         (session, score)
         for session, score in fear
@@ -124,7 +157,7 @@ def write_fear_figure(measurement: Measurement, fear: list[tuple], path: Path) -
         twin.plot(
             [session for session, _ in window],
             [score for _, score in window],
-            color="#e45756",
+            color=RED,
             linewidth=1.0,
             alpha=0.85,
             label="Fear & Greed",
@@ -134,7 +167,7 @@ def write_fear_figure(measurement: Measurement, fear: list[tuple], path: Path) -
     ax.set_title(f"{measurement.index_name} and the CNN Fear & Greed score")
     handles, labels = ax.get_legend_handles_labels()
     handles2, labels2 = twin.get_legend_handles_labels()
-    ax.legend(handles + handles2, labels + labels2, frameon=False, loc="upper left")
+    ax.legend(handles + handles2, labels + labels2, loc="upper left")
     return _save(fig, path)
 
 
@@ -145,12 +178,12 @@ def _drawdown(measurement: Measurement, path: Path) -> Path:
         [session for session, _ in series],
         [value for _, value in series],
         0,
-        color="#1f4e79",
-        alpha=0.35,
+        color=BLUE,
+        alpha=0.3,
     )
     ax.set_title(f"Drawdown of the {measurement.index_name} from its running peak")
     ax.set_ylabel("Drawdown")
-    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value:.0%}"))
     return _save(fig, path)
 
 
@@ -162,14 +195,14 @@ def _sleeves(measurement: Measurement, path: Path) -> Path:
         ax.plot(
             [point.session for point in points],
             [point.level for point in points],
-            color=SLEEVE_COLOR.get(sleeve, "#333333"),
+            color=SLEEVE_COLOR.get(sleeve, GRAPHITE),
             linewidth=1.4,
             label=sleeve,
         )
     ax.set_title("Equal-weight sleeves, each rebased to 100")
     ax.set_ylabel("Level")
-    ax.legend(frameon=False)
-    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    ax.legend()
+    ax.axhline(100, color=GRAPHITE, linewidth=0.8)
     return _save(fig, path)
 
 
@@ -183,7 +216,7 @@ def _calendar_years(measurement: Measurement, path: Path) -> Path:
     years = sorted({session.year for session, _level in series[measurement.index_name]})
     fig, ax = plt.subplots(figsize=(10, 5))
     width = 0.25
-    colors = {measurement.index_name: "#111111", "SPY": "#4c78a8", "SMH": "#f58518"}
+    colors = {measurement.index_name: BLUE, **BENCHMARK_COLOR}
     offsets = {measurement.index_name: -width, "SPY": 0.0, "SMH": width}
     for label, points in series.items():
         returns = _year_returns(points)
@@ -194,13 +227,13 @@ def _calendar_years(measurement: Measurement, path: Path) -> Path:
             color=colors[label],
             label=label,
         )
-    ax.axhline(0, color="#333333", linewidth=0.8)
+    ax.axhline(0, color=GRAPHITE, linewidth=0.8)
     ax.set_xticks(range(len(years)), [str(year) for year in years])
     ax.set_ylabel("Return")
-    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value:.0%}"))
     start = measurement.anchor.isoformat()
     ax.set_title(f"Calendar-year returns. {start} starts the first year, not 1 January")
-    ax.legend(frameon=False)
+    ax.legend()
     return _save(fig, path)
 
 
@@ -231,13 +264,18 @@ def _constituents(measurement: Measurement, path: Path) -> Path:
         ax.barh(
             [row["symbol"] for row in rows],
             [row["return_since_anchor"] for row in rows],
-            color=[SLEEVE_COLOR.get(row["sleeve"], "#333333") for row in rows],
+            color=[SLEEVE_COLOR.get(row["sleeve"], GRAPHITE) for row in rows],
         )
-    ax.axvline(0, color="#333333", linewidth=0.8)
-    ax.set_title("Adjusted-close return from each name's first print on or after the index anchor")
+    ax.axvline(0, color=GRAPHITE, linewidth=0.8)
+    ax.legend(_sleeve_handles(), list(SLEEVE_COLOR), loc="lower right")
+    ax.set_title("Return of each company from the index's first day, or from its own first close if later")
     ax.set_xlabel("Return")
-    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value:.0%}"))
     return _save(fig, path)
+
+
+def _sleeve_handles() -> list:
+    return [plt.Rectangle((0, 0), 1, 1, color=color) for color in SLEEVE_COLOR.values()]
 
 
 def write_recent_figures(recent, directory: Path) -> list[Path]:
@@ -252,13 +290,8 @@ def write_recent_figures(recent, directory: Path) -> list[Path]:
 def _recent_index(recent, path: Path) -> Path:
     fig, ax = plt.subplots(figsize=(10, 5.5))
     by = {row.ticker: row for row in recent.series}
-    styles = {
-        "INDEX": ("#111111", 1.8, recent.index_name),
-        "SPY": ("#4c78a8", 1.2, "SPY"),
-        "QQQ": ("#f58518", 1.2, "QQQ"),
-        "SMH": ("#b279a2", 1.2, "SMH"),
-        "AGG": ("#72b7b2", 1.0, "AGG"),
-    }
+    styles = {"INDEX": (BLUE, 2.0, recent.index_name)}
+    styles |= {ticker: (BENCHMARK_COLOR[ticker], 1.2, ticker) for ticker in ("SMH", "QQQ", "SPY", "AGG")}
     for ticker, (color, width, label) in styles.items():
         row = by.get(ticker)
         if row is None:
@@ -270,10 +303,10 @@ def _recent_index(recent, path: Path) -> Path:
             linewidth=width,
             label=label,
         )
-    ax.axhline(100, color="#bbbbbb", linewidth=0.8)
+    ax.axhline(100, color=GRAPHITE, linewidth=0.8)
     ax.set_title(f"The last {recent.months} months: {recent.base} to {recent.last}, rebased to 100")
     ax.set_ylabel("Level")
-    ax.legend(frameon=False)
+    ax.legend()
     fig.autofmt_xdate()
     return _save(fig, path)
 
@@ -285,22 +318,22 @@ def _recent_constituents(recent, path: Path) -> Path:
         ax.barh(
             [row.ticker for row in rows],
             [row.ret for row in rows],
-            color=[SLEEVE_COLOR.get(row.group, "#333333") for row in rows],
+            color=[SLEEVE_COLOR.get(row.group, GRAPHITE) for row in rows],
         )
     for row in recent.series:
         if row.ticker in ("INDEX", "SPY"):
             label = recent.index_name if row.ticker == "INDEX" else "SPY"
             style = "-" if row.ticker == "INDEX" else "--"
             ax.axvline(
-                row.ret, color="#111111", linewidth=1.0, linestyle=style, label=f"{label} {row.ret:+.1%}"
+                row.ret, color=INK, linewidth=1.0, linestyle=style, label=f"{label} {row.ret:+.1%}"
             )
-    ax.axvline(0, color="#333333", linewidth=0.8)
-    handles = [plt.Rectangle((0, 0), 1, 1, color=color) for color in SLEEVE_COLOR.values()]
+    ax.axvline(0, color=GRAPHITE, linewidth=0.8)
+    handles = _sleeve_handles()
     lines, labels = ax.get_legend_handles_labels()
-    ax.legend(lines + handles, labels + list(SLEEVE_COLOR), frameon=False, loc="lower right")
+    ax.legend(lines + handles, labels + list(SLEEVE_COLOR), loc="lower right")
     ax.set_title(f"Return of each name from {recent.base} (or its first close) to {recent.last}")
     ax.set_xlabel("Return")
-    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _pos: f"{value:.0%}"))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value:.0%}"))
     return _save(fig, path)
 
 
@@ -309,16 +342,16 @@ def write_explosive_figure(gauge, path: Path) -> Path:
     test = gauge.test("INDEX")
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(10, 7), sharex=True, height_ratios=[3, 2])
     if test is not None:
-        top.plot(test.sessions, test.levels, color="#111111", linewidth=1.4, label=gauge.index_name)
-        top.set_yscale("log")
+        top.plot(test.sessions, test.levels, color=BLUE, linewidth=1.4, label=gauge.index_name)
+        _log_levels(top)
         for episode in test.episodes:
             for ax in (top, bottom):
-                ax.axvspan(episode.start, episode.end, color="#d62728", alpha=0.15, linewidth=0)
-        bottom.plot(test.sessions, test.stat, color="#1f4e79", linewidth=1.0, label="BSADF")
-        bottom.plot(test.sessions, test.cv, color="#d62728", linewidth=1.0, label="95% critical value")
+                ax.axvspan(episode.start, episode.end, color=BLUE, alpha=0.12, linewidth=0)
+        bottom.plot(test.sessions, test.stat, color=INK, linewidth=1.0, label="BSADF")
+        bottom.plot(test.sessions, test.cv, color=RED, linewidth=1.0, label="95% critical value")
     top.set_title(f"{gauge.index_name}: explosive episodes shaded")
     top.set_ylabel("Level (log scale)")
     bottom.set_ylabel("Statistic")
-    bottom.legend(frameon=False, loc="upper left")
+    bottom.legend(loc="upper right")
     fig.autofmt_xdate()
     return _save(fig, path)
