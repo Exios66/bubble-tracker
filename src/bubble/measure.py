@@ -188,7 +188,8 @@ def _yield_changes(yields: list[SealedYield], study: Study, anchor: date, last: 
             if row.series == series and anchor <= row.session <= last
         )
         if not points:
-            rows.append({"series": series, "start": None, "end": None, "change_bp": None})
+            empty = ["start_session", "end_session", "start", "end", "change_bp"]
+            rows.append({"series": series, **dict.fromkeys(empty)})
             continue
         start_session, start_value = points[0]
         end_session, end_value = points[-1]

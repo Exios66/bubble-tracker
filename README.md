@@ -10,11 +10,12 @@ every daily close sealed the first time it is seen.**
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-23439A?style=flat-square&logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/SQL-DuckDB-23439A?style=flat-square&logo=duckdb&logoColor=white)
 ![Vanilla JS](https://img.shields.io/badge/Site-vanilla%20JS%20%2B%20SVG-1C2433?style=flat-square&logo=javascript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-137%20passing-1C2433?style=flat-square&logo=pytest&logoColor=white)
 ![Ledger](https://img.shields.io/badge/ledger-SHA--256%20verified-B42318?style=flat-square)
 ![Licence](https://img.shields.io/badge/licence-MIT-5B6470?style=flat-square)
 
 [![The AI Build-out Ledger site: what $100 put into the index on 30 Nov 2022 is worth now, beside a ring of its 20 companies](.github/readme/hero.png)](https://exios66.github.io/bubble-tracker/)
+
+<sub>The site after the 28 Dec 2026 close. The live page moves on with each session.</sub>
 
 </div>
 
@@ -49,7 +50,7 @@ accountant's ledger:
 On top of that record sit a statistical test for bubbles, a SQL database, written
 reports, and a website that updates after each US market close.
 
-| For a recruiter | For a general reader |
+| If you are here for the engineering | If you are here for the findings |
 |---|---|
 | A complete data product, built end to end: data collection, an append-only store, statistics, SQL, a written report, and a responsive website with no front-end framework. [What it shows ↓](#what-this-project-demonstrates) | A clear, sourced view of how far the AI trade has run, how it compares with the market, and whether a standard test calls it a bubble. [What it found ↓](#what-it-found) |
 
@@ -75,7 +76,7 @@ carries the latest sealed session.*
 | SpaceX (`SPCX`) | Listed 12 Jun 2026. **−4.0%** from its first close |
 | Anthropic (`ANT`) | Listed 19 Nov 2026. **+58.6%** from its first close |
 
-[![The index against the S&P 500 and semiconductors, log scale](.github/readme/path.png)](https://exios66.github.io/bubble-tracker/#path)
+[![The index against semiconductors, the Nasdaq-100, the S&P 500 and small caps since 30 Nov 2022, on a log scale](results/figures/index_vs_market.png)](https://exios66.github.io/bubble-tracker/#path)
 
 **Three readings of the numbers**
 
@@ -94,7 +95,7 @@ The site and [`results/explosive.md`](results/explosive.md) run the Phillips–S
 test, a standard method in financial economics for dating bubbles. On each day it asks
 whether prices have been rising faster than a random walk could plausibly carry them.
 
-[![The index with its bubble episodes shaded, above the test statistic and its 95% line](.github/readme/explosive.png)](https://exios66.github.io/bubble-tracker/#explosive)
+[![The index with the test's rising episodes shaded, above the test statistic and its 95% line](results/figures/explosive_index.png)](https://exios66.github.io/bubble-tracker/#explosive)
 
 **Over the whole history, the index does not clearly pass.** Its highest reading is 2.47,
 just above the 2.36 that 95% of plain random walks stay under. But the index is far
@@ -188,8 +189,6 @@ flowchart LR
    the checks, rebuilds the site in `docs/`, and pushes to `main`, where GitHub Pages
    serves it.
 
-[![How a close is kept: the latest pulls and the ledger's hashes](.github/readme/kept.png)](https://exios66.github.io/bubble-tracker/#kept)
-
 <details>
 <summary><b>Every risk to the record, and its guard</b></summary>
 
@@ -200,7 +199,7 @@ flowchart LR
 | A dividend posted after the return was sealed | It is sealed in `data/ledger/dividends.csv` when it appears and added to the level on its ex-date. The sealed return does not change. |
 | A session the vendor leaves empty, or a symbol that lags | A pull in which any symbol lacks the newest session is refused. An older gap is reported, and daily returns come from consecutive index levels, so a two-day return is never read as one day. |
 | A Fear & Greed reading that is not final | A day is sealed only once CNN has a later one (from 24 Dec 2026). The four days sealed before that rule keep their first reading. |
-| The ledger and its hashes edited together | `make replay` rebuilds the ledger from the raw vendor files and compares every byte. |
+| The ledger and its hashes edited together | `make replay` rebuilds the ledger from the raw vendor files and compares every byte. The public commit history shows any change to those files. |
 | Choosing winners after the fact | Not guarded: the list was drawn up in December 2026 and carried back to 2022. Only sessions from 18 Dec 2026 on came after it. |
 | A vendor that keeps intraday bars for 60 days | 15-minute bars are sealed in `data/ledger/intraday.csv` as they come, and kept. |
 | An open session | A bar is sealed only after 16:00 America/New_York. The 18 Dec bar was in the first download and was dropped. It was sealed from the 19 Dec pull. |
@@ -208,7 +207,6 @@ flowchart LR
 | A number that was refetched later | Charts and the report read the ledger only. `make verify` checks the file hashes, and so does every seal before it writes. |
 | A split the vendor applies late | A pull with a listed split not yet applied, or a close under 0.55 or over 1.8 times the last, is refused until the vendor catches up or the move is confirmed by hand. |
 | A company delisted, added or renamed | Each change is dated in `configs/universe.toml`, so past index levels stay as published. A change that would rewrite them is refused. |
-| The files being edited together | `make replay` rebuilds the ledger from the raw payloads. The public commit history shows any change to those. |
 | The basket being mistaken for the market | `SPY`, `QQQ`, `IWM`, `DIA`, `VTI`, `XLK`, `SMH`, and the bond ETFs are sealed beside the index and are not members of it. |
 | A yield quoted in tenths | Yields are the Treasury par curve, in percent. 4.98 is 4.98%, not a CBOE index. |
 
@@ -240,9 +238,10 @@ ledger paper.
 **Design.** Ledger-paper palette: blue ink for gains, red for losses, graphite for
 notes. Literata for prose and Barlow Semi Condensed for figures, both self-hosted under
 the Open Font License. Text sits on a 28-pixel ruled grid with a red margin line. Every
-chart is hand-written SVG with labels at the line ends instead of a legend.
+chart is drawn as SVG by the page's own script, with labels at the line ends instead of a
+legend.
 
-**Engineering.** No framework and no chart library: about 1,500 lines of plain
+**Engineering.** No framework and no chart library: about 1,600 lines of plain
 JavaScript read one JSON file. It works with the keyboard, respects reduced-motion
 settings, and on a phone switches to a compact ring that shows a company's return when
 tapped. The page title and index name come from `configs/study.toml`, so renaming the
@@ -261,7 +260,7 @@ index takes one line.
 | **Statistics** | The Phillips–Shi–Yu BSADF/GSADF bubble test, implemented from the paper. The regression runs in closed form from running sums, so the full statistic is exact in O(T²). Critical values come from 10,000 Monte Carlo random walks. The report also gives the share of random walks that show as many episodes, and a wild-bootstrap test that keeps the index's own changing volatility. |
 | **SQL** | A DuckDB schema with primary keys on each seal, seven views, and 17 example queries whose totals match the Python report. |
 | **Front end and data visualization** | A responsive, accessible single page with hand-built SVG charts and a typographic system, and no dependencies. |
-| **Testing and reproducibility** | 137 tests on synthetic payloads, including hand-worked figures and brute-force checks of the statistics; ruff linting; a locked environment (`uv.lock`); and one command that rebuilds every output. |
+| **Testing and reproducibility** | Tests on synthetic payloads: hand-worked figures, brute-force checks of the statistics, and a full run from pull to web page. `make check` runs them with the linter, and the nightly job publishes nothing that fails them or the replay of the ledger. The environment is locked (`uv.lock`), and one command rebuilds every output. |
 | **Writing** | A [methodology](docs/methodology.md) that states each rule at the level needed to audit a number, and reports in plain language. |
 
 **Stack:** Python 3.12 · uv · NumPy · DuckDB · matplotlib · pytest · ruff · HTML/CSS/JavaScript (SVG) · GitHub Pages
@@ -282,29 +281,32 @@ index takes one line.
 The ledger is also a SQL database. After `make sql`:
 
 ```sql
--- The five largest bubble-pace runs by any single company
+-- The five largest rising episodes of any single series
 SELECT series, first_session, last_session, sessions, round(100 * ret, 1) AS pct
 FROM explosive_episodes
-WHERE direction = 'rising'
+WHERE direction = 'rising' AND series <> 'INDEX'
 ORDER BY ret DESC
 LIMIT 5;
 ```
 
 ```
 series  first_session  last_session  sessions    pct
+APLD    2023-05-16     2023-06-08          17  171.4
 IREN    2025-08-28     2025-11-12          54  149.2
 SMCI    2024-01-29     2024-03-18          35  111.0
 SMCI    2023-06-27     2023-08-08          30   60.5
-NVDA    2024-01-19     2024-04-03          52   55.8
-APLD    2023-05-17     2023-06-08          16   51.7
+IREN    2025-06-26     2025-07-25          21   49.3
 ```
+
+As of 28 Dec 2026. Of the three companies here, only Super Micro (`SMCI`) beats 95% of plain
+random walks over its whole history, and that is not proof of a bubble either.
 
 ---
 
 ## Run it yourself
 
-Requires [uv](https://docs.astral.sh/uv/). Everything except `make all` works offline
-from the committed ledger.
+Requires [uv](https://docs.astral.sh/uv/). Once `uv sync` has fetched the packages, everything
+but `make all` and `make snapshot` works offline from the committed ledger.
 
 ```bash
 git clone https://github.com/Exios66/bubble-tracker.git && cd bubble-tracker
@@ -312,10 +314,10 @@ uv sync --locked
 make check          # ruff and the tests; no network
 make verify         # check the sealed ledger against its SHA-256 hashes
 make replay         # also rebuild the ledger from the raw vendor files and compare
-make analyze        # rebuild results/, the DuckDB database and the site's data
-make sql            # rebuild the database and results/sql.md only
-uv run bubble seal --all   # replay every snapshot into the ledger, oldest first
-make all            # pull a new snapshot and seal it (uses the network)
+make analyze        # rebuild results/, the DuckDB database and the site's data (about a minute)
+make sql            # rebuild the database, results/sql.md and results/exploration.md only
+make all            # pull a new snapshot, seal it and rebuild everything (uses the network)
+uv run bubble --help       # the same steps as a command
 ```
 
 To preview the site, run `python3 -m http.server -d docs` and open <http://localhost:8000>.
@@ -354,12 +356,30 @@ tests/                  synthetic payloads only
 
 </details>
 
+## Limits
+
+- **Chosen with hindsight.** The list was drawn up in December 2026, so the return before
+  then says how this group did, not what a list chosen in 2022 would have earned.
+- **Most of the history was downloaded, not witnessed.** The ledger began on 18 Dec 2026.
+  Earlier rows are what the vendor published that day.
+- **No trading costs or taxes.** Resetting to equal weights every month would have cost
+  money, most of all in the smaller companies.
+- **Free data, one source for each series.** The ledger keeps what the vendor said. It
+  cannot show that the vendor was right.
+- **Prices only.** Nothing here compares a price with a company's sales or profits, so it
+  cannot say whether a price is fair.
+- **The test describes, it does not predict.** A stretch above the line is not proof of a
+  bubble, and says nothing about what comes next.
+
 ## Data and licence
 
 Code: MIT ([`LICENSE`](LICENSE)). Price history is Yahoo chart data as sealed in these
 snapshots. Yields are the US Treasury daily par yield curve. The Fear & Greed series is
 CNN's public graph. Those series belong to their publishers. This repository stores a
-sealed copy so the measurement can be rerun without asking the vendor again.
+sealed copy so the measurement can be rerun without asking the vendor again. The MIT licence
+covers the code, not the data. The site's fonts are under the SIL Open Font License.
 
 This is a research record, not investment advice or a recommendation to buy or sell any
 security.
+
+Part of [Jack J. Burleson's portfolio](https://exios66.github.io/resume/projects/ai-build-out-ledger.html).

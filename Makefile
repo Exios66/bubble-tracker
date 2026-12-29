@@ -1,5 +1,5 @@
 # Snapshot the vendors, seal the first print of each session, and write the report.
-# make check does not touch the network.
+# Only `make all` and `make snapshot` touch the network.
 
 PY := uv run python -m bubble.pipeline
 export MPLBACKEND := Agg

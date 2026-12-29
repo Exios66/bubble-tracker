@@ -285,8 +285,8 @@ The GitHub Pages site in `docs/` reads `docs/data/site.json`, which `analyze` wr
 ([`src/bubble/site.py`](../src/bubble/site.py)). It measures nothing new. Every daily
 series in the file (the index, the sleeves, each name, each benchmark) is aligned to
 the index's sessions and rebased to 100 at its first value, with five significant
-figures. A name is null before its first close. A return on the site is the ratio of
-two values of one series, so the rebase cancels. "Day", "Week", "Month", "3 months"
+figures, and eight for its last value. A name is null before its first close. A return on
+the site is the ratio of two values of one series, so the rebase cancels. "Day", "Week", "Month", "3 months"
 and "Year" are the last 1, 5, 21, 63 and 252 sessions, as in the trailing table. A name
 that lists inside a period is measured from its first close, and is marked.
 
@@ -314,8 +314,8 @@ table of `configs/study.toml`.
   a series that grows in proportion to its own level gives a large positive one.
 - **BSADF.** On session e, the largest t-ratio over every window that ends on e and is
   at least 63 sessions long. It is first defined on the 63rd session after the first
-  level. The 5 running sums the regression needs are computed once per end session,
-  so the full table costs O(T²) and is exact.
+  level. The 5 running sums the regression needs are computed once per series, and each
+  window is a difference of two of them, so the full table costs O(T²) and is exact.
 - **GSADF.** The largest BSADF up to that session.
 - **Critical values.** BSADF and GSADF of `reps` (10,000) driftless Gaussian random
   walks, drawn with `seed` (20221130), the null of Phillips, Shi and Yu. With an
@@ -393,7 +393,7 @@ volatility over every sealed intraday session.
 
 `explosive` holds the daily statistic and its 95% line, and `explosive_episodes` the
 episodes, loaded from the two CSVs in `results/` when `analyze` has written them.
-`17_explosive_episodes.sql` lists the largest rising episodes. `study` holds the
+`17_explosive_episodes.sql` lists the longest rising episodes. `study` holds the
 index name and title from `configs/study.toml`.
 
 `returns` is the sealed return table, and a row can span two sessions (`prev_session`), so
@@ -449,4 +449,6 @@ weighted like the index. For the explosive test they check the closed-form t-rat
 against a direct least-squares fit, BSADF against a brute-force loop, that a random
 walk is rarely flagged and an explosive path is, the critical values against a separate
 simulation, the wild bootstrap on a walk of changing volatility, episode boundaries, the critical-value
-cache, the stretch, and that a crash is labelled falling. A duplicate seal key is rejected by the table. `make all` is the only target that uses the network.
+cache, the stretch, and that a crash is labelled falling. A duplicate seal key is rejected by the table.
+One test runs every command on made-up data, from the pull to the web page, and works out the index
+by hand. Only `make all` and `make snapshot` use the network.

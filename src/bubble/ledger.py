@@ -22,12 +22,6 @@ from bubble.types import (
     SealedYield,
 )
 
-BAR_FIELDS = ["symbol", "session", "open", "high", "low", "close", "adj_close", "volume"]
-YIELD_FIELDS = ["series", "session", "value"]
-FEAR_FIELDS = ["session", "score", "rating"]
-COMPONENT_FIELDS = ["component", "session", "value", "rating"]
-RETURN_FIELDS = ["symbol", "session", "prev_session", "ret"]
-
 # Two pulls of the same session return differ by about 1e-6 because the vendor
 # recomputes its adjusted closes to a few significant digits. A restatement
 # larger than a tenth of a basis point is logged.
@@ -263,13 +257,12 @@ def read_table(path: Path, cls) -> list[Any]:
     if not path.exists() or path.stat().st_size == 0:
         return []
     names = [field.name for field in fields(cls)]
-    resolved = {field.name: field.type for field in fields(cls)}
     out = []
     with path.open(newline="") as handle:
         for raw in csv.DictReader(handle):
             values = {}
             for name in names:
-                values[name] = _parse_cell(raw[name], resolved[name], name)
+                values[name] = _parse_cell(raw[name], name)
             out.append(cls(**values))
     return out
 
@@ -278,8 +271,7 @@ _FLOATS = {"open", "high", "low", "close", "adj_close", "value", "score", "ret",
 _DATES = {"session", "prev_session"}
 
 
-def _parse_cell(text: str, annotation, name: str):
-    del annotation
+def _parse_cell(text: str, name: str):
     if name in _DATES:
         return date.fromisoformat(text)
     if name == "volume":
@@ -287,10 +279,6 @@ def _parse_cell(text: str, annotation, name: str):
     if name in _FLOATS:
         return float(text)
     return text
-
-
-def write_revisions(path: Path, rows: list[Revision]) -> str:
-    return write_table(path, rows, Revision)
 
 
 def read_revisions(path: Path) -> list[Revision]:
@@ -306,8 +294,12 @@ def write_manifest(path: Path, hashes: dict[str, str], *, snapshot_id: str, seal
     path.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n")
 
 
+class CheckFailed(ValueError):
+    """The ledger or a raw file is not what was recorded, as opposed to a fault in the code."""
+
+
 def verify_ledger(directory: Path) -> None:
-    """Raise if a ledger file's bytes no longer match the manifest."""
+    """Raise CheckFailed if a ledger file's bytes no longer match the manifest."""
     manifest = json.loads((directory / "manifest.json").read_text())
     mismatches = []
     for name, expected in manifest["files"].items():
@@ -315,4 +307,4 @@ def verify_ledger(directory: Path) -> None:
         if digest != expected:
             mismatches.append(name)
     if mismatches:
-        raise ValueError("ledger hash mismatch: " + ", ".join(mismatches))
+        raise CheckFailed("ledger hash mismatch: " + ", ".join(mismatches))

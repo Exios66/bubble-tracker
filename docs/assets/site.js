@@ -702,7 +702,7 @@
             (state.selected ? "" : " Pick a company in the ring or the table to add its line.");
     chart.setAttribute(
       "aria-label",
-      `Chart. ${lines.map((l) => `${l.label} ${pct(l.values[l.values.length - 1] / 100 - 1)}`).join(", ")}.`,
+      `The index against the market. ${lines.map((l) => `${l.label} ${pct(l.values[l.values.length - 1] / 100 - 1)}`).join(", ")}.`,
     );
   }
 

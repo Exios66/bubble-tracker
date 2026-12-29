@@ -1,6 +1,6 @@
 [project]
 name = "bubble-tracker"
-version = "0.1.0"
+version = "1.0.0"
 description = "Sealed equal-weight record of public companies in the AI financing circle, with US equity, Treasury, and fear-and-greed benchmarks."
 readme = "README.md"
 license = { text = "MIT" }
